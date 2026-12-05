@@ -56,6 +56,8 @@ services:
       - -c
       - |
         if [ -f artisan ]; then
+          [ -d vendor ] || composer install --no-interaction
+          [ -f .env ] || { cp .env.example .env && php artisan key:generate --no-interaction; }
           exec php artisan serve --host=0.0.0.0 --port=8000
         fi
         echo "backend-php has no project yet. Run: make new-php"
