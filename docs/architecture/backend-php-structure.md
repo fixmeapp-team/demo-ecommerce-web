@@ -1,0 +1,188 @@
+# backend-php structure
+
+How the Laravel (PHP) backend is organized. `backend-php` is the reference implementation: `backend-rust` and `backend-go` use the same module names, the same operation names and the same API contract, so the three can be compared side by side.
+
+Names follow the [`naming-conventions`](../../.claude/skills/naming-conventions/SKILL.md) skill. Names on the wire (paths, JSON fields) follow the API contract, not this document.
+
+## Modules
+
+The code is split into modules under `backend-php/modules/`. A module owns one business area: its models, tables, HTTP endpoints, operations, routes and tests. `app/` keeps only the framework wiring.
+
+| Module | Owns | Tables |
+|---|---|---|
+| `SharedKernel` | Code with no business meaning that every module uses: error format, pagination, translated text, locale, idempotency, health checks | none |
+| `UserAccount` | Users, roles, sign-in, profile | `user_accounts`, `user_roles`, `user_account_roles` |
+| `ProductCatalog` | Product items and their terms (categories, tags) | `product_items`, `product_terms`, `product_item_terms` |
+| `OrderProcessing` | Orders and order line items | `sales_orders`, `order_line_items` |
+
+Later features become new modules (for example `ShoppingCart`, `MarketPricing`) or additions to an existing one, without changing this layout.
+
+## Folder tree
+
+```
+backend-php/
+├── app/
+│   └── Providers/AppServiceProvider.php         # framework wiring only
+├── bootstrap/providers.php                      # registers each module's service provider
+├── composer.json                                # autoload: "Modules\\": "modules/"
+├── phpunit.xml                                  # test suites: modules/*/Tests/Feature, modules/*/Tests/Unit
+├── config/
+├── database/seeders/DatabaseSeeder.php          # calls each module's seeders
+├── routes/api.php                               # empty: modules load their own routes
+│
+└── modules/
+    ├── SharedKernel/
+    │   ├── Exceptions/ProblemDetailRenderer.php # every error as RFC 9457 problem+json
+    │   ├── Services/
+    │   │   ├── CursorPaginator.php              # limit, cursor, sort, filter, q, include
+    │   │   └── TranslatedText.php               # {vi, en} → text in the request locale
+    │   ├── Http/
+    │   │   ├── Controllers/HealthCheckController.php
+    │   │   └── Middleware/
+    │   │       ├── SetRequestLanguage.php       # Accept-Language → locale, with fallback
+    │   │       └── HandleIdempotencyKey.php
+    │   ├── Providers/SharedKernelServiceProvider.php
+    │   ├── Routes/api_v1.php
+    │   └── Tests/Feature/, Tests/Unit/
+    │
+    ├── UserAccount/
+    │   ├── Actions/
+    │   │   ├── RegisterCustomer.php             # creates the account and assigns the customer role
+    │   │   └── AssignUserRole.php
+    │   ├── Enums/RoleCode.php                   # customer, admin
+    │   ├── Models/
+    │   │   ├── UserAccount.php                  # the auth model (config/auth.php)
+    │   │   └── UserRole.php
+    │   ├── Policies/UserAccountPolicy.php
+    │   ├── Http/
+    │   │   ├── Middleware/EnsureUserRole.php    # role:admin, used by other modules
+    │   │   ├── Controllers/AuthSessionController.php, ProfileController.php, AdminUserController.php
+    │   │   ├── Requests/RegisterCustomerRequest.php, LoginUserRequest.php, UpdateProfileRequest.php
+    │   │   └── Resources/UserAccountResource.php, AdminUserAccountResource.php
+    │   ├── Database/
+    │   │   ├── Migrations/
+    │   │   ├── Factories/UserAccountFactory.php
+    │   │   └── Seeders/UserRoleSeeder.php, DemoUserSeeder.php
+    │   ├── Providers/UserAccountServiceProvider.php
+    │   ├── Routes/api_v1.php                    # /v1/auth/*, /v1/me, /v1/admin/users
+    │   └── Tests/Feature/, Tests/Unit/
+    │
+    ├── ProductCatalog/
+    │   ├── Actions/
+    │   │   ├── DeleteProductTerm.php            # refuses while items or child terms use the term
+    │   │   ├── SyncItemTerms.php                # sets an item's categories and tags
+    │   │   └── ReserveItemStock.php             # called by OrderProcessing
+    │   ├── Exceptions/TermInUseException.php    # → 409 invalid_state
+    │   ├── Enums/TermTaxonomy.php               # category, tag
+    │   ├── Models/ProductItem.php, ProductTerm.php
+    │   ├── Policies/ProductItemPolicy.php, ProductTermPolicy.php
+    │   ├── Http/
+    │   │   ├── Controllers/ProductItemController.php, ProductTermController.php,
+    │   │   │               AdminProductItemController.php, AdminProductTermController.php
+    │   │   ├── Requests/ListProductItemRequest.php, CreateProductItemRequest.php, …
+    │   │   └── Resources/ProductItemResource.php, AdminProductItemResource.php, …
+    │   ├── Database/
+    │   │   ├── Migrations/
+    │   │   ├── Factories/ProductItemFactory.php, ProductTermFactory.php
+    │   │   └── Seeders/ProductCatalogSeeder.php
+    │   ├── Providers/ProductCatalogServiceProvider.php
+    │   ├── Routes/api_v1.php                    # /v1/products, /v1/categories, /v1/admin/products, …
+    │   └── Tests/Feature/, Tests/Unit/
+    │
+    └── OrderProcessing/
+        ├── Actions/
+        │   ├── PlaceOrder.php                   # transaction, locks product rows, copies item data
+        │   ├── PayOrder.php
+        │   ├── CancelOrder.php                  # restores stock
+        │   ├── ShipOrder.php
+        │   └── DeliverOrder.php
+        ├── Jobs/CancelUnpaidOrders.php          # scheduled; calls CancelOrder
+        ├── Services/
+        │   ├── OrderStatusTransition.php        # the only place status rules live
+        │   ├── OrderCodeGenerator.php           # ORD-YYMM-NNNN
+        │   └── FakePaymentGateway.php
+        ├── Exceptions/InvalidOrderStateException.php
+        ├── Enums/OrderStatus.php
+        ├── Models/SalesOrder.php, OrderLineItem.php
+        ├── Policies/SalesOrderPolicy.php
+        ├── Http/
+        │   ├── Controllers/CustomerOrderController.php, AdminOrderController.php
+        │   ├── Requests/PlaceOrderRequest.php, ListSalesOrderRequest.php, …
+        │   └── Resources/SalesOrderResource.php, OrderLineItemResource.php
+        ├── Database/
+        │   ├── Migrations/
+        │   └── Factories/SalesOrderFactory.php
+        ├── Providers/OrderProcessingServiceProvider.php
+        ├── Routes/api_v1.php                    # /v1/me/orders, /v1/admin/orders
+        └── Tests/Feature/, Tests/Unit/
+```
+
+## What goes in each folder
+
+Inside a module, folders copy Laravel's own `app/` layout, so anyone who knows Laravel knows where to look. The module root holds only folders.
+
+| Folder | Holds | Name form |
+|---|---|---|
+| `Actions/` | One business operation that changes data, one per class | Command: `PlaceOrder` |
+| `Jobs/` | Background or scheduled work | Command: `CancelUnpaidOrders` |
+| `Events/` | Something that happened | Past tense: `OrderShipped` |
+| `Listeners/` | Reaction to an event | Command: `SendOrderConfirmation` |
+| `Services/` | Helpers that Actions and Jobs use; never called by controllers | Noun: `OrderStatusTransition` |
+| `Exceptions/` | Business errors, each mapped to an error `code` | `…Exception` |
+| `Enums/` | Backed enums for status and type values | Noun: `OrderStatus` |
+| `Models/` | Eloquent models | Noun: `SalesOrder` |
+| `Policies/` | Who may do what with a model | `…Policy` |
+| `Http/Controllers/` | Thin: validate, authorize, call one Action or read, return a Resource | `…Controller` |
+| `Http/Requests/` | Validation; `List…Request` also defines the allowed `sort`, `filter` and `include` fields | `…Request` |
+| `Http/Resources/` | The JSON shape; translates table names to contract names | `…Resource` |
+| `Http/Middleware/` | Request filters | Command: `EnsureUserRole` |
+| `Database/` | `Migrations/`, `Factories/`, `Seeders/` for this module's tables | |
+| `Providers/` | The module's service provider: loads routes and migrations, registers policies and middleware | `…ServiceProvider` |
+| `Routes/` | `api_v1.php`, registered under the `/v1` prefix | |
+| `Tests/` | `Feature/` (API tests) and `Unit/` | `…Test` |
+
+### Class name suffixes
+
+- **No suffix** for our own patterns: Actions, Jobs, Events, Listeners, Services. The folder says what the class is, and the form of the name tells them apart (command, past tense, noun). Operation names then match across the three backends: `PlaceOrder` in PHP and Go, `place_order` in Rust.
+- **Keep the suffix** where Laravel or PHP expects it: `Controller`, `Request`, `Resource`, `Policy`, `Factory`, `Seeder`, `ServiceProvider`, `Exception`, `Test`. This also keeps `PlaceOrderRequest` apart from the `PlaceOrder` action.
+- Actions have one public method, `__invoke`, so a call reads like a function: `$placeOrder($customerCart)`.
+
+## Request flow
+
+```
+Route → Controller → FormRequest (validate) → Policy (authorize) → Action → Model → Resource
+```
+
+Reads skip the Action: `Controller → List…Request → query → Resource`.
+
+## Actions, Services and Jobs
+
+- **Action**: *what* happens, the business rules. It runs immediately and returns a result. Create one only when the operation
+  - changes data under a business rule beyond plain validation (stock, status, uniqueness across rows), or
+  - is called from more than one place, or
+  - is needed by another module.
+
+  Plain saves and all reads stay in the controller. Move the code into an Action when it gains a rule or a second caller.
+- **Service**: a helper that Actions use (status rules, code generation, a payment gateway). Controllers do not call Services.
+- **Job**: *when and how* work runs in the background (queue, retries, timeout). A Job that repeats an operation that also runs immediately calls the Action, for example `CancelUnpaidOrders` calls `CancelOrder`. Work that only ever runs in the background, from one place, can live in the Job itself.
+
+## Rules between modules
+
+1. **Dependencies go one way, with no cycles:**
+   ```
+   SharedKernel  ←  UserAccount  ←  ProductCatalog  ←  OrderProcessing
+   ```
+2. **Only the owning module writes to its tables.** Other modules may read its models and use foreign keys to its tables, but they change its data only by calling its Actions (OrderProcessing calls `ReserveItemStock`; it never updates `product_items` itself).
+3. **`SharedKernel` stays small and has no business meaning.** Code about products, users or orders goes in its own module, even when two modules need it.
+4. **Each module registers itself** through its service provider. Removing a module means removing its folder and its line in `bootstrap/providers.php`.
+5. **Pest architecture tests enforce rule 1**, so a wrong import fails CI:
+   ```php
+   arch('catalog does not depend on orders')
+       ->expect('Modules\ProductCatalog')
+       ->not->toUse('Modules\OrderProcessing');
+   ```
+6. **No modules package.** Plain PSR-4 autoloading and one service provider per module are enough, and they map directly to Go packages and Rust modules with the same names.
+
+## Table and API names
+
+Model and table names follow the naming rule (`UserAccount`/`user_accounts`, `SalesOrder`/`sales_orders`, `ProductItem`/`product_items`). The API uses the names in the contract (`/v1/products`, `category_id`, `orders`). Requests and Resources translate between them, so table names never reach the clients.

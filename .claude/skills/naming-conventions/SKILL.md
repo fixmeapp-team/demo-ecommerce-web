@@ -127,6 +127,18 @@ impl StatementParser<'src> {
 
 Struct fields follow the same order: `pub`, then `pub(crate)`, then private.
 
+## Rule 5: class suffixes in Laravel code
+
+- No suffix for our own patterns, because the folder already says what the class is and the form of the name tells them apart: Actions and Jobs are commands (`PlaceOrder`, `CancelUnpaidOrders`), Events are past tense (`OrderShipped`), Listeners are commands (`SendOrderConfirmation`), Services are nouns (`OrderStatusTransition`).
+- Keep the suffix where Laravel or PHP expects it: `Controller`, `Request`, `Resource`, `Policy`, `Factory`, `Seeder`, `ServiceProvider`, `Exception`, `Test`.
+- An Action has one public method, `__invoke`, so a call reads like a function: `$placeOrder($customerCart)`.
+
+| Don't | Do |
+|---|---|
+| `Actions/PlaceOrderAction.php` | `Actions/PlaceOrder.php` |
+| `Services/OrderStatusService.php` | `Services/OrderStatusTransition.php` |
+| `Exceptions/InvalidOrderState.php` | `Exceptions/InvalidOrderStateException.php` |
+
 ## Exceptions
 
 Only names that something outside our control fixes:
@@ -136,6 +148,7 @@ Only names that something outside our control fixes:
 - names a framework looks up by convention, such as an Eloquent relation (`posts()`), a Laravel attribute accessor, a PHPUnit `setUp`, a Blade component property or a route parameter;
 - names that copy PHP itself: token kinds that mirror `T_*` names, PHP function names in an extension (`strlen`), and PHP keywords;
 - file and directory names fixed by tools (`Cargo.toml`, `mod.rs`, `lib.rs`, `main.rs`, `tests.rs`, `artisan`);
+- folder names inside a Laravel module that copy Laravel's `app/` layout (`Actions`, `Jobs`, `Events`, `Listeners`, `Services`, `Exceptions`, `Enums`, `Models`, `Policies`, `Providers`, `Http`, `Controllers`, `Requests`, `Resources`, `Middleware`, `Database`, `Migrations`, `Factories`, `Seeders`, `Routes`, `Tests`, `Feature`, `Unit`) and the top-level `modules` folder, even when one word or an irregular plural; the classes and files inside them still follow the rules (see `docs/architecture/backend-php-structure.md`);
 - field, parameter and enum value names fixed by the API contract (`fmavn-contracts`) or by clients generated from it, such as `status` or `total` on a booking model.
 
 When one of these forces a name, leave it as it is; everything you name around it still follows the rules. For example, a generated `Booking` model keeps `status`, but a domain class you write from it uses `bookingStatus`.
