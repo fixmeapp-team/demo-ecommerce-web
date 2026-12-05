@@ -83,10 +83,13 @@ paths:
 components:
   headers:
     NoStore:
-      description: The response must not be cached.
+      description: |
+        The response must not be cached: the value includes the `no-store` directive.
+        Other directives may be present too (Laravel, for example, sends `no-store, private`).
       schema:
         type: string
-        const: no-store
+        pattern: "(^|,)\\s*no-store\\s*(,|$)"
+        examples: ["no-store", "no-store, private"]
   schemas:
     HealthStatus:
       type: string
