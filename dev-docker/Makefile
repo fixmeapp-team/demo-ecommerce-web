@@ -1,0 +1,61 @@
+# Run from the dev-docker folder (`make <target>`) or from the repo root (`make -C dev-docker <target>`).
+
+export HOST_UID ?= $(shell id -u)
+export HOST_GID ?= $(shell id -g)
+
+COMPOSE := docker compose -f compose.yaml
+SERVICES := backend-php backend-rust backend-go web
+
+.PHONY: help env build up down restart logs ps psql \
+	new-php new-rust new-go new-web \
+	shell-php shell-rust shell-go shell-web
+
+help: ## Show the available targets
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
+
+env: ## Create .env from .env.example
+	@test -f .env || cp .env.example .env
+
+build: env ## Build the dev images
+	$(COMPOSE) build
+
+up: env ## Start all services in the background
+	$(COMPOSE) up -d
+
+down: ## Stop all services
+	$(COMPOSE) down
+
+restart: down up ## Restart all services
+
+logs: ## Follow logs (make logs s=backend-go for one service)
+	$(COMPOSE) logs -f $(s)
+
+ps: ## List running services
+	$(COMPOSE) ps
+
+psql: ## Open psql in the postgres container
+	$(COMPOSE) exec postgres psql -U postgres
+
+new-php: env ## Scaffold the Laravel (PHP) project into backend-php
+	$(COMPOSE) run --rm --no-deps backend-php bash /workspace/dev-docker/scripts/new-app.sh php
+
+new-rust: env ## Scaffold the Laravel for Rust project into backend-rust
+	$(COMPOSE) run --rm --no-deps backend-rust bash /workspace/dev-docker/scripts/new-app.sh rust
+
+new-go: env ## Scaffold the Laravel for Go project into backend-go
+	$(COMPOSE) run --rm --no-deps backend-go bash /workspace/dev-docker/scripts/new-app.sh go
+
+new-web: env ## Scaffold the React (Vite) project into web
+	$(COMPOSE) run --rm --no-deps web bash /workspace/dev-docker/scripts/new-app.sh web
+
+shell-php: ## Open a shell in the PHP container
+	$(COMPOSE) exec backend-php bash
+
+shell-rust: ## Open a shell in the Rust container
+	$(COMPOSE) exec backend-rust bash
+
+shell-go: ## Open a shell in the Go container
+	$(COMPOSE) exec backend-go bash
+
+shell-web: ## Open a shell in the web container
+	$(COMPOSE) exec web bash

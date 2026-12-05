@@ -1,0 +1,78 @@
+# ---------------------------------------------------------------
+# Global
+# ---------------------------------------------------------------
+.DS_Store
+Thumbs.db
+*.log
+*.swp
+*~
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.fleet/
+.zed/
+
+# Environment files (keep the examples)
+.env
+.env.*
+!.env.example
+
+# Claude Code local files
+.claude/worktrees/
+.claude/settings.local.json
+
+# Temporary scaffold directories created by dev-docker/scripts/new-app.sh
+/.scaffold-*/
+
+# Node (any project)
+node_modules/
+
+# ---------------------------------------------------------------
+# backend-php (Laravel / PHP)
+# ---------------------------------------------------------------
+/backend-php/vendor/
+/backend-php/public/build/
+/backend-php/public/hot
+/backend-php/public/storage
+/backend-php/storage/*.key
+/backend-php/storage/pail/
+/backend-php/bootstrap/ssr/
+/backend-php/.phpunit.cache/
+/backend-php/.phpunit.result.cache
+/backend-php/auth.json
+
+# ---------------------------------------------------------------
+# backend-rust (Laravel for Rust)
+# ---------------------------------------------------------------
+/backend-rust/target/
+/backend-rust/public/build/
+/backend-rust/public/hot
+/backend-rust/bootstrap/ssr/
+/backend-rust/storage/app/*
+/backend-rust/storage/logs/*
+
+# ---------------------------------------------------------------
+# backend-go (Laravel for Go)
+# ---------------------------------------------------------------
+/backend-go/app
+/backend-go/tmp/
+/backend-go/public/build/
+/backend-go/public/hot
+/backend-go/bootstrap/ssr/
+/backend-go/storage/app/*
+/backend-go/storage/logs/*
+/backend-go/storage/*.sqlite
+
+# ---------------------------------------------------------------
+# web (React, client side only)
+# ---------------------------------------------------------------
+/web/dist/
+/web/dist-ssr/
+/web/coverage/
+/web/*.local
+/web/.vite/
+
+# ---------------------------------------------------------------
+# dev-docker
+# ---------------------------------------------------------------
+/dev-docker/.env

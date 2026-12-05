@@ -1,0 +1,158 @@
+name: demo-ecommerce
+
+# The repository root is mounted at /workspace in every dev container.
+# Each service works in its own folder: /workspace/backend-php, backend-rust, backend-go, web.
+#
+# A container whose project has not been scaffolded yet stays idle and prints a hint.
+# Run `make new-<php|rust|go|web>` to create the project.
+
+x-dev-user-args: &dev-user-args
+  UID: ${HOST_UID:-1000}
+  GID: ${HOST_GID:-1000}
+  NODE_VERSION: ${NODE_VERSION:-24}
+
+services:
+  postgres:
+    image: postgres:${POSTGRES_VERSION:-17}-alpine
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: postgres
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend-php:
+    build:
+      context: ./php
+      args:
+        <<: *dev-user-args
+        PHP_VERSION: ${PHP_VERSION:-8.4}
+    working_dir: /workspace/backend-php
+    volumes:
+      - ..:/workspace
+      - composer-cache:/home/dev/.composer/cache
+    environment:
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ecommerce_php
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports:
+      - "${PHP_PORT:-8001}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - |
+        if [ -f artisan ]; then
+          exec php artisan serve --host=0.0.0.0 --port=8000
+        fi
+        echo "backend-php has no project yet. Run: make new-php"
+        exec sleep infinity
+
+  backend-rust:
+    build:
+      context: ./rust
+      args:
+        <<: *dev-user-args
+        RUST_VERSION: ${RUST_VERSION:-1.99}
+    working_dir: /workspace/backend-rust
+    volumes:
+      - ..:/workspace
+      - cargo-registry:/usr/local/cargo/registry
+      - cargo-git:/usr/local/cargo/git
+    environment:
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: 8000
+      DB_CONNECTION: postgres
+      DATABASE_URL: postgres://${DB_USERNAME:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/ecommerce_rust
+    ports:
+      - "${RUST_PORT:-8002}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - |
+        if [ -f Cargo.toml ]; then
+          exec laravel dev
+        fi
+        echo "backend-rust has no project yet. Run: make new-rust"
+        exec sleep infinity
+
+  backend-go:
+    build:
+      context: ./go
+      args:
+        <<: *dev-user-args
+        GO_VERSION: ${GO_VERSION:-1.27}
+    working_dir: /workspace/backend-go
+    volumes:
+      - ..:/workspace
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/home/dev/.cache/go-build
+    environment:
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: 8000
+      DB_CONNECTION: postgres
+      DATABASE_URL: postgres://${DB_USERNAME:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/ecommerce_go
+    ports:
+      - "${GO_PORT:-8003}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - |
+        if [ -f go.mod ]; then
+          exec laravel dev
+        fi
+        echo "backend-go has no project yet. Run: make new-go"
+        exec sleep infinity
+
+  web:
+    build:
+      context: ./web
+      args:
+        <<: *dev-user-args
+    working_dir: /workspace/web
+    volumes:
+      - ..:/workspace
+      - npm-cache:/home/dev/.npm
+    environment:
+      # Which backend the React app talks to: php (8001), rust (8002) or go (8003).
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:8001}
+    ports:
+      - "${WEB_PORT:-5173}:5173"
+    command:
+      - sh
+      - -c
+      - |
+        if [ -f package.json ]; then
+          [ -d node_modules ] || npm install
+          exec npm run dev -- --host 0.0.0.0 --port 5173
+        fi
+        echo "web has no project yet. Run: make new-web"
+        exec sleep infinity
+
+volumes:
+  postgres-data:
+  composer-cache:
+  cargo-registry:
+  cargo-git:
+  go-mod-cache:
+  go-build-cache:
+  npm-cache:
