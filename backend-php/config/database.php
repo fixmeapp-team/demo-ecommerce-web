@@ -97,6 +97,11 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // pdo_pgsql passes PDO::ATTR_TIMEOUT to libpq as connect_timeout (seconds),
+            // so an unreachable server fails fast, including the /v1/health check.
+            'options' => extension_loaded('pdo_pgsql') ? [
+                PDO::ATTR_TIMEOUT => (int) env('DB_CONNECT_TIMEOUT', 2),
+            ] : [],
         ],
 
         'sqlsrv' => [
