@@ -6,7 +6,7 @@ export HOST_GID ?= $(shell id -g)
 COMPOSE := docker compose -f compose.yaml
 SERVICES := backend-php backend-rust backend-go web
 
-.PHONY: help env build up down restart logs ps psql lint-contract test-php lint-php migrate-php \
+.PHONY: help env build up down restart logs ps health psql lint-contract test-php lint-php migrate-php \
 	new-php new-rust new-go new-web \
 	shell-php shell-rust shell-go shell-web
 
@@ -32,6 +32,16 @@ logs: ## Follow logs (make logs s=backend-go for one service)
 
 ps: ## List running services
 	$(COMPOSE) ps
+
+health: ## Show the health of every service and each backend's /v1/health answer
+	@$(COMPOSE) ps --all --format 'table {{.Service}}\t{{.State}}\t{{.Health}}'
+	@echo
+	@for backend_service in backend-php backend-rust backend-go; do \
+		printf '%-13s ' "$$backend_service"; \
+		$(COMPOSE) exec -T $$backend_service curl -s -m 3 http://localhost:8000/v1/health 2>/dev/null \
+			|| printf 'no answer (not running, or the project is not scaffolded yet)'; \
+		echo; \
+	done
 
 lint-contract: env ## Lint the API contract (contracts/openapi.yaml)
 	$(COMPOSE) run --rm --no-deps -w /workspace/contracts web npx -y @stoplight/spectral-cli@6.15.0 lint openapi.yaml --ruleset .spectral.yaml
