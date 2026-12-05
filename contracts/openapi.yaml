@@ -1,0 +1,166 @@
+openapi: 3.1.0
+info:
+  title: Demo e-commerce API
+  version: 0.1.0
+  summary: The API that backend-php, backend-rust and backend-go all implement.
+  description: |
+    Single source of truth for the shop API. All three backends must expose exactly
+    these endpoints, with the same requests, responses and errors.
+
+    Naming and format rules: https://github.com/fixmeapp-team/fmavn-contracts/blob/main/docs/conventions/api-naming.md
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://localhost:8001
+    description: backend-php (dev-docker)
+  - url: http://localhost:8002
+    description: backend-rust (dev-docker)
+  - url: http://localhost:8003
+    description: backend-go (dev-docker)
+tags:
+  - name: System
+    description: Health checks for Docker, CI and monitoring.
+security: []
+paths:
+  /up:
+    get:
+      tags: [System]
+      operationId: checkLiveness
+      summary: Liveness check
+      description: |
+        Built into all three frameworks. Answers whether the process is running.
+        Only the status code is part of the contract: each framework returns its own
+        HTML page as the body.
+      responses:
+        "200":
+          description: The application is running.
+        "5XX":
+          description: The application is not running correctly.
+  /v1/health:
+    get:
+      tags: [System]
+      operationId: checkReadiness
+      summary: Readiness check
+      description: |
+        Answers whether the backend can serve requests right now. Runs every check
+        (for now only `database`) and reports each result. Never cached, never
+        rate-limited, no authentication. The response names the checks but never shows
+        hosts, versions or error details.
+      responses:
+        "200":
+          description: Every check passed.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthReport"
+              example:
+                status: ok
+                checks:
+                  - name: database
+                    status: ok
+        "503":
+          description: At least one check failed.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HealthProblem"
+              example:
+                type: /problems/service_unavailable
+                title: Service unavailable
+                status: 503
+                code: service_unavailable
+                detail: 1 health check failed
+                checks:
+                  - name: database
+                    status: fail
+components:
+  headers:
+    NoStore:
+      description: The response must not be cached.
+      schema:
+        type: string
+        const: no-store
+  schemas:
+    HealthStatus:
+      type: string
+      description: Result of a health check. New values may be added within v1.
+      enum: [ok, fail]
+    HealthCheck:
+      type: object
+      required: [name, status]
+      properties:
+        name:
+          type: string
+          description: Name of the check. For now only `database`; more may be added within v1.
+          examples: [database]
+        status:
+          $ref: "#/components/schemas/HealthStatus"
+    HealthReport:
+      type: object
+      required: [status, checks]
+      properties:
+        status:
+          $ref: "#/components/schemas/HealthStatus"
+        checks:
+          type: array
+          items:
+            $ref: "#/components/schemas/HealthCheck"
+    ProblemDetail:
+      type: object
+      description: RFC 9457 problem details. Every error response uses this shape.
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          description: Relative URI that identifies the problem type.
+          examples: [/problems/validation_failed]
+        title:
+          type: string
+          description: Short summary, in the request language.
+        status:
+          type: integer
+          description: HTTP status code.
+        code:
+          type: string
+          description: Stable, machine-readable error code that clients branch on.
+        detail:
+          type: string
+          description: Explanation of this occurrence, in the request language.
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/FieldError"
+        trace_id:
+          type: string
+          description: Present on 500 errors, to find the request in the logs.
+    FieldError:
+      type: object
+      required: [field, code, message]
+      properties:
+        field:
+          type: string
+        code:
+          type: string
+        message:
+          type: string
+          description: Safe to show to users, in the request language.
+    HealthProblem:
+      description: Problem details for a failed readiness check, with the check results.
+      allOf:
+        - $ref: "#/components/schemas/ProblemDetail"
+        - type: object
+          required: [checks]
+          properties:
+            code:
+              const: service_unavailable
+            checks:
+              type: array
+              items:
+                $ref: "#/components/schemas/HealthCheck"

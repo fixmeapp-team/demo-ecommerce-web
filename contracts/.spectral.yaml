@@ -1,0 +1,36 @@
+extends: ["spectral:oas"]
+
+rules:
+  # The contract documents a few fields only through examples and descriptions.
+  oas3-api-servers: off
+  info-contact: off
+
+  property-names-snake-case:
+    description: JSON field names are snake_case (api-naming.md, section 1).
+    severity: error
+    given: "$..properties"
+    then:
+      field: "@key"
+      function: pattern
+      functionOptions:
+        match: "^[a-z][a-z0-9_]*$"
+
+  paths-start-with-version:
+    description: Every path starts with /v1/, except the built-in /up liveness check (api-naming.md, section 2).
+    severity: error
+    given: "$.paths"
+    then:
+      field: "@key"
+      function: pattern
+      functionOptions:
+        match: "^(/up|/v1/.+)$"
+
+  error-responses-use-problem-details:
+    description: 4xx and 5xx responses with a body use application/problem+json (api-naming.md, section 9).
+    severity: error
+    given: "$.paths[*][*].responses[?(@property.match(/^[45]/))].content"
+    then:
+      field: "@key"
+      function: pattern
+      functionOptions:
+        match: "^application/problem\\+json$"

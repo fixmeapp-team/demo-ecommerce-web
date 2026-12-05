@@ -6,7 +6,7 @@ export HOST_GID ?= $(shell id -g)
 COMPOSE := docker compose -f compose.yaml
 SERVICES := backend-php backend-rust backend-go web
 
-.PHONY: help env build up down restart logs ps psql \
+.PHONY: help env build up down restart logs ps psql lint-contract \
 	new-php new-rust new-go new-web \
 	shell-php shell-rust shell-go shell-web
 
@@ -32,6 +32,9 @@ logs: ## Follow logs (make logs s=backend-go for one service)
 
 ps: ## List running services
 	$(COMPOSE) ps
+
+lint-contract: env ## Lint the API contract (contracts/openapi.yaml)
+	$(COMPOSE) run --rm --no-deps -w /workspace/contracts web npx -y @stoplight/spectral-cli@6.15.0 lint openapi.yaml --ruleset .spectral.yaml
 
 psql: ## Open psql in the postgres container
 	$(COMPOSE) exec postgres psql -U postgres
