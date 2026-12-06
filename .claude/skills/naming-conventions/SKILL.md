@@ -23,7 +23,9 @@ Common verbs: get, set, find, read, write, parse, lex, build, make, create, conv
 
 ## Rule 2: every name has at least two words
 
-Variables, parameters, fields, constants, functions, methods, types, traits, enums, modules and files all use two words or more. One word is almost never specific enough: words like "token", "node", "value" and "type" each mean several things.
+Variables, parameters, fields, constants, functions, types, traits, enums, modules and files all use two words or more. One word is almost never specific enough: words like "token", "node", "value" and "type" each mean several things.
+
+**Methods of a class are the exception:** the class name already gives the context, so a method may be a single verb (`OrderCodeGenerator::generate()`, `PlaceOrder::execute()`, `CartTotalCalculator::calculate()`). It must still be a verb (Rule 1), and a descriptive name is preferred whenever the verb alone could mean several things: `ProductItem::archive()` is clear, but `SalesOrder::process()` is not, so write `SalesOrder::reserveStock()`. Free functions and closures have no class around them and keep the two-word rule.
 
 | Don't | Do |
 |---|---|
@@ -131,13 +133,16 @@ Struct fields follow the same order: `pub`, then `pub(crate)`, then private.
 
 - No suffix for our own patterns, because the folder already says what the class is and the form of the name tells them apart: Actions and Jobs are commands (`PlaceOrder`, `CancelUnpaidOrders`), Events are past tense (`OrderShipped`), Listeners are commands (`SendOrderConfirmation`), Services are nouns (`OrderStatusTransition`).
 - Keep the suffix where Laravel or PHP expects it: `Controller`, `Request`, `Resource`, `Policy`, `Factory`, `Seeder`, `ServiceProvider`, `Exception`, `Test`.
-- An Action has one public method, `__invoke`, so a call reads like a function: `$placeOrder($customerCart)`.
+- An Action is a plain `final` class with no base class and one public method, `execute()`: `$placeOrder->execute($customerCart)`.
+- Base classes for framework types start with `Base` and live in `SharedKernel`: `BaseModel`, `BaseController`, `BaseRequest`, `BaseResource`, `BaseServiceProvider`, `BaseException` (see `docs/architecture/backend-php-structure.md`).
 
 | Don't | Do |
 |---|---|
 | `Actions/PlaceOrderAction.php` | `Actions/PlaceOrder.php` |
+| `PlaceOrder::__invoke()`, `PlaceOrder::run()` | `PlaceOrder::execute()` |
 | `Services/OrderStatusService.php` | `Services/OrderStatusTransition.php` |
 | `Exceptions/InvalidOrderState.php` | `Exceptions/InvalidOrderStateException.php` |
+| `Models/AbstractModel.php`, `Models/ShopModel.php` | `Models/BaseModel.php` |
 
 ## Exceptions
 

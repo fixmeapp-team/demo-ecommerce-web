@@ -32,17 +32,32 @@ backend-php/
 │
 └── modules/
     ├── SharedKernel/
-    │   ├── Exceptions/ProblemDetailRenderer.php # every error as RFC 9457 problem+json
+    │   ├── Models/BaseModel.php                 # parent of every model
+    │   ├── Exceptions/
+    │   │   ├── BaseException.php                # parent of every business exception
+    │   │   └── ProblemDetailRenderer.php        # every error as RFC 9457 problem+json
     │   ├── Services/
     │   │   ├── CursorPaginator.php              # limit, cursor, sort, filter, q, include
-    │   │   └── TranslatedText.php               # {vi, en} → text in the request locale
+    │   │   ├── TranslatedText.php               # {vi, en} → text in the request locale
+    │   │   └── HealthCheck.php, HealthCheckRunner.php, DatabaseHealthCheck.php
     │   ├── Http/
-    │   │   ├── Controllers/HealthCheckController.php
+    │   │   ├── Controllers/
+    │   │   │   ├── BaseController.php           # parent of every controller
+    │   │   │   └── HealthCheckController.php
+    │   │   ├── Requests/
+    │   │   │   ├── BaseRequest.php              # parent of every form request
+    │   │   │   └── ListRequest.php              # parent of every List…Request
+    │   │   ├── Resources/BaseResource.php       # parent of every API resource
     │   │   └── Middleware/
     │   │       ├── SetRequestLanguage.php       # Accept-Language → locale, with fallback
     │   │       └── HandleIdempotencyKey.php
-    │   ├── Providers/SharedKernelServiceProvider.php
-    │   ├── Routes/api_v1.php
+    │   ├── Jobs/BaseJob.php                     # added with the first job
+    │   ├── Events/BaseEvent.php                 # added with the first event
+    │   ├── Listeners/BaseListener.php           # added with the first queued listener
+    │   ├── Providers/
+    │   │   ├── BaseServiceProvider.php          # parent of every module's service provider
+    │   │   └── SharedKernelServiceProvider.php
+    │   ├── Routes/api_v1.php                    # /v1/health
     │   └── Tests/Feature/, Tests/Unit/
     │
     ├── UserAccount/
@@ -127,7 +142,7 @@ Inside a module, folders copy Laravel's own `app/` layout, so anyone who knows L
 | `Jobs/` | Background or scheduled work | Command: `CancelUnpaidOrders` |
 | `Events/` | Something that happened | Past tense: `OrderShipped` |
 | `Listeners/` | Reaction to an event | Command: `SendOrderConfirmation` |
-| `Services/` | Helpers that Actions and Jobs use; never called by controllers | Noun: `OrderStatusTransition` |
+| `Services/` | Helpers that Actions and Jobs use; a module's controllers never call its Services (SharedKernel's services are the exception) | Noun: `OrderStatusTransition` |
 | `Exceptions/` | Business errors, each mapped to an error `code` | `…Exception` |
 | `Enums/` | Backed enums for status and type values | Noun: `OrderStatus` |
 | `Models/` | Eloquent models | Noun: `SalesOrder` |
@@ -145,7 +160,32 @@ Inside a module, folders copy Laravel's own `app/` layout, so anyone who knows L
 
 - **No suffix** for our own patterns: Actions, Jobs, Events, Listeners, Services. The folder says what the class is, and the form of the name tells them apart (command, past tense, noun). Operation names then match across the three backends: `PlaceOrder` in PHP and Go, `place_order` in Rust.
 - **Keep the suffix** where Laravel or PHP expects it: `Controller`, `Request`, `Resource`, `Policy`, `Factory`, `Seeder`, `ServiceProvider`, `Exception`, `Test`. This also keeps `PlaceOrderRequest` apart from the `PlaceOrder` action.
-- Actions have one public method, `__invoke`, so a call reads like a function: `$placeOrder($customerCart)`.
+- An Action has one public method, `execute()`: `$placeOrder->execute($customerCart)`.
+- Methods may be a single verb, because the class name gives the context (`OrderCodeGenerator::generate()`). Prefer a descriptive name when the verb alone could mean several things. See the `naming-conventions` skill.
+
+## Base classes
+
+A base class is a place to change framework behaviour once for every class of a kind. We use one where every class of that kind extends a framework class and should share the same defaults. Every base class lives in `SharedKernel`, is `abstract`, and stays thin: framework overrides and defaults only, never business logic or helper methods. Only one level: `ProductItem extends BaseModel extends Model`, nothing in between.
+
+| Kind | Base class | Extends | What it holds |
+|---|---|---|---|
+| Models | `BaseModel` | `Model` | UUID v7 primary keys (`HasUuids`); dates serialized as RFC 3339 UTC with `Z`. `UserAccount` extends it too and adds Laravel's auth traits and interfaces itself. |
+| Controllers | `BaseController` | — | `AuthorizesRequests`, so `$this->authorize()` works. Replaces the skeleton's empty `app/Http/Controllers/Controller`. |
+| Form requests | `BaseRequest` | `FormRequest` | `authorize()` returns `true`, because Policies run in controllers; later, validation errors as problem details (#5). |
+| List requests | `ListRequest` | `BaseRequest` | Shared `limit`, `cursor`, `sort`, `filter`, `include` rules; each `List…Request` declares only its allowed fields (#5). |
+| API resources | `BaseResource` | `JsonResource` | No `{"data": …}` wrapper, as the contract requires. |
+| Module service providers | `BaseServiceProvider` | `ServiceProvider` | Loads the module's `Routes/api_v1.php` under `/v1` and its `Database/Migrations`; registers the health checks it lists. |
+| Business exceptions | `BaseException` | `RuntimeException` | The error `code` and HTTP status, rendered as problem details. |
+| Jobs | `BaseJob` | — | Queue defaults: `ShouldQueue`, `Queueable`, tries, backoff, timeout, logging in `failed()`. Added with the first job. |
+| Queued listeners | `BaseListener` | — | Same queue defaults as `BaseJob`. Added with the first queued listener. |
+| Events | `BaseEvent` | — | `ShouldDispatchAfterCommit`, so listeners run only after the transaction that fired the event has committed. Added with the first event. |
+
+**No base class** for:
+- **Actions:** plain `final` classes with an `execute()` method. They extend no framework class, so there is nothing to override, and each one takes different arguments. Transactions are explicit inside the Action that needs one.
+- **Services, Middleware, Policies, Enums:** nothing shared. PHP enums cannot extend classes.
+- **Factories, Seeders, Tests:** they already extend Laravel's own classes.
+
+Pest architecture tests (`tests/Unit/ArchitectureTest.php`) enforce the shape: Actions are `final`, have `execute()` and extend nothing; module models, controllers, form requests, resources, exceptions and service providers extend their base class; and controllers do not call a module's business Services.
 
 ## Request flow
 
@@ -163,7 +203,7 @@ Reads skip the Action: `Controller → List…Request → query → Resource`.
   - is needed by another module.
 
   Plain saves and all reads stay in the controller. Move the code into an Action when it gains a rule or a second caller.
-- **Service**: a helper that Actions use (status rules, code generation, a payment gateway). Controllers do not call Services.
+- **Service**: a helper that Actions use (status rules, code generation, a payment gateway). Controllers do not call a module's Services; they go through an Action. `SharedKernel`'s services (health checks, `CursorPaginator`, `TranslatedText`) are infrastructure and may be used anywhere.
 - **Job**: *when and how* work runs in the background (queue, retries, timeout). A Job that repeats an operation that also runs immediately calls the Action, for example `CancelUnpaidOrders` calls `CancelOrder`. Work that only ever runs in the background, from one place, can live in the Job itself.
 
 ## Rules between modules
