@@ -58,4 +58,6 @@ modules/     one folder per module: SharedKernel, UserAccount, ProductCatalog, O
 tests/       app-wide tests; module tests live in modules/<Module>/Tests
 ```
 
+Models, controllers, form requests, resources, exceptions and module service providers extend the base classes in `modules/SharedKernel` (`BaseModel`, `BaseController`, …); Actions are plain `final` classes with an `execute()` method. `tests/Unit/ArchitectureTest.php` enforces both.
+
 The default `users` table, `User` model and `UserFactory` from the Laravel skeleton stay until the `UserAccount` module replaces them (#6).

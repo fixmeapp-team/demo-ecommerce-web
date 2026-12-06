@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * GET /v1/health: readiness check, as defined in contracts/openapi.yaml.
  */
-final class HealthCheckController
+final class HealthCheckController extends BaseController
 {
     public function showHealthReport(HealthCheckRunner $healthCheckRunner): JsonResponse
     {
