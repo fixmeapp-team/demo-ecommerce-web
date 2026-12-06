@@ -51,6 +51,17 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    # Readiness from GET /v1/health (contracts/openapi.yaml): healthy only when the
+    # app answers and its checks pass. curl -f fails on the 503 answer.
+    # The start period covers the first start, which runs composer install.
+    # Unhealthy while the project has not been scaffolded (make new-php).
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8000/v1/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 120s
+      start_interval: 2s
     command:
       - sh
       - -c
@@ -58,7 +69,9 @@ services:
         if [ -f artisan ]; then
           [ -d vendor ] || composer install --no-interaction
           [ -f .env ] || { cp .env.example .env && php artisan key:generate --no-interaction; }
-          exec php artisan serve --host=0.0.0.0 --port=8000
+          # --no-reload: without it, artisan serve passes only a few variables to the
+          # server and the DB_* values above are silently replaced by those in .env.
+          exec php artisan serve --host=0.0.0.0 --port=8000 --no-reload
         fi
         echo "backend-php has no project yet. Run: make new-php"
         exec sleep infinity

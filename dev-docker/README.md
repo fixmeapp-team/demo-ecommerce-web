@@ -27,6 +27,7 @@ make up                                     # start everything
 
 ```sh
 make up / make down / make ps
+make health                                 # health of every service, and each backend's /v1/health
 make logs s=backend-rust                    # follow one service's logs
 make shell-go                               # shell inside a container, e.g. to run `laravel migrate`
 make psql                                   # database console
@@ -34,3 +35,15 @@ make help                                   # list all targets
 ```
 
 Containers run as your host user (`HOST_UID`/`HOST_GID`), so files they create in the repo belong to you. Until a project has been scaffolded, its container stays idle and prints a hint.
+
+## Health checks
+
+Docker reports a backend as `healthy` only when its readiness endpoint `GET /v1/health` answers `200` (see `contracts/README.md`). It checks every 10 seconds and turns `unhealthy` after 5 failures in a row, about a minute after, for example, PostgreSQL stops. The first start gets 2 minutes for `composer install`.
+
+| Service | Health check |
+|---|---|
+| `postgres` | `pg_isready` |
+| `backend-php` | `GET /v1/health` |
+| `backend-rust`, `backend-go` | Not yet: added with their own health epics |
+
+A backend that has not been scaffolded yet shows `unhealthy`; that is expected. Other services can wait for a healthy backend with `depends_on: backend-php: condition: service_healthy`.
