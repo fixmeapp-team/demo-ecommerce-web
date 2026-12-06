@@ -8,3 +8,7 @@ parameters:
         - modules
         - bootstrap/app.php
         - routes
+    # Pest test files bind $this at runtime, which static analysis cannot follow.
+    # tests/ is left out for the same reason.
+    excludePaths:
+        - modules/*/Tests/*
