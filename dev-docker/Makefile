@@ -6,7 +6,7 @@ export HOST_GID ?= $(shell id -g)
 COMPOSE := docker compose -f compose.yaml
 SERVICES := backend-php backend-rust backend-go web
 
-.PHONY: help env build up down restart logs ps psql lint-contract \
+.PHONY: help env build up down restart logs ps psql lint-contract test-php lint-php migrate-php \
 	new-php new-rust new-go new-web \
 	shell-php shell-rust shell-go shell-web
 
@@ -38,6 +38,15 @@ lint-contract: env ## Lint the API contract (contracts/openapi.yaml)
 
 psql: ## Open psql in the postgres container
 	$(COMPOSE) exec postgres psql -U postgres
+
+test-php: ## Run the backend-php tests (Pest)
+	$(COMPOSE) exec backend-php php artisan test
+
+lint-php: ## Run Pint and Larastan on backend-php
+	$(COMPOSE) exec backend-php composer lint
+
+migrate-php: ## Run the backend-php migrations
+	$(COMPOSE) exec backend-php php artisan migrate --no-interaction
 
 new-php: env ## Scaffold the Laravel (PHP) project into backend-php
 	$(COMPOSE) run --rm --no-deps backend-php bash /workspace/dev-docker/scripts/new-app.sh php
