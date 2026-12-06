@@ -142,7 +142,7 @@ Inside a module, folders copy Laravel's own `app/` layout, so anyone who knows L
 | `Jobs/` | Background or scheduled work | Command: `CancelUnpaidOrders` |
 | `Events/` | Something that happened | Past tense: `OrderShipped` |
 | `Listeners/` | Reaction to an event | Command: `SendOrderConfirmation` |
-| `Services/` | Helpers that Actions and Jobs use; never called by controllers | Noun: `OrderStatusTransition` |
+| `Services/` | Helpers that Actions and Jobs use; a module's controllers never call its Services (SharedKernel's services are the exception) | Noun: `OrderStatusTransition` |
 | `Exceptions/` | Business errors, each mapped to an error `code` | `…Exception` |
 | `Enums/` | Backed enums for status and type values | Noun: `OrderStatus` |
 | `Models/` | Eloquent models | Noun: `SalesOrder` |
@@ -185,7 +185,7 @@ A base class is a place to change framework behaviour once for every class of a 
 - **Services, Middleware, Policies, Enums:** nothing shared. PHP enums cannot extend classes.
 - **Factories, Seeders, Tests:** they already extend Laravel's own classes.
 
-Pest architecture tests enforce the shape: Actions are `final` and have `execute()`, Actions extend nothing, models extend `BaseModel`, and controllers do not use Services.
+Pest architecture tests (`tests/Unit/ArchitectureTest.php`) enforce the shape: Actions are `final`, have `execute()` and extend nothing; module models, controllers, form requests, resources, exceptions and service providers extend their base class; and controllers do not call a module's business Services.
 
 ## Request flow
 
@@ -203,7 +203,7 @@ Reads skip the Action: `Controller → List…Request → query → Resource`.
   - is needed by another module.
 
   Plain saves and all reads stay in the controller. Move the code into an Action when it gains a rule or a second caller.
-- **Service**: a helper that Actions use (status rules, code generation, a payment gateway). Controllers do not call Services.
+- **Service**: a helper that Actions use (status rules, code generation, a payment gateway). Controllers do not call a module's Services; they go through an Action. `SharedKernel`'s services (health checks, `CursorPaginator`, `TranslatedText`) are infrastructure and may be used anywhere.
 - **Job**: *when and how* work runs in the background (queue, retries, timeout). A Job that repeats an operation that also runs immediately calls the Action, for example `CancelUnpaidOrders` calls `CancelOrder`. Work that only ever runs in the background, from one place, can live in the Job itself.
 
 ## Rules between modules
