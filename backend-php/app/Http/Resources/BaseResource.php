@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\SharedKernel\Http\Resources;
+namespace App\Http\Resources;
 
 use Illuminate\Http\Resources\Json\JsonResource;
 

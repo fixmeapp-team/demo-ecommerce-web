@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\SharedKernel\Services;
+namespace App\Services;
 
+use App\Enums\HealthStatus;
 use Illuminate\Database\DatabaseManager;
-use Modules\SharedKernel\Enums\HealthStatus;
 use Psr\Log\LoggerInterface;
 use Throwable;
 

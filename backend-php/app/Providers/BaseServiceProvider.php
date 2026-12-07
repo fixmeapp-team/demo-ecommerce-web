@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\SharedKernel\Providers;
+namespace App\Providers;
 
+use App\Services\HealthCheck;
+use App\Services\HealthCheckRunner;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
-use Modules\SharedKernel\Services\HealthCheck;
-use Modules\SharedKernel\Services\HealthCheckRunner;
 use ReflectionClass;
 
 /**

@@ -1,11 +1,11 @@
 <?php
 
-use Modules\SharedKernel\Exceptions\BaseException;
-use Modules\SharedKernel\Http\Controllers\BaseController;
-use Modules\SharedKernel\Http\Requests\BaseRequest;
-use Modules\SharedKernel\Http\Resources\BaseResource;
-use Modules\SharedKernel\Models\BaseModel;
-use Modules\SharedKernel\Providers\BaseServiceProvider;
+use App\Exceptions\BaseException;
+use App\Http\Controllers\BaseController;
+use App\Http\Requests\BaseRequest;
+use App\Http\Resources\BaseResource;
+use App\Models\BaseModel;
+use App\Providers\BaseServiceProvider;
 
 /*
 | Shape rules from docs/architecture/backend-php-structure.md.
@@ -33,6 +33,18 @@ arch('no debugging calls are left in application code')
 arch('modules use strict types')
     ->expect('Modules')
     ->toUseStrictTypes();
+
+// The skeleton's User model goes away with the UserAccount module (#6).
+arch('app code uses strict types')
+    ->expect('App')
+    ->toUseStrictTypes()
+    ->ignoring('App\Models\User');
+
+arch('app controllers extend BaseController')
+    ->expect('App\Http\Controllers')
+    ->classes()
+    ->toExtend(BaseController::class)
+    ->ignoring(BaseController::class);
 
 if (hasModuleFolder('*/Actions')) {
     arch('actions are final classes with an execute() method')
@@ -70,13 +82,13 @@ foreach ($baseClassRules as $ruleName => [$folderPattern, $namespacePattern, $ba
     }
 }
 
-// A module's business Services are called by its Actions only. SharedKernel's
-// services (health checks, paginator, translated text) are meant for everyone.
+// A module's business Services are called by its Actions only. The app-wide
+// services in app/Services (health checks, paginator, translated text) have no
+// business meaning and may be used anywhere.
 if (hasModuleFolder('*/Services', '*/Http/Controllers')) {
     arch('controllers do not call business services directly')
         ->expect('Modules\*\Services')
-        ->not->toBeUsedIn('Modules\*\Http\Controllers')
-        ->ignoring('Modules\SharedKernel\Services');
+        ->not->toBeUsedIn('Modules\*\Http\Controllers');
 } else {
     test('controller rules')->skip('No module has both Services and Http/Controllers yet.');
 }

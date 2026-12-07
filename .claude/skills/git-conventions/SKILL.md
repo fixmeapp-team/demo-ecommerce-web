@@ -33,8 +33,8 @@ A pull request title and **every** commit message (its first line) look like thi
 
 | Module | Covers |
 |---|---|
-| `SharedKernel`, `UserAccount`, `ProductCatalog`, `OrderProcessing`, … | A `backend-php` module; the folder name under `backend-php/modules/` |
-| `backend-php`, `backend-rust`, `backend-go` | A backend outside a single module: scaffold, config, dependencies |
+| `UserAccount`, `ProductCatalog`, `OrderProcessing`, … | A `backend-php` business module; the folder name under `backend-php/modules/` |
+| `backend-php`, `backend-rust`, `backend-go` | A backend outside a single business module: shared code in `backend-php/app/`, scaffold, config, dependencies |
 | `contracts` | `contracts/openapi.yaml` and its tooling |
 | `dev-docker` | Docker, Compose and the Makefile |
 | `web` | The React storefront and admin dashboard |
@@ -44,7 +44,7 @@ A pull request title and **every** commit message (its first line) look like thi
 
 | Don't | Do |
 |---|---|
-| `Add health check endpoints to backend-php` | `[#17] feature(SharedKernel): add the /v1/health readiness endpoint` |
+| `Add health check endpoints to backend-php` | `[#17] feature(backend-php): add the /v1/health readiness endpoint` |
 | `fix bug` | `[#31] bugfix(OrderProcessing): restore stock when an order is cancelled` |
 | `[#18] Docker: added healthcheck.` | `[#18] feature(dev-docker): add a health check for backend-php` |
 | `refactor(project): cleanup` | `[#40] refactor(ProductCatalog): move term deletion rules into an action` |

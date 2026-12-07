@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\SharedKernel\Models;
+namespace App\Models;
 
 use Carbon\CarbonImmutable;
 use DateTimeInterface;

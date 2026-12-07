@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Enums\HealthStatus;
+use App\Services\HealthCheck;
+use App\Services\HealthCheckRunner;
 use Illuminate\Support\Facades\DB;
-use Modules\SharedKernel\Enums\HealthStatus;
-use Modules\SharedKernel\Services\HealthCheck;
-use Modules\SharedKernel\Services\HealthCheckRunner;
 
 /**
  * Points the default connection at a SQLite file that cannot exist, so every

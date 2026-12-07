@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\SharedKernel\Services;
+namespace App\Services;
 
 use Illuminate\Contracts\Container\Container;
 
@@ -11,7 +11,7 @@ use Illuminate\Contracts\Container\Container;
  */
 final class HealthCheckRunner
 {
-    public const string HEALTH_CHECK_TAG = 'shared_kernel.health_checks';
+    public const string HEALTH_CHECK_TAG = 'app.health_checks';
 
     public function __construct(private readonly Container $appContainer) {}
 

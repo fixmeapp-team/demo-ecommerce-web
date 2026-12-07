@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Exceptions\BaseException;
+use App\Http\Controllers\BaseController;
+use App\Http\Requests\BaseRequest;
+use App\Http\Resources\BaseResource;
+use App\Models\BaseModel;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Carbon;
@@ -10,11 +15,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
-use Modules\SharedKernel\Exceptions\BaseException;
-use Modules\SharedKernel\Http\Controllers\BaseController;
-use Modules\SharedKernel\Http\Requests\BaseRequest;
-use Modules\SharedKernel\Http\Resources\BaseResource;
-use Modules\SharedKernel\Models\BaseModel;
 
 describe('BaseModel', function () {
     beforeEach(function () {

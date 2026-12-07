@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\SharedKernel\Http\Controllers;
+namespace App\Http\Controllers;
 
+use App\Enums\HealthStatus;
+use App\Services\HealthCheckResult;
+use App\Services\HealthCheckRunner;
 use Illuminate\Http\JsonResponse;
-use Modules\SharedKernel\Enums\HealthStatus;
-use Modules\SharedKernel\Services\HealthCheckResult;
-use Modules\SharedKernel\Services\HealthCheckRunner;
 use Symfony\Component\HttpFoundation\Response;
 
 /**

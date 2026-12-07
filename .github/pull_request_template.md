@@ -1,6 +1,6 @@
 <!--
 Title format: [#<issue>] <feature|improvement|refactor|bugfix>(<module>): <description>
-Example:      [#17] feature(SharedKernel): add the /v1/health readiness endpoint
+Example:      [#17] feature(backend-php): add the /v1/health readiness endpoint
 Every commit message follows the same format. Full rules: .claude/skills/git-conventions/SKILL.md
 -->
 

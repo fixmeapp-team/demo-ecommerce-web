@@ -6,11 +6,12 @@ Names follow the [`naming-conventions`](../../.claude/skills/naming-conventions/
 
 ## Modules
 
-The code is split into modules under `backend-php/modules/`. A module owns one business area: its models, tables, HTTP endpoints, operations, routes and tests. `app/` keeps only the framework wiring.
+Business code is split into modules under `backend-php/modules/`. A module owns one business area: its models, tables, HTTP endpoints, operations, routes and tests.
+
+Code with no business meaning that every module uses (base classes, error format, pagination, translated text, locale, idempotency, health checks) lives in Laravel's default places: `app/`, `routes/api.php`, `lang/` and `tests/`. Anyone who knows Laravel finds it where they expect it.
 
 | Module | Owns | Tables |
 |---|---|---|
-| `SharedKernel` | Code with no business meaning that every module uses: error format, pagination, translated text, locale, idempotency, health checks | none |
 | `UserAccount` | Users, roles, sign-in, profile | `user_accounts`, `user_roles`, `user_account_roles` |
 | `ProductCatalog` | Product items and their terms (categories, tags) | `product_items`, `product_terms`, `product_item_terms` |
 | `OrderProcessing` | Orders and order line items | `sales_orders`, `order_line_items` |
@@ -21,45 +22,43 @@ Later features become new modules (for example `ShoppingCart`, `MarketPricing`) 
 
 ```
 backend-php/
-├── app/
-│   └── Providers/AppServiceProvider.php         # framework wiring only
-├── bootstrap/providers.php                      # registers each module's service provider
-├── composer.json                                # autoload: "Modules\\": "modules/"
-├── phpunit.xml                                  # test suites: modules/*/Tests/Feature, modules/*/Tests/Unit
+├── app/                                         # shared code, namespace App\
+│   ├── Models/BaseModel.php                     # parent of every model
+│   ├── Enums/HealthStatus.php
+│   ├── Exceptions/BaseException.php             # parent of every business exception
+│   ├── Services/
+│   │   ├── ProblemDetailRenderer.php            # every error as RFC 9457 problem+json
+│   │   ├── CursorPaginator.php                  # limit, cursor, sort, filter, q, include
+│   │   ├── TranslatedText.php                   # {vi, en} → text in the request locale
+│   │   └── HealthCheck.php, HealthCheckRunner.php, DatabaseHealthCheck.php
+│   ├── Http/
+│   │   ├── Controllers/
+│   │   │   ├── BaseController.php               # parent of every controller
+│   │   │   └── HealthCheckController.php        # GET /v1/health
+│   │   ├── Requests/
+│   │   │   ├── BaseRequest.php                  # parent of every form request
+│   │   │   └── ListRequest.php                  # parent of every List…Request
+│   │   ├── Resources/BaseResource.php           # parent of every API resource
+│   │   └── Middleware/
+│   │       ├── SetRequestLanguage.php           # Accept-Language → locale, with fallback
+│   │       └── HandleIdempotencyKey.php
+│   ├── Jobs/BaseJob.php                         # added with the first job
+│   ├── Events/BaseEvent.php                     # added with the first event
+│   ├── Listeners/BaseListener.php               # added with the first queued listener
+│   └── Providers/
+│       ├── AppServiceProvider.php               # registers the app-wide health checks
+│       └── BaseServiceProvider.php              # parent of every module's service provider
+├── bootstrap/
+│   ├── app.php                                  # loads routes/api.php under /v1
+│   └── providers.php                            # AppServiceProvider, then each module's provider
+├── composer.json                                # autoload: "App\\": "app/", "Modules\\": "modules/"
+├── phpunit.xml                                  # test suites: tests/, modules/*/Tests/
 ├── config/
 ├── database/seeders/DatabaseSeeder.php          # calls each module's seeders
-├── routes/api.php                               # empty: modules load their own routes
+├── routes/api.php                               # app-wide /v1 routes: /v1/health
+├── tests/Feature/, tests/Unit/                  # tests of the shared code, architecture rules
 │
-└── modules/
-    ├── SharedKernel/
-    │   ├── Models/BaseModel.php                 # parent of every model
-    │   ├── Exceptions/
-    │   │   ├── BaseException.php                # parent of every business exception
-    │   │   └── ProblemDetailRenderer.php        # every error as RFC 9457 problem+json
-    │   ├── Services/
-    │   │   ├── CursorPaginator.php              # limit, cursor, sort, filter, q, include
-    │   │   ├── TranslatedText.php               # {vi, en} → text in the request locale
-    │   │   └── HealthCheck.php, HealthCheckRunner.php, DatabaseHealthCheck.php
-    │   ├── Http/
-    │   │   ├── Controllers/
-    │   │   │   ├── BaseController.php           # parent of every controller
-    │   │   │   └── HealthCheckController.php
-    │   │   ├── Requests/
-    │   │   │   ├── BaseRequest.php              # parent of every form request
-    │   │   │   └── ListRequest.php              # parent of every List…Request
-    │   │   ├── Resources/BaseResource.php       # parent of every API resource
-    │   │   └── Middleware/
-    │   │       ├── SetRequestLanguage.php       # Accept-Language → locale, with fallback
-    │   │       └── HandleIdempotencyKey.php
-    │   ├── Jobs/BaseJob.php                     # added with the first job
-    │   ├── Events/BaseEvent.php                 # added with the first event
-    │   ├── Listeners/BaseListener.php           # added with the first queued listener
-    │   ├── Providers/
-    │   │   ├── BaseServiceProvider.php          # parent of every module's service provider
-    │   │   └── SharedKernelServiceProvider.php
-    │   ├── Routes/api_v1.php                    # /v1/health
-    │   └── Tests/Feature/, Tests/Unit/
-    │
+└── modules/                                     # business modules, namespace Modules\
     ├── UserAccount/
     │   ├── Actions/
     │   │   ├── RegisterCustomer.php             # creates the account and assigns the customer role
@@ -142,7 +141,7 @@ Inside a module, folders copy Laravel's own `app/` layout, so anyone who knows L
 | `Jobs/` | Background or scheduled work | Command: `CancelUnpaidOrders` |
 | `Events/` | Something that happened | Past tense: `OrderShipped` |
 | `Listeners/` | Reaction to an event | Command: `SendOrderConfirmation` |
-| `Services/` | Helpers that Actions and Jobs use; a module's controllers never call its Services (SharedKernel's services are the exception) | Noun: `OrderStatusTransition` |
+| `Services/` | Helpers that Actions and Jobs use; a module's controllers never call its Services (the shared ones in `app/Services` are the exception) | Noun: `OrderStatusTransition` |
 | `Exceptions/` | Business errors, each mapped to an error `code` | `…Exception` |
 | `Enums/` | Backed enums for status and type values | Noun: `OrderStatus` |
 | `Models/` | Eloquent models | Noun: `SalesOrder` |
@@ -165,7 +164,7 @@ Inside a module, folders copy Laravel's own `app/` layout, so anyone who knows L
 
 ## Base classes
 
-A base class is a place to change framework behaviour once for every class of a kind. We use one where every class of that kind extends a framework class and should share the same defaults. Every base class lives in `SharedKernel`, is `abstract`, and stays thin: framework overrides and defaults only, never business logic or helper methods. Only one level: `ProductItem extends BaseModel extends Model`, nothing in between.
+A base class is a place to change framework behaviour once for every class of a kind. We use one where every class of that kind extends a framework class and should share the same defaults. Every base class lives in `app/` (namespace `App\`), is `abstract`, and stays thin: framework overrides and defaults only, never business logic or helper methods. Only one level: `ProductItem extends BaseModel extends Model`, nothing in between.
 
 | Kind | Base class | Extends | What it holds |
 |---|---|---|---|
@@ -185,7 +184,7 @@ A base class is a place to change framework behaviour once for every class of a 
 - **Services, Middleware, Policies, Enums:** nothing shared. PHP enums cannot extend classes.
 - **Factories, Seeders, Tests:** they already extend Laravel's own classes.
 
-Pest architecture tests (`tests/Unit/ArchitectureTest.php`) enforce the shape: Actions are `final`, have `execute()` and extend nothing; module models, controllers, form requests, resources, exceptions and service providers extend their base class; and controllers do not call a module's business Services.
+Pest architecture tests (`tests/Unit/ArchitectureTest.php`) enforce the shape: Actions are `final`, have `execute()` and extend nothing; module models, controllers, form requests, resources, exceptions and service providers extend their base class; and controllers do not call a module's business Services. Shared code in `app/` uses strict types, and its controllers extend `BaseController` too.
 
 ## Request flow
 
@@ -203,17 +202,17 @@ Reads skip the Action: `Controller → List…Request → query → Resource`.
   - is needed by another module.
 
   Plain saves and all reads stay in the controller. Move the code into an Action when it gains a rule or a second caller.
-- **Service**: a helper that Actions use (status rules, code generation, a payment gateway). Controllers do not call a module's Services; they go through an Action. `SharedKernel`'s services (health checks, `CursorPaginator`, `TranslatedText`) are infrastructure and may be used anywhere.
+- **Service**: a helper that Actions use (status rules, code generation, a payment gateway). Controllers do not call a module's Services; they go through an Action. The shared services in `app/Services` (health checks, `CursorPaginator`, `TranslatedText`) are infrastructure and may be used anywhere.
 - **Job**: *when and how* work runs in the background (queue, retries, timeout). A Job that repeats an operation that also runs immediately calls the Action, for example `CancelUnpaidOrders` calls `CancelOrder`. Work that only ever runs in the background, from one place, can live in the Job itself.
 
 ## Rules between modules
 
 1. **Dependencies go one way, with no cycles:**
    ```
-   SharedKernel  ←  UserAccount  ←  ProductCatalog  ←  OrderProcessing
+   app (shared)  ←  UserAccount  ←  ProductCatalog  ←  OrderProcessing
    ```
 2. **Only the owning module writes to its tables.** Other modules may read its models and use foreign keys to its tables, but they change its data only by calling its Actions (OrderProcessing calls `ReserveItemStock`; it never updates `product_items` itself).
-3. **`SharedKernel` stays small and has no business meaning.** Code about products, users or orders goes in its own module, even when two modules need it.
+3. **Shared code in `app/` stays small and has no business meaning, and it never imports a module.** Code about products, users or orders goes in its own module, even when two modules need it.
 4. **Each module registers itself** through its service provider. Removing a module means removing its folder and its line in `bootstrap/providers.php`.
 5. **Pest architecture tests enforce rule 1**, so a wrong import fails CI:
    ```php

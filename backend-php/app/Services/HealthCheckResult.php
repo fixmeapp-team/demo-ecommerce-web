@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\SharedKernel\Services;
+namespace App\Services;
 
-use Modules\SharedKernel\Enums\HealthStatus;
+use App\Enums\HealthStatus;
 
 final readonly class HealthCheckResult
 {

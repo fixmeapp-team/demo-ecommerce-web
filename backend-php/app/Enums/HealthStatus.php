@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\SharedKernel\Enums;
+namespace App\Enums;
 
 /**
  * Result of a health check. The values are fixed by the API contract.
