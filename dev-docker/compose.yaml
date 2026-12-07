@@ -4,7 +4,7 @@ name: demo-ecommerce
 # Each service works in its own folder: /workspace/backend-php, backend-rust, backend-go, web.
 #
 # A container whose project has not been scaffolded yet stays idle and prints a hint.
-# Run `make new-<php|rust|go|web>` to create the project.
+# Run `./dev new <php|rust|go|web>` from the repository root to create the project.
 
 x-dev-user-args: &dev-user-args
   UID: ${HOST_UID:-1000}
@@ -12,22 +12,33 @@ x-dev-user-args: &dev-user-args
   NODE_VERSION: ${NODE_VERSION:-24}
 
 services:
-  postgres:
-    image: postgres:${POSTGRES_VERSION:-17}-alpine
+  mysql:
+    image: mysql:${MYSQL_VERSION:-8.4}
     environment:
-      POSTGRES_USER: ${DB_USERNAME:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
-      # Created when the volume is first initialized. All three backends share it.
-      POSTGRES_DB: ${DB_DATABASE:-demo_ecommerce}
+      # The database and user are created when the volume is first initialized.
+      # All three backends share this one database (contracts/database.md).
+      MYSQL_DATABASE: ${DB_DATABASE:-demo_ecommerce}
+      MYSQL_USER: ${DB_USERNAME:-demo}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-demo}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+    # Storage settings from contracts/database.md: utf8mb4_unicode_ci, UTC.
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+00:00
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "${MYSQL_PORT:-3306}:3306"
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - mysql-data:/var/lib/mysql
+    # 127.0.0.1 forces TCP, which stays closed while the first start initializes
+    # the data folder, so the service turns healthy only when it is really ready.
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres}"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
+      start_period: 30s
+      start_interval: 2s
 
   backend-php:
     build:
@@ -40,21 +51,21 @@ services:
       - ..:/workspace
       - composer-cache:/home/dev/.composer/cache
     environment:
-      DB_CONNECTION: pgsql
-      DB_HOST: postgres
-      DB_PORT: 5432
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
       DB_DATABASE: ${DB_DATABASE:-demo_ecommerce}
-      DB_USERNAME: ${DB_USERNAME:-postgres}
-      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_USERNAME: ${DB_USERNAME:-demo}
+      DB_PASSWORD: ${DB_PASSWORD:-demo}
     ports:
       - "${PHP_PORT:-8001}:8000"
     depends_on:
-      postgres:
+      mysql:
         condition: service_healthy
     # Readiness from GET /v1/health (contracts/openapi.yaml): healthy only when the
     # app answers and its checks pass. curl -f fails on the 503 answer.
     # The start period covers the first start, which runs composer install.
-    # Unhealthy while the project has not been scaffolded (make new-php).
+    # Unhealthy while the project has not been scaffolded (./dev new php).
     healthcheck:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8000/v1/health"]
       interval: 10s
@@ -73,7 +84,7 @@ services:
           # server and the DB_* values above are silently replaced by those in .env.
           exec php artisan serve --host=0.0.0.0 --port=8000 --no-reload
         fi
-        echo "backend-php has no project yet. Run: make new-php"
+        echo "backend-php has no project yet. Run: ./dev new php"
         exec sleep infinity
 
   backend-rust:
@@ -90,11 +101,11 @@ services:
     environment:
       SERVER_HOST: 0.0.0.0
       SERVER_PORT: 8000
-      DATABASE_URL: postgres://${DB_USERNAME:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_DATABASE:-demo_ecommerce}
+      DATABASE_URL: mysql://${DB_USERNAME:-demo}:${DB_PASSWORD:-demo}@mysql:3306/${DB_DATABASE:-demo_ecommerce}
     ports:
       - "${RUST_PORT:-8002}:8000"
     depends_on:
-      postgres:
+      mysql:
         condition: service_healthy
     command:
       - sh
@@ -103,7 +114,7 @@ services:
         if [ -f Cargo.toml ]; then
           exec laravel dev
         fi
-        echo "backend-rust has no project yet. Run: make new-rust"
+        echo "backend-rust has no project yet. Run: ./dev new rust"
         exec sleep infinity
 
   backend-go:
@@ -120,11 +131,11 @@ services:
     environment:
       SERVER_HOST: 0.0.0.0
       SERVER_PORT: 8000
-      DATABASE_URL: postgres://${DB_USERNAME:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_DATABASE:-demo_ecommerce}
+      DATABASE_URL: mysql://${DB_USERNAME:-demo}:${DB_PASSWORD:-demo}@mysql:3306/${DB_DATABASE:-demo_ecommerce}
     ports:
       - "${GO_PORT:-8003}:8000"
     depends_on:
-      postgres:
+      mysql:
         condition: service_healthy
     command:
       - sh
@@ -133,7 +144,7 @@ services:
         if [ -f go.mod ]; then
           exec laravel dev
         fi
-        echo "backend-go has no project yet. Run: make new-go"
+        echo "backend-go has no project yet. Run: ./dev new go"
         exec sleep infinity
 
   web:
@@ -158,11 +169,11 @@ services:
           [ -d node_modules ] || npm install
           exec npm run dev -- --host 0.0.0.0 --port 5173
         fi
-        echo "web has no project yet. Run: make new-web"
+        echo "web has no project yet. Run: ./dev new web"
         exec sleep infinity
 
 volumes:
-  postgres-data:
+  mysql-data:
   composer-cache:
   cargo-registry:
   cargo-git:
