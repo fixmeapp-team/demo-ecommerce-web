@@ -1,83 +1,76 @@
-# Run from the dev-docker folder (`make <target>`) or from the repo root (`make -C dev-docker <target>`).
+# Kept for muscle memory: every target runs the root ./dev script, which is the one
+# place the commands live. Prefer ./dev from the repository root (./dev help).
 
-export HOST_UID ?= $(shell id -u)
-export HOST_GID ?= $(shell id -g)
+DEV := ../dev
 
-COMPOSE := docker compose -f compose.yaml
-SERVICES := backend-php backend-rust backend-go web
-
-.PHONY: help env build up down restart logs ps health psql lint-contract test-php lint-php migrate-php \
+.PHONY: help env build up down restart logs ps health db lint-contract test-php lint-php migrate-php \
 	new-php new-rust new-go new-web \
 	shell-php shell-rust shell-go shell-web
 
 help: ## Show the available targets
-	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
+	@echo
+	@echo "All of these run ../dev. See ./dev help for every command."
 
 env: ## Create .env from .env.example
-	@test -f .env || cp .env.example .env
+	@$(DEV) env
 
-build: env ## Build the dev images
-	$(COMPOSE) build
+build: ## Build the dev images
+	@$(DEV) build
 
-up: env ## Start all services in the background
-	$(COMPOSE) up -d
+up: ## Start all services in the background
+	@$(DEV) up
 
 down: ## Stop all services
-	$(COMPOSE) down
+	@$(DEV) down
 
-restart: down up ## Restart all services
+restart: ## Restart all services
+	@$(DEV) restart
 
-logs: ## Follow logs (make logs s=backend-go for one service)
-	$(COMPOSE) logs -f $(s)
+logs: ## Follow logs (make logs s=go for one service)
+	@$(DEV) logs $(s)
 
 ps: ## List running services
-	$(COMPOSE) ps
+	@$(DEV) ps
 
 health: ## Show the health of every service and each backend's /v1/health answer
-	@$(COMPOSE) ps --all --format 'table {{.Service}}\t{{.State}}\t{{.Health}}'
-	@echo
-	@for backend_service in backend-php backend-rust backend-go; do \
-		printf '%-13s ' "$$backend_service"; \
-		$(COMPOSE) exec -T $$backend_service curl -s -m 3 http://localhost:8000/v1/health 2>/dev/null \
-			|| printf 'no answer (not running, or the project is not scaffolded yet)'; \
-		echo; \
-	done
+	@$(DEV) health
 
-lint-contract: env ## Lint the API contract (contracts/openapi.yaml)
-	$(COMPOSE) run --rm --no-deps -w /workspace/contracts web npx -y @stoplight/spectral-cli@6.15.0 lint openapi.yaml --ruleset .spectral.yaml
+db: ## Open a MySQL console on the shared database
+	@$(DEV) db
 
-psql: ## Open psql on the shared database (DB_DATABASE)
-	$(COMPOSE) exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+lint-contract: ## Lint the API contract (contracts/openapi.yaml)
+	@$(DEV) lint-contract
 
 test-php: ## Run the backend-php tests (Pest)
-	$(COMPOSE) exec backend-php php artisan test
+	@$(DEV) test php
 
 lint-php: ## Run Pint and Larastan on backend-php
-	$(COMPOSE) exec backend-php composer lint
+	@$(DEV) lint php
 
 migrate-php: ## Run the backend-php migrations
-	$(COMPOSE) exec backend-php php artisan migrate --no-interaction
+	@$(DEV) migrate php
 
-new-php: env ## Scaffold the Laravel (PHP) project into backend-php
-	$(COMPOSE) run --rm --no-deps backend-php bash /workspace/dev-docker/scripts/new-app.sh php
+new-php: ## Scaffold the Laravel (PHP) project into backend-php
+	@$(DEV) new php
 
-new-rust: env ## Scaffold the Laravel for Rust project into backend-rust
-	$(COMPOSE) run --rm --no-deps backend-rust bash /workspace/dev-docker/scripts/new-app.sh rust
+new-rust: ## Scaffold the Laravel for Rust project into backend-rust
+	@$(DEV) new rust
 
-new-go: env ## Scaffold the Laravel for Go project into backend-go
-	$(COMPOSE) run --rm --no-deps backend-go bash /workspace/dev-docker/scripts/new-app.sh go
+new-go: ## Scaffold the Laravel for Go project into backend-go
+	@$(DEV) new go
 
-new-web: env ## Scaffold the React (Vite) project into web
-	$(COMPOSE) run --rm --no-deps web bash /workspace/dev-docker/scripts/new-app.sh web
+new-web: ## Scaffold the React (Vite) project into web
+	@$(DEV) new web
 
 shell-php: ## Open a shell in the PHP container
-	$(COMPOSE) exec backend-php bash
+	@$(DEV) shell php
 
 shell-rust: ## Open a shell in the Rust container
-	$(COMPOSE) exec backend-rust bash
+	@$(DEV) shell rust
 
 shell-go: ## Open a shell in the Go container
-	$(COMPOSE) exec backend-go bash
+	@$(DEV) shell go
 
 shell-web: ## Open a shell in the web container
-	$(COMPOSE) exec web bash
+	@$(DEV) shell web

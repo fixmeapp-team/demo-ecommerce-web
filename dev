@@ -1,0 +1,372 @@
+#!/usr/bin/env bash
+# One entry point for every development action. Run it from anywhere in the repository:
+#
+#   ./dev help
+#
+# Everything runs in Docker through dev-docker/compose.yaml; you only need Docker with
+# the Compose plugin.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+DOCKER_DIR="$ROOT/dev-docker"
+
+export HOST_UID="${HOST_UID:-$(id -u)}"
+export HOST_GID="${HOST_GID:-$(id -g)}"
+
+# ---------------------------------------------------------------- helpers
+
+die() {
+  echo "dev: $*" >&2
+  exit 1
+}
+
+compose() {
+  docker compose --project-directory "$DOCKER_DIR" -f "$DOCKER_DIR/compose.yaml" "$@"
+}
+
+ensure_env() {
+  if [ ! -f "$DOCKER_DIR/.env" ]; then
+    cp "$DOCKER_DIR/.env.example" "$DOCKER_DIR/.env"
+    echo "Created dev-docker/.env from .env.example"
+  fi
+}
+
+# Short names on the command line, Compose service names inside. These set variables
+# instead of printing, so an unknown name stops the script (die in a $(...) subshell
+# would only stop the subshell, and the command would then run on every service).
+resolve_service() {
+  case "$1" in
+    php | backend-php) SERVICE=backend-php ;;
+    rust | backend-rust) SERVICE=backend-rust ;;
+    go | backend-go) SERVICE=backend-go ;;
+    web | fe | frontend) SERVICE=web ;;
+    db | mysql) SERVICE=mysql ;;
+    *) die "unknown service '$1'. Use one of: php, rust, go, web, db" ;;
+  esac
+}
+
+resolve_services() {
+  SERVICES=()
+  local name
+  for name in "$@"; do
+    resolve_service "$name"
+    SERVICES+=("$SERVICE")
+  done
+}
+
+# The project folder of a service, and the file that shows it has been scaffolded.
+project_marker() {
+  case "$1" in
+    backend-php) echo "backend-php/artisan" ;;
+    backend-rust) echo "backend-rust/Cargo.toml" ;;
+    backend-go) echo "backend-go/go.mod" ;;
+    web) echo "web/package.json" ;;
+  esac
+}
+
+is_scaffolded() {
+  [ -f "$ROOT/$(project_marker "$1")" ]
+}
+
+require_scaffolded() {
+  local short="${1#backend-}"
+  is_scaffolded "$1" || die "$1 has no project yet. Create it with: ./dev new $short"
+}
+
+is_running() {
+  compose ps --status running --services 2>/dev/null | grep -qx "$1"
+}
+
+# Run a command in a service: inside the running container, or in a one-off container.
+# with_deps=yes also starts the services it depends on (the database), for commands
+# that need it, such as migrations.
+in_service() {
+  local service="$1" with_deps="$2"
+  shift 2
+  ensure_env
+  local tty_flag=()
+  [ -t 0 ] && [ -t 1 ] || tty_flag=(-T)
+  if is_running "$service"; then
+    compose exec "${tty_flag[@]}" "$service" "$@"
+  elif [ "$with_deps" = yes ]; then
+    compose run --rm "${tty_flag[@]}" "$service" "$@"
+  else
+    compose run --rm --no-deps "${tty_flag[@]}" "$service" "$@"
+  fi
+}
+
+# Runs action_<action> for each project named on the command line, or for every
+# scaffolded project when none is named.
+for_each_project() {
+  local action="$1"
+  shift
+  local service
+  if [ "$#" -gt 0 ]; then
+    resolve_services "$@"
+    for service in "${SERVICES[@]}"; do
+      [ "$service" != mysql ] || die "db is not a project; use php, rust, go or web"
+    done
+  else
+    SERVICES=()
+    for service in backend-php backend-rust backend-go web; do
+      if is_scaffolded "$service"; then SERVICES+=("$service"); fi
+    done
+    [ "${#SERVICES[@]}" -gt 0 ] || die "no project has been scaffolded yet. Start with: ./dev new php"
+  fi
+  for service in "${SERVICES[@]}"; do
+    echo "==> $action $service"
+    "action_${action}" "$service"
+  done
+}
+
+# ---------------------------------------------------------------- per-project actions
+
+action_install() {
+  require_scaffolded "$1"
+  case "$1" in
+    backend-php) in_service backend-php no composer install --no-interaction ;;
+    backend-rust) in_service backend-rust no cargo fetch ;;
+    backend-go) in_service backend-go no go mod download ;;
+    web) in_service web no npm install ;;
+  esac
+}
+
+action_update() {
+  require_scaffolded "$1"
+  case "$1" in
+    backend-php) in_service backend-php no composer update --no-interaction ;;
+    backend-rust) in_service backend-rust no cargo update ;;
+    backend-go) in_service backend-go no sh -c 'go get -u ./... && go mod tidy' ;;
+    web) in_service web no npm update ;;
+  esac
+}
+
+action_test() {
+  require_scaffolded "$1"
+  case "$1" in
+    backend-php) in_service backend-php no php artisan test ;;
+    backend-rust) in_service backend-rust no cargo test ;;
+    backend-go) in_service backend-go no go test ./... ;;
+    web) in_service web no npm test --if-present ;;
+  esac
+}
+
+action_lint() {
+  require_scaffolded "$1"
+  # shellcheck disable=SC2016 # the Go check is expanded inside the container
+  case "$1" in
+    backend-php) in_service backend-php no composer lint ;;
+    backend-rust) in_service backend-rust no sh -c 'cargo fmt --check && cargo clippy -- -D warnings' ;;
+    backend-go) in_service backend-go no sh -c 'test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }; go vet ./...' ;;
+    web) in_service web no npm run lint --if-present ;;
+  esac
+}
+
+action_migrate() {
+  require_scaffolded "$1"
+  case "$1" in
+    backend-php) in_service backend-php yes php artisan migrate --no-interaction ;;
+    backend-rust | backend-go) in_service "$1" yes laravel migrate ;;
+    web) die "web has no database" ;;
+  esac
+}
+
+# ---------------------------------------------------------------- commands
+
+cmd_help() {
+  cat <<'EOF'
+Usage: ./dev <command> [arguments]
+
+Services are php, rust, go, web and db. Commands that take services act on all of
+them when none is given.
+
+Services
+  up [service...]          Start services in the background (db starts with any backend)
+  down [service...]        Stop and remove services (all: also the network)
+  restart [service...]     Restart services
+  build [service...]       Build the dev images
+  ps                       List services and their state
+  logs [service...]        Follow logs
+  health                   Health of every service and each backend's /v1/health answer
+  shell [service]          Open a shell in a service (default: php)
+  db                       Open a MySQL console on the shared database
+
+Package managers (run in the right container, with any arguments)
+  composer <args>          Composer in backend-php     e.g. ./dev composer require foo/bar
+  artisan <args>           php artisan in backend-php  e.g. ./dev artisan route:list
+  cargo <args>             Cargo in backend-rust       e.g. ./dev cargo add serde
+  go <args>                Go in backend-go            e.g. ./dev go get example.com/pkg
+  npm <args>               npm in web                  e.g. ./dev npm install react-router
+
+Workflows (on all scaffolded projects, or the ones named)
+  install [project...]     Install dependencies (composer install, cargo fetch, go mod download, npm install)
+  update [project...]      Update dependencies (composer update, cargo update, go get -u, npm update)
+  test [project...]        Run the tests
+  lint [project...]        Run formatters in check mode and static analysis
+  migrate [backend...]     Run the migrations (default: php; any backend can run them)
+  fresh                    Drop every table, migrate again and seed (backend-php)
+  seed                     Seed the demo data (backend-php)
+  build-web                Build the web app for production (web/dist)
+  lint-contract            Lint contracts/openapi.yaml with Spectral
+  new <project>            Scaffold a project: php, rust, go or web
+  env                      Create dev-docker/.env from .env.example
+EOF
+}
+
+cmd_up() {
+  ensure_env
+  resolve_services "$@"
+  compose up -d "${SERVICES[@]}"
+}
+
+cmd_down() {
+  if [ "$#" -eq 0 ]; then
+    compose down
+    return
+  fi
+  resolve_services "$@"
+  compose stop "${SERVICES[@]}"
+  compose rm -f "${SERVICES[@]}"
+}
+
+cmd_restart() {
+  ensure_env
+  resolve_services "$@"
+  compose restart "${SERVICES[@]}"
+}
+
+cmd_build() {
+  ensure_env
+  resolve_services "$@"
+  compose build "${SERVICES[@]}"
+}
+
+cmd_logs() {
+  resolve_services "$@"
+  compose logs -f "${SERVICES[@]}"
+}
+
+cmd_ps() {
+  compose ps --all
+}
+
+cmd_health() {
+  printf '%-14s %-10s %s\n' SERVICE STATE HEALTH
+  compose ps --all --format '{{.Service}}\t{{.State}}\t{{.Health}}' \
+    | while IFS=$'\t' read -r service state health; do
+      printf '%-14s %-10s %s\n' "$service" "$state" "${health:--}"
+    done
+  echo
+  local backend_service
+  for backend_service in backend-php backend-rust backend-go; do
+    printf '%-13s ' "$backend_service"
+    compose exec -T "$backend_service" curl -s -m 3 http://localhost:8000/v1/health 2>/dev/null \
+      || printf 'no answer (not running, or the project is not scaffolded yet)'
+    echo
+  done
+}
+
+cmd_shell() {
+  resolve_service "${1:-php}"
+  in_service "$SERVICE" no bash
+}
+
+cmd_db() {
+  is_running mysql || die "the database is not running. Start it with: ./dev up db"
+  # shellcheck disable=SC2016 # expanded inside the container
+  in_service mysql no sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" exec mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"'
+}
+
+cmd_composer() {
+  require_scaffolded backend-php
+  in_service backend-php no composer "$@"
+}
+
+cmd_artisan() {
+  require_scaffolded backend-php
+  in_service backend-php yes php artisan "$@"
+}
+
+cmd_cargo() {
+  require_scaffolded backend-rust
+  in_service backend-rust no cargo "$@"
+}
+
+cmd_go() {
+  require_scaffolded backend-go
+  in_service backend-go no go "$@"
+}
+
+cmd_npm() {
+  require_scaffolded web
+  in_service web no npm "$@"
+}
+
+cmd_install() { for_each_project install "$@"; }
+cmd_update() { for_each_project update "$@"; }
+cmd_test() { for_each_project test "$@"; }
+cmd_lint() { for_each_project lint "$@"; }
+
+cmd_migrate() {
+  if [ "$#" -eq 0 ]; then
+    set -- php
+  fi
+  for_each_project migrate "$@"
+}
+
+cmd_fresh() {
+  require_scaffolded backend-php
+  in_service backend-php yes php artisan migrate:fresh --seed --no-interaction
+}
+
+cmd_seed() {
+  require_scaffolded backend-php
+  in_service backend-php yes php artisan db:seed --no-interaction
+}
+
+cmd_build_web() {
+  require_scaffolded web
+  in_service web no npm run build
+}
+
+cmd_lint_contract() {
+  in_service web no sh -c 'cd /workspace/contracts && npx -y @stoplight/spectral-cli@6.15.0 lint openapi.yaml --ruleset .spectral.yaml'
+}
+
+cmd_new() {
+  [ "$#" -eq 1 ] || die "usage: ./dev new <php|rust|go|web>"
+  resolve_service "$1"
+  [ "$SERVICE" != mysql ] || die "usage: ./dev new <php|rust|go|web>"
+  local kind="${SERVICE#backend-}"
+  ensure_env
+  compose run --rm --no-deps "$SERVICE" bash /workspace/dev-docker/scripts/new-app.sh "$kind"
+}
+
+cmd_env() {
+  ensure_env
+}
+
+# ---------------------------------------------------------------- main
+
+command -v docker >/dev/null 2>&1 || die "Docker is not installed or not on PATH"
+
+command_name="${1:-help}"
+if [ "$#" -gt 0 ]; then shift; fi
+
+case "$command_name" in
+  help | -h | --help) cmd_help ;;
+  up | down | restart | build | logs | ps | health | shell | db | env | new | seed | fresh \
+    | composer | artisan | cargo | go | npm | install | update | test | lint | migrate)
+    docker compose version >/dev/null 2>&1 || die "the Docker Compose plugin is missing (docker compose)"
+    "cmd_${command_name}" "$@"
+    ;;
+  build-web | lint-contract)
+    docker compose version >/dev/null 2>&1 || die "the Docker Compose plugin is missing (docker compose)"
+    "cmd_${command_name//-/_}" "$@"
+    ;;
+  *)
+    cmd_help >&2
+    echo >&2
+    die "unknown command '$command_name'"
+    ;;
+esac
