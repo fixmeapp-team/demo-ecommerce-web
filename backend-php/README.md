@@ -51,6 +51,8 @@ Checks must not throw and must not put error details in the response; they log t
 | `./dev artisan …` | Runs `php artisan`, e.g. `./dev artisan tinker` |
 | `./dev shell php` | Opens a shell in the container |
 
+GitHub Actions runs the same checks on every pull request that touches `backend-php` (`.github/workflows/backend-php.yml`): Pest, Larastan and Pint, as three separate checks.
+
 Tests use an in-memory SQLite database (see `phpunit.xml`); the app itself uses MySQL 8.4 (`demo_ecommerce` by default, from `DB_DATABASE` in `dev-docker/.env`), the database shared with `backend-rust` and `backend-go` (see `contracts/database.md`).
 
 ## Layout
