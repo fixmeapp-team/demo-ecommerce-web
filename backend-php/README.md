@@ -38,6 +38,83 @@ $this->app->tag([SearchIndexHealthCheck::class], HealthCheckRunner::HEALTH_CHECK
 
 Checks must not throw and must not put error details in the response; they log the reason instead. The database check uses a connect timeout of `DB_CONNECT_TIMEOUT` seconds (default 2).
 
+## API conventions
+
+Every endpoint gets these from `modules/SharedKernel`; endpoint code does not repeat them. The rules themselves are in `contracts/openapi.yaml`.
+
+### Errors
+
+Every error is `application/problem+json` (RFC 9457), rendered by `ProblemDetailRenderer` (registered in `bootstrap/app.php`):
+
+| Thrown | Status and `code` |
+|---|---|
+| A `BaseException` subclass | Its own `getHttpStatus()` and `getErrorCode()`; its message becomes `detail`, and `getFieldErrorItems()` fills `errors` |
+| Validation (`$request->validate()`, form requests) | `422 validation_failed`, one `errors` item per failed rule |
+| `AuthenticationException` | `401 unauthenticated` |
+| `AuthorizationException` | `403 forbidden` |
+| `ModelNotFoundException`, unknown path | `404 not_found` |
+| Wrong method | `405 method_not_allowed` |
+| Throttling | `429 rate_limited`, with `Retry-After` |
+| Malformed JSON body | `400 bad_request` |
+| Anything else | `500 internal_error` with a `trace_id` and no details; the logs carry the same `trace_id` |
+
+A business error is a small class:
+
+```php
+final class OrderNotCancelableException extends BaseException
+{
+    public function getErrorCode(): string { return 'invalid_state'; }
+
+    public function getHttpStatus(): int { return 409; }
+}
+
+throw new OrderNotCancelableException(__('order.already_delivered'));
+```
+
+Validation rule names become the contract's field codes: `unique` → `already_taken`, `email` → `invalid_email`, `exists` → `not_found`, `regex` → `invalid_format`, `url` → `invalid_url`, `in` → `invalid_value`; `min`/`max` → `too_short`/`too_long` for text and `out_of_range` for numbers. Other rules use their own name (`required`). A custom rule class `InvalidPhone` gives `invalid_phone`.
+
+### Language
+
+`Accept-Language` picks `vi` or `en` (default `vi`) for every request, and the response says which in `Content-Language`. Titles and messages come from `lang/{vi,en}/` (`problem.php`, `validation.php`). `GET /v1/languages` lists the supported languages; `Modules\SharedKernel\Enums\LanguageCode` is the one list to change.
+
+### Lists
+
+A list endpoint takes a `ListRequest` subclass that declares what may be sorted, filtered, searched and included, and hands its `ListQuery` to `CursorPaginator`:
+
+```php
+final class ListProductRequest extends ListRequest
+{
+    protected function getSortableFieldMap(): array
+    {
+        return ['price' => 'price', 'created_at' => 'created_at'];
+    }
+
+    protected function getFilterFieldMap(): array
+    {
+        return [
+            'category_id' => new ListFilterField('category_id', FilterValueType::UuidValue),
+            'price' => new ListFilterField('price', FilterValueType::IntegerValue),
+        ];
+    }
+
+    protected function getSearchColumnItems(): array
+    {
+        return ['sku'];
+    }
+}
+
+public function listProducts(ListProductRequest $listRequest, CursorPaginator $cursorPaginator): JsonResponse
+{
+    return $cursorPaginator->paginate(ProductItem::query(), $listRequest->getListQuery())
+        ->makeJsonResponse(ProductResource::class, $listRequest);
+}
+```
+
+- `limit` 1–100 (default 20), `sort` (default `-created_at`, `id` is always added as the last key), `filter[field]=a,b`, `filter[field][gte|lte]=…` for integer and timestamp fields, `q`, `include`, `include_total=true`.
+- Anything not declared, or not valid, is `400 bad_request` with one `errors` item each (`not_sortable`, `not_filterable`, `not_includable`, `invalid_value`); it is never ignored.
+- `next_cursor` is signed with `APP_KEY`, lasts 24 hours and only works with the same `sort`, filters and `q`; otherwise `400 invalid_cursor`.
+- Sort columns must be `NOT NULL` plain columns (the cursor compares their values).
+
 ## Develop
 
 | Command (from the repository root) | What it does |
