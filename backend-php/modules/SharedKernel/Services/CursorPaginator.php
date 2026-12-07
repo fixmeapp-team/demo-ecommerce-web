@@ -1,0 +1,155 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\SharedKernel\Services;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Fetches one page of a list with keyset ("cursor") pagination: the next page
+ * starts after the sort values of the previous page's last row, so pages stay
+ * fast and do not skip or repeat rows when rows are added in between.
+ *
+ *     $listQuery = $listProductRequest->getListQuery();
+ *
+ *     return $cursorPaginator->paginate(ProductItem::query(), $listQuery)
+ *         ->makeJsonResponse(ProductResource::class, $request);
+ */
+final class CursorPaginator
+{
+    public function __construct(private readonly CursorTokenCodec $cursorTokenCodec) {}
+
+    /**
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $queryBuilder  Already limited to what the caller may see.
+     * @return CursorPage<TModel>
+     */
+    public function paginate(Builder $queryBuilder, ListQuery $listQuery): CursorPage
+    {
+        $this->applyFilterConditions($queryBuilder, $listQuery);
+        $this->applySearchText($queryBuilder, $listQuery);
+
+        $totalCount = $listQuery->includeTotal ? (clone $queryBuilder)->count() : null;
+        $querySignature = $listQuery->makeSignature();
+
+        if ($listQuery->cursorToken !== null) {
+            $afterValueItems = $this->cursorTokenCodec->decode(
+                $listQuery->cursorToken,
+                $querySignature,
+                count($listQuery->sortTermItems),
+            );
+            $this->applyKeysetCondition($queryBuilder, $listQuery->sortTermItems, $afterValueItems);
+        }
+
+        foreach ($listQuery->sortTermItems as $sortTerm) {
+            $queryBuilder->orderBy($sortTerm->columnName, $sortTerm->getDirection());
+        }
+
+        if ($listQuery->includeRelationItems !== []) {
+            $queryBuilder->with($listQuery->includeRelationItems);
+        }
+
+        // One row more than the page tells whether a next page exists.
+        $modelItems = $queryBuilder->limit($listQuery->pageLimit + 1)->get();
+        $hasMore = $modelItems->count() > $listQuery->pageLimit;
+
+        if ($hasMore) {
+            $modelItems = $modelItems->slice(0, $listQuery->pageLimit)->values();
+        }
+
+        $lastModel = $modelItems->last();
+        $nextCursor = $hasMore && $lastModel !== null
+            ? $this->cursorTokenCodec->encode($this->readSortValueItems($lastModel, $listQuery->sortTermItems), $querySignature)
+            : null;
+
+        return new CursorPage($modelItems, $nextCursor, $hasMore, $totalCount);
+    }
+
+    /**
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $queryBuilder
+     */
+    private function applyFilterConditions(Builder $queryBuilder, ListQuery $listQuery): void
+    {
+        foreach ($listQuery->filterConditionItems as $filterCondition) {
+            match ($filterCondition->filterOperator) {
+                FilterCondition::GTE_OPERATOR => $queryBuilder->where($filterCondition->columnName, '>=', $filterCondition->valueItems[0]),
+                FilterCondition::LTE_OPERATOR => $queryBuilder->where($filterCondition->columnName, '<=', $filterCondition->valueItems[0]),
+                default => $queryBuilder->whereIn($filterCondition->columnName, $filterCondition->valueItems),
+            };
+        }
+    }
+
+    /**
+     * "q" matches rows where any search column contains it. The database
+     * collation (utf8mb4_unicode_ci) makes the match case- and accent-insensitive.
+     *
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $queryBuilder
+     */
+    private function applySearchText(Builder $queryBuilder, ListQuery $listQuery): void
+    {
+        if ($listQuery->searchText === null || $listQuery->searchColumnItems === []) {
+            return;
+        }
+
+        $likePattern = '%'.addcslashes($listQuery->searchText, '%_\\').'%';
+        $queryGrammar = $queryBuilder->getQuery()->getGrammar();
+
+        $queryBuilder->where(function (Builder $searchBuilder) use ($listQuery, $likePattern, $queryGrammar): void {
+            foreach ($listQuery->searchColumnItems as $searchColumn) {
+                $searchBuilder->orWhereRaw($queryGrammar->wrap($searchColumn).' like ? escape ?', [$likePattern, '\\']);
+            }
+        });
+    }
+
+    /**
+     * Rows after the cursor row: for keys (a, b, id) that is
+     * a > A or (a = A and b > B) or (a = A and b = B and id > ID),
+     * with < instead of > for descending keys.
+     *
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $queryBuilder
+     * @param  list<SortTerm>  $sortTermItems
+     * @param  list<int|float|string|null>  $afterValueItems
+     */
+    private function applyKeysetCondition(Builder $queryBuilder, array $sortTermItems, array $afterValueItems): void
+    {
+        $queryBuilder->where(function (Builder $keysetBuilder) use ($sortTermItems, $afterValueItems): void {
+            foreach ($sortTermItems as $termPosition => $sortTerm) {
+                $keysetBuilder->orWhere(function (Builder $branchBuilder) use ($sortTermItems, $afterValueItems, $termPosition, $sortTerm): void {
+                    for ($equalPosition = 0; $equalPosition < $termPosition; $equalPosition++) {
+                        $branchBuilder->where($sortTermItems[$equalPosition]->columnName, '=', $afterValueItems[$equalPosition]);
+                    }
+
+                    $branchBuilder->where($sortTerm->columnName, $sortTerm->getAfterOperator(), $afterValueItems[$termPosition]);
+                });
+            }
+        });
+    }
+
+    /**
+     * The row's stored values (not cast: a timestamp stays the database text),
+     * so the next query compares like with like.
+     *
+     * @param  list<SortTerm>  $sortTermItems
+     * @return list<int|float|string|null>
+     */
+    private function readSortValueItems(Model $lastModel, array $sortTermItems): array
+    {
+        return array_map(
+            function (SortTerm $sortTerm) use ($lastModel): int|float|string|null {
+                $storedValue = $lastModel->getRawOriginal($sortTerm->columnName);
+
+                return is_scalar($storedValue) && ! is_bool($storedValue) ? $storedValue : null;
+            },
+            $sortTermItems,
+        );
+    }
+}
