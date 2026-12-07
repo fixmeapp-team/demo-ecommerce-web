@@ -48,7 +48,7 @@ Checks must not throw and must not put error details in the response; they log t
 | `make migrate-php` | Runs the migrations |
 | `make shell-php` | Opens a shell in the container, for `php artisan …` and `composer …` |
 
-Tests use an in-memory SQLite database (see `phpunit.xml`); the app itself uses PostgreSQL (`ecommerce`), the database shared with `backend-rust` and `backend-go` (see `contracts/database.md`).
+Tests use an in-memory SQLite database (see `phpunit.xml`); the app itself uses PostgreSQL (`demo_ecommerce` by default, from `DB_DATABASE` in `dev-docker/.env`), the database shared with `backend-rust` and `backend-go` (see `contracts/database.md`).
 
 ## Layout
 
