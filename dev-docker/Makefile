@@ -46,8 +46,8 @@ health: ## Show the health of every service and each backend's /v1/health answer
 lint-contract: env ## Lint the API contract (contracts/openapi.yaml)
 	$(COMPOSE) run --rm --no-deps -w /workspace/contracts web npx -y @stoplight/spectral-cli@6.15.0 lint openapi.yaml --ruleset .spectral.yaml
 
-psql: ## Open psql in the postgres container
-	$(COMPOSE) exec postgres psql -U postgres
+psql: ## Open psql on the shared database (DB_DATABASE)
+	$(COMPOSE) exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 
 test-php: ## Run the backend-php tests (Pest)
 	$(COMPOSE) exec backend-php php artisan test

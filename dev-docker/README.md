@@ -12,7 +12,7 @@ All development runs in Docker. You need Docker with the Compose plugin and `mak
 | `web`          | `web/`          | React + Vite (client only)    | http://localhost:5173 |
 | `postgres`     | -               | PostgreSQL 17                 | localhost:5432        |
 
-The three backends expose identical API endpoints and share one database, `ecommerce`, so any of them can run the migrations and they all see the same data (see `contracts/database.md`). To point the web app at a different backend, change `VITE_API_URL` in `.env`.
+The three backends expose identical API endpoints and share one database, `demo_ecommerce` by default (set `DB_DATABASE` in `.env` to change it), so any of them can run the migrations and they all see the same data (see `contracts/database.md`). To point the web app at a different backend, change `VITE_API_URL` in `.env`.
 
 ## First run
 
