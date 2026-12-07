@@ -5,6 +5,10 @@ All changes to `openapi.yaml`. Within `/v1`, only additive changes are allowed.
 ## Unreleased
 
 ### Added
+- All v1 shop endpoints (#3): accounts (`/v1/auth/*`, `/v1/me`), catalog (`/v1/categories`, `/v1/products`), cart (`/v1/me/cart`), orders (`/v1/me/orders`), admin catalog (`/v1/admin/categories`, `/v1/admin/products`) and admin orders (`/v1/admin/orders`).
+- `GET /v1/languages`: the supported languages (#3).
+- `bearerAuth` security scheme.
+- Shared list parameters (`limit`, `cursor`, `q`, `include_total`), the `ListPage` shape and shared error responses that list their `code` values.
 - `GET /up`: liveness check (#16).
 - `GET /v1/health`: readiness check with the `database` check (#16).
 - Shared schemas: `ProblemDetail`, `FieldError`, `HealthReport`, `HealthCheck`, `HealthStatus`.

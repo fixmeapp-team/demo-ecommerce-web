@@ -8,6 +8,32 @@
 - The contract changes first. A pull request that changes an endpoint updates `openapi.yaml` and `CHANGELOG.md` before, or together with, the backend code.
 - Within `/v1`, only additive changes: new endpoints, new optional fields, new enum values.
 
+## Endpoints
+
+| Area | Endpoints | Token |
+|---|---|---|
+| System | `GET /up`, `GET /v1/health`, `GET /v1/languages` | No |
+| Accounts | `POST /v1/auth/register`, `POST /v1/auth/login`, `POST /v1/auth/logout`, `GET /v1/me`, `PATCH /v1/me` | Register and login: no |
+| Catalog | `GET /v1/categories`, `GET /v1/categories/{category_id}`, `GET /v1/products`, `GET /v1/products/{product_id}` | No |
+| Cart | `GET /v1/me/cart`, `DELETE /v1/me/cart`, `POST /v1/me/cart/items`, `PATCH /v1/me/cart/items/{cart_item_id}`, `DELETE /v1/me/cart/items/{cart_item_id}` | Yes |
+| Orders | `POST /v1/me/orders`, `GET /v1/me/orders`, `GET /v1/me/orders/{order_id}`, `POST /v1/me/orders/{order_id}/pay`, `POST /v1/me/orders/{order_id}/cancel` | Yes |
+| Admin catalog | `GET/POST /v1/admin/categories`, `PATCH/DELETE /v1/admin/categories/{category_id}`, `GET/POST /v1/admin/products`, `GET/PATCH/DELETE /v1/admin/products/{product_id}` | Admin |
+| Admin orders | `GET /v1/admin/orders`, `GET /v1/admin/orders/{order_id}`, `POST /v1/admin/orders/{order_id}/ship`, `POST /v1/admin/orders/{order_id}/deliver`, `POST /v1/admin/orders/{order_id}/cancel` | Admin |
+
+Every list endpoint states in its description which fields it allows in `sort`, `filter[...]`, `q` and `include`, and its default sort. Every response states the error `code` values it can carry.
+
+### Order status
+
+| From | Action | To | Who |
+|---|---|---|---|
+| `pending_payment` | `pay` | `paid` | Customer |
+| `paid` | `ship` | `shipped` | Admin |
+| `shipped` | `deliver` | `delivered` | Admin |
+| `pending_payment`, `paid` | `cancel` | `canceled` | Customer or admin |
+| `shipped` | `cancel` | `canceled` | Admin |
+
+Canceling puts the stock back. Any other transition answers `409 invalid_state`.
+
 ## Health checks
 
 | Endpoint | Question it answers | Used by |
@@ -29,7 +55,22 @@ cd dev-docker && make lint-contract
 
 | Decision | Status |
 |---|---|
-| Money: VND only, or several currencies | Open, see epic #2 |
-| Text in `vi` and `en` | Assumed, see epic #2 |
-| Order code format `ORD-YYMM-NNNN` | Assumed, see epic #2 |
+| Money: VND only, or several currencies | Open, see epic #2. The contract assumes VND only (`currency` enum `[VND]`). |
+| Text in `vi` and `en` | Assumed, see epic #2. `vi` is required on admin-written text, `en` is optional. |
+| Order code format `ORD-YYMM-NNNN` | Assumed, see epic #2. `api-naming.md` uses the `FMA-` prefix for other apps; this demo keeps `ORD-`. |
 | Liveness at `/up`, readiness at `/v1/health` | Decided, epic #15 |
+
+Details the tickets left open, chosen in the contract (#3). Change them in review if needed:
+
+| Question | Choice |
+|---|---|
+| Public products show the exact stock? (#7) | No: `is_in_stock` only. Admin endpoints show `stock_quantity`. |
+| Cart limits (#9) | `quantity` 1–99 per item, at most 50 different products. |
+| Shipping fee (#10) | `shipping_fee` field, always `0` in v1. |
+| How to force a failed fake payment (#10) | `test_outcome: failed` in the pay request. |
+| Admin cancel of a `shipped` order (#11) | Allowed, and puts the stock back. |
+| Auto-cancel of unpaid orders after 30 minutes (#10) | Not in the contract: it does not change any endpoint. |
+| Wrong email or password | `401 invalid_credentials`, never saying which one was wrong. |
+| Password length | At least 8 characters. |
+| Reusing an `Idempotency-Key` with a different body | `409 idempotency_key_reused`. |
+| Unique fields already taken (`email`, `slug`, `sku`) | `422 validation_failed` with field code `already_taken`. |
