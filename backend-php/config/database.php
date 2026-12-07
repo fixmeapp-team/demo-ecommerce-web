@@ -58,8 +58,13 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
-            'engine' => null,
+            'engine' => 'InnoDB',
+            // contracts/database.md: every connection to the shared database uses UTC.
+            'timezone' => '+00:00',
+            // pdo_mysql uses PDO::ATTR_TIMEOUT as the connect timeout (seconds), so an
+            // unreachable server fails fast, including the /v1/health check.
             'options' => extension_loaded('pdo_mysql') ? array_filter([
+                PDO::ATTR_TIMEOUT => (int) env('DB_CONNECT_TIMEOUT', 2),
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
         ],
