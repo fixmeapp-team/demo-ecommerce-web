@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Scaffold a project into its folder. Run it inside the matching container, through the Makefile:
-#   make new-php | new-rust | new-go | new-web
+# Scaffold a project into its folder. Run it inside the matching container, through the root script:
+#   ./dev new php | rust | go | web
 #
 # The project is created in a temporary folder and then moved into place,
 # because the target folder already exists in the repository.
@@ -37,4 +37,4 @@ mkdir -p "$target"
 cp -a "$tmp"/. "$target"/
 rm -rf "$tmp" "$target/.gitkeep"
 
-echo "Created $target. Start it with: make up"
+echo "Created $target. Start it with: ./dev up"

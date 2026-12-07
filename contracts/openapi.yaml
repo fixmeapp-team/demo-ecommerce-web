@@ -7,7 +7,7 @@ info:
     Single source of truth for the shop API. All three backends must expose exactly
     these endpoints, with the same requests, responses and errors.
 
-    All three backends also share one PostgreSQL database, so data and access tokens
+    All three backends also share one MySQL 8.4 database, so data and access tokens
     created through one backend work on the others. The schema and migration rules are
     in `contracts/database.md`.
 

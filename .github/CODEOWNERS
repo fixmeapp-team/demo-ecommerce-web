@@ -1,0 +1,4 @@
+# The repository owners own every file. A pull request into main needs an approval
+# from one of them (branch protection: "Require review from Code Owners"), and they
+# can merge without one, bypassing the rules (#29).
+* @npbtrac @tracnguyenp

@@ -11,10 +11,9 @@ Laravel (PHP) backend of the demo shop, and the reference implementation of the 
 Everything runs through Docker; PHP does not need to be installed on your machine.
 
 ```sh
-cd dev-docker
-make build
-make up            # first start runs composer install and creates .env with an app key
-make migrate-php
+./dev build
+./dev up php       # starts MySQL and backend-php; the first start runs composer install and creates .env with an app key
+./dev migrate
 ```
 
 The API is served at http://localhost:8001.
@@ -41,14 +40,16 @@ Checks must not throw and must not put error details in the response; they log t
 
 ## Develop
 
-| Command (in `dev-docker`) | What it does |
+| Command (from the repository root) | What it does |
 |---|---|
-| `make test-php` | Runs all Pest tests (`tests/` and `modules/*/Tests/`) |
-| `make lint-php` | Runs Pint (`--test`) and Larastan |
-| `make migrate-php` | Runs the migrations |
-| `make shell-php` | Opens a shell in the container, for `php artisan …` and `composer …` |
+| `./dev test php` | Runs all Pest tests (`tests/` and `modules/*/Tests/`) |
+| `./dev lint php` | Runs Pint (`--test`) and Larastan |
+| `./dev migrate` | Runs the migrations |
+| `./dev composer …` | Runs Composer, e.g. `./dev composer update` |
+| `./dev artisan …` | Runs `php artisan`, e.g. `./dev artisan tinker` |
+| `./dev shell php` | Opens a shell in the container |
 
-Tests use an in-memory SQLite database (see `phpunit.xml`); the app itself uses PostgreSQL (`demo_ecommerce` by default, from `DB_DATABASE` in `dev-docker/.env`), the database shared with `backend-rust` and `backend-go` (see `contracts/database.md`).
+Tests use an in-memory SQLite database (see `phpunit.xml`); the app itself uses MySQL 8.4 (`demo_ecommerce` by default, from `DB_DATABASE` in `dev-docker/.env`), the database shared with `backend-rust` and `backend-go` (see `contracts/database.md`).
 
 ## Layout
 
