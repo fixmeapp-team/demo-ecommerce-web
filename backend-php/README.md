@@ -61,7 +61,8 @@ Tests use an in-memory SQLite database (see `phpunit.xml`); the app itself uses 
 app/             shared code with no business meaning: base classes, health checks, services
 routes/api.php   app-wide /v1 routes (GET /v1/health)
 modules/         one folder per business module: UserAccount, ProductCatalog, OrderProcessing
-tests/           tests of the shared code and the architecture rules; module tests live in modules/<Module>/Tests
+tests/           tests of app/, mirroring its folders (app/Models/BaseModel.php → tests/Feature/Models/BaseModelTest.php);
+                 module tests mirror the module in modules/<Module>/Tests
 ```
 
 Models, controllers, form requests, resources, exceptions and module service providers extend the base classes in `app/` (`App\Models\BaseModel`, `App\Http\Controllers\BaseController`, …); Actions are plain `final` classes with an `execute()` method. `tests/Unit/ArchitectureTest.php` enforces both.

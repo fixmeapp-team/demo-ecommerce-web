@@ -44,16 +44,6 @@ function addExtraHealthCheck(string $checkName, HealthStatus $checkStatus): void
     app()->tag(['test.extra_health_check'], HealthCheckRunner::HEALTH_CHECK_TAG);
 }
 
-describe('GET /up (liveness)', function () {
-    it('answers 200 while the app is running', function () {
-        $this->get('/up')->assertOk();
-    });
-
-    it('answers HEAD requests', function () {
-        $this->call('HEAD', '/up')->assertOk();
-    });
-});
-
 describe('GET /v1/health (readiness)', function () {
     it('reports ok when the database answers', function () {
         $this->getJson('/v1/health')

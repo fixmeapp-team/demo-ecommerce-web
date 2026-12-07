@@ -56,7 +56,7 @@ backend-php/
 ├── config/
 ├── database/seeders/DatabaseSeeder.php          # calls each module's seeders
 ├── routes/api.php                               # app-wide /v1 routes: /v1/health
-├── tests/Feature/, tests/Unit/                  # tests of the shared code, architecture rules
+├── tests/Feature/, tests/Unit/                  # tests of app/, in the same folders (see Tests below)
 │
 └── modules/                                     # business modules, namespace Modules\
     ├── UserAccount/
@@ -153,7 +153,7 @@ Inside a module, folders copy Laravel's own `app/` layout, so anyone who knows L
 | `Database/` | `Migrations/`, `Factories/`, `Seeders/` for this module's tables | |
 | `Providers/` | The module's service provider: loads routes and migrations, registers policies and middleware | `…ServiceProvider` |
 | `Routes/` | `api_v1.php`, registered under the `/v1` prefix | |
-| `Tests/` | `Feature/` (API tests) and `Unit/` | `…Test` |
+| `Tests/` | `Feature/` (tests that boot Laravel) and `Unit/` (plain PHP), each mirroring the module's folders | `…Test` |
 
 ### Class name suffixes
 
@@ -161,6 +161,21 @@ Inside a module, folders copy Laravel's own `app/` layout, so anyone who knows L
 - **Keep the suffix** where Laravel or PHP expects it: `Controller`, `Request`, `Resource`, `Policy`, `Factory`, `Seeder`, `ServiceProvider`, `Exception`, `Test`. This also keeps `PlaceOrderRequest` apart from the `PlaceOrder` action.
 - An Action has one public method, `execute()`: `$placeOrder->execute($customerCart)`.
 - Methods may be a single verb, because the class name gives the context (`OrderCodeGenerator::generate()`). Prefer a descriptive name when the verb alone could mean several things. See the `naming-conventions` skill.
+
+## Tests
+
+A test file sits in the same relative folder as the code it tests, with `Test` added to the name:
+
+| Code | Its test |
+|---|---|
+| `app/Http/Controllers/HealthCheckController.php` | `tests/Feature/Http/Controllers/HealthCheckControllerTest.php` |
+| `app/Models/BaseModel.php` | `tests/Feature/Models/BaseModelTest.php` |
+| `modules/OrderProcessing/Actions/PlaceOrder.php` | `modules/OrderProcessing/Tests/Feature/Actions/PlaceOrderTest.php` |
+| `modules/OrderProcessing/Services/OrderCodeGenerator.php` | `modules/OrderProcessing/Tests/Unit/Services/OrderCodeGeneratorTest.php` |
+
+- `Feature/` holds tests that boot Laravel (HTTP calls, database, config, translations); `Unit/` holds plain PHP tests. One class may have a test in each.
+- Only tests of code with no class of its own sit at the root of a suite: `tests/Unit/ArchitectureTest.php` (rules for the whole code base) and `tests/Feature/ApiRoutingTest.php` (routing in `bootstrap/app.php`). A new one is added to the list in `ArchitectureTest.php`.
+- `ArchitectureTest.php` fails when a `…Test.php` file has no matching source file, so a test cannot drift away from its class.
 
 ## Base classes
 

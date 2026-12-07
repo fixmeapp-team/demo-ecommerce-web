@@ -92,3 +92,68 @@ if (hasModuleFolder('*/Services', '*/Http/Controllers')) {
 } else {
     test('controller rules')->skip('No module has both Services and Http/Controllers yet.');
 }
+
+/*
+| Test files mirror the code they test. A test of app/<Path>/<Name>.php lives at
+| tests/{Feature,Unit}/<Path>/<Name>Test.php, and a test of
+| modules/<Module>/<Path>/<Name>.php at modules/<Module>/Tests/{Feature,Unit}/<Path>/<Name>Test.php.
+|
+| Only tests of code that has no class of its own stay at the root of a test
+| suite, and they are listed here.
+*/
+const ROOT_TEST_FILE_ITEMS = [
+    'tests/Unit/ArchitectureTest.php',      // rules for the whole code base
+    'tests/Feature/ApiRoutingTest.php',     // routing in bootstrap/app.php
+];
+
+/**
+ * Every *Test.php file whose class or file under test is missing, as
+ * "test file => expected source file".
+ *
+ * @return array<string, string>
+ */
+function findUnmirroredTestFiles(): array
+{
+    $backendRoot = dirname(__DIR__, 2);
+    $suiteFolderItems = [['tests/Feature', 'app'], ['tests/Unit', 'app']];
+
+    foreach (glob("{$backendRoot}/modules/*", GLOB_ONLYDIR) ?: [] as $moduleFolder) {
+        $moduleName = basename($moduleFolder);
+
+        foreach (['Feature', 'Unit'] as $suiteName) {
+            $suiteFolderItems[] = ["modules/{$moduleName}/Tests/{$suiteName}", "modules/{$moduleName}"];
+        }
+    }
+
+    $unmirroredFileMap = [];
+
+    foreach ($suiteFolderItems as [$suiteFolder, $sourceFolder]) {
+        if (! is_dir("{$backendRoot}/{$suiteFolder}")) {
+            continue;
+        }
+
+        $fileIterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator("{$backendRoot}/{$suiteFolder}", FilesystemIterator::SKIP_DOTS));
+
+        foreach ($fileIterator as $testFile) {
+            $relativeTestPath = substr($testFile->getPathname(), strlen("{$backendRoot}/{$suiteFolder}/"));
+
+            if (! str_ends_with($relativeTestPath, 'Test.php') || in_array("{$suiteFolder}/{$relativeTestPath}", ROOT_TEST_FILE_ITEMS, true)) {
+                continue;
+            }
+
+            $sourcePath = $sourceFolder.'/'.substr($relativeTestPath, 0, -strlen('Test.php')).'.php';
+
+            if (! is_file("{$backendRoot}/{$sourcePath}")) {
+                $unmirroredFileMap["{$suiteFolder}/{$relativeTestPath}"] = $sourcePath;
+            }
+        }
+    }
+
+    ksort($unmirroredFileMap);
+
+    return $unmirroredFileMap;
+}
+
+test('test files sit in the same relative folder as the code they test', function () {
+    expect(findUnmirroredTestFiles())->toBe([]);
+});
