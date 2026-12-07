@@ -15,6 +15,7 @@ use Modules\SharedKernel\Http\Controllers\BaseController;
 use Modules\SharedKernel\Http\Requests\BaseRequest;
 use Modules\SharedKernel\Http\Resources\BaseResource;
 use Modules\SharedKernel\Models\BaseModel;
+use Modules\SharedKernel\Services\FieldError;
 
 describe('BaseModel', function () {
     beforeEach(function () {
@@ -31,6 +32,8 @@ describe('BaseModel', function () {
             protected $guarded = [];
         };
     });
+
+    afterEach(fn () => Schema::dropIfExists('probe_items'));
 
     it('gives new rows a UUID v7 primary key', function () {
         $savedItem = $this->probeModel->newInstance(['probe_name' => 'first']);
@@ -93,7 +96,8 @@ describe('BaseRequest', function () {
             ->assertExactJson(['probe_name' => 'valid']);
         $this->postJson('/v1/probe-request', [])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('probe_name');
+            ->assertJsonPath('errors.0.field', 'probe_name')
+            ->assertJsonPath('errors.0.code', 'required');
     });
 });
 
@@ -128,15 +132,51 @@ describe('BaseException', function () {
         $probeException = $this->probeException;
         Route::get('/v1/probe-exception', fn () => throw $probeException);
 
-        $this->getJson('/v1/probe-exception')
+        $this->getJson('/v1/probe-exception', ['Accept-Language' => 'en'])
             ->assertConflict()
             ->assertHeader('Content-Type', 'application/problem+json')
             ->assertExactJson([
                 'type' => '/problems/invalid_state',
-                'title' => 'Invalid state',
+                'title' => 'This action is not allowed now',
                 'status' => 409,
                 'code' => 'invalid_state',
                 'detail' => 'Cancel the order before shipping it.',
+            ]);
+    });
+
+    it('uses its own title and field errors when it has them', function () {
+        $probeException = new class extends BaseException
+        {
+            public function getErrorCode(): string
+            {
+                return 'out_of_stock';
+            }
+
+            public function getHttpStatus(): int
+            {
+                return 409;
+            }
+
+            public function getProblemTitle(): string
+            {
+                return 'Two items are sold out';
+            }
+
+            public function getFieldErrorItems(): array
+            {
+                return [new FieldError('items.0.quantity', 'out_of_stock', 'Only 2 left')];
+            }
+        };
+        Route::get('/v1/probe-exception-fields', fn () => throw $probeException);
+
+        $this->getJson('/v1/probe-exception-fields')
+            ->assertConflict()
+            ->assertExactJson([
+                'type' => '/problems/out_of_stock',
+                'title' => 'Two items are sold out',
+                'status' => 409,
+                'code' => 'out_of_stock',
+                'errors' => [['field' => 'items.0.quantity', 'code' => 'out_of_stock', 'message' => 'Only 2 left']],
             ]);
     });
 

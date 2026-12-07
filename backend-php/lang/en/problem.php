@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+| Text of problem details (contracts/openapi.yaml, "ProblemDetail"). Keys under
+| "titles" are the stable error codes. A code with no title here falls back to
+| its words ("invalid_state" becomes "Invalid state").
+*/
+return [
+    'titles' => [
+        'already_taken' => 'Already taken',
+        'bad_request' => 'Invalid request',
+        'forbidden' => 'You are not allowed to do this',
+        'internal_error' => 'Something went wrong',
+        'invalid_credentials' => 'Wrong email or password',
+        'invalid_cursor' => 'This page link is no longer valid',
+        'invalid_query' => 'Invalid query parameter',
+        'invalid_state' => 'This action is not allowed now',
+        'method_not_allowed' => 'This method is not allowed here',
+        'not_found' => 'Not found',
+        'out_of_stock' => 'Some items cannot be ordered',
+        'payment_failed' => 'The payment was declined',
+        'rate_limited' => 'Too many attempts',
+        'service_unavailable' => 'Service unavailable',
+        'unauthenticated' => 'Sign in to continue',
+        'validation_failed' => 'Some fields are invalid',
+    ],
+    'invalid_field_count' => ':count field is invalid|:count fields are invalid',
+    'failed_health_check_count' => ':count health check failed|:count health checks failed',
+    'invalid_cursor' => 'Start again from the first page.',
+    'malformed_json' => 'The request body is not valid JSON.',
+    'list_query' => [
+        'invalid_cursor_format' => 'The cursor is not valid.',
+        'invalid_value' => 'The value of :field is not valid.',
+        'limit_out_of_range' => 'limit must be a whole number from :min to :max.',
+        'not_filterable' => 'Cannot filter by :field',
+        'not_includable' => 'Cannot include :field',
+        'not_sortable' => 'Cannot sort by :field',
+        'repeated_sort_field' => 'Sort by :field only once.',
+        'search_too_long' => 'q must be from 1 to :max characters.',
+        'unknown_parameter' => 'Unknown parameter :field',
+    ],
+];

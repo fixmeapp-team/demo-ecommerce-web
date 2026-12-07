@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Modules\SharedKernel\Enums\HealthStatus;
 use Modules\SharedKernel\Services\HealthCheckResult;
 use Modules\SharedKernel\Services\HealthCheckRunner;
+use Modules\SharedKernel\Services\ProblemDetailRenderer;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -15,8 +16,10 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class HealthCheckController extends BaseController
 {
-    public function showHealthReport(HealthCheckRunner $healthCheckRunner): JsonResponse
-    {
+    public function showHealthReport(
+        HealthCheckRunner $healthCheckRunner,
+        ProblemDetailRenderer $problemDetailRenderer,
+    ): JsonResponse {
         $resultItems = $healthCheckRunner->runAllChecks();
         $checkElements = array_map(
             fn (HealthCheckResult $checkResult): array => $checkResult->toWireArray(),
@@ -28,30 +31,20 @@ final class HealthCheckController extends BaseController
         ));
 
         if ($failedCount === 0) {
-            return $this->makeHealthResponse([
+            return new JsonResponse([
                 'status' => HealthStatus::Ok->value,
                 'checks' => $checkElements,
-            ], Response::HTTP_OK, 'application/json');
+            ], Response::HTTP_OK, ['Cache-Control' => 'no-store']);
         }
 
-        return $this->makeHealthResponse([
-            'type' => '/problems/service_unavailable',
-            'title' => 'Service unavailable',
-            'status' => Response::HTTP_SERVICE_UNAVAILABLE,
-            'code' => 'service_unavailable',
-            'detail' => $failedCount === 1 ? '1 health check failed' : "{$failedCount} health checks failed",
-            'checks' => $checkElements,
-        ], Response::HTTP_SERVICE_UNAVAILABLE, 'application/problem+json');
-    }
+        $failedDetail = trans_choice('problem.failed_health_check_count', $failedCount);
 
-    /**
-     * @param  array<string, mixed>  $responseBody
-     */
-    private function makeHealthResponse(array $responseBody, int $statusCode, string $contentType): JsonResponse
-    {
-        return new JsonResponse($responseBody, $statusCode, [
-            'Content-Type' => $contentType,
-            'Cache-Control' => 'no-store',
-        ]);
+        return $problemDetailRenderer->makeResponse(
+            Response::HTTP_SERVICE_UNAVAILABLE,
+            'service_unavailable',
+            $failedDetail,
+            headerMap: ['Cache-Control' => 'no-store'],
+            extensionMap: ['checks' => $checkElements],
+        );
     }
 }

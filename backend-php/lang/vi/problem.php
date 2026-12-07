@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+| Nội dung của problem details. Xem lang/en/problem.php.
+*/
+return [
+    'titles' => [
+        'already_taken' => 'Đã có người dùng',
+        'bad_request' => 'Yêu cầu không hợp lệ',
+        'forbidden' => 'Bạn không có quyền thực hiện thao tác này',
+        'internal_error' => 'Đã có lỗi xảy ra',
+        'invalid_credentials' => 'Sai email hoặc mật khẩu',
+        'invalid_cursor' => 'Liên kết trang này không còn hợp lệ',
+        'invalid_query' => 'Tham số truy vấn không hợp lệ',
+        'invalid_state' => 'Không thể thực hiện thao tác này lúc này',
+        'method_not_allowed' => 'Phương thức này không được hỗ trợ',
+        'not_found' => 'Không tìm thấy',
+        'out_of_stock' => 'Một số sản phẩm không thể đặt hàng',
+        'payment_failed' => 'Thanh toán bị từ chối',
+        'rate_limited' => 'Bạn đã thử quá nhiều lần',
+        'service_unavailable' => 'Dịch vụ tạm thời không khả dụng',
+        'unauthenticated' => 'Vui lòng đăng nhập để tiếp tục',
+        'validation_failed' => 'Một số trường không hợp lệ',
+    ],
+    'invalid_field_count' => ':count trường không hợp lệ|:count trường không hợp lệ',
+    'failed_health_check_count' => ':count kiểm tra sức khỏe bị lỗi|:count kiểm tra sức khỏe bị lỗi',
+    'invalid_cursor' => 'Hãy tải lại từ trang đầu tiên.',
+    'malformed_json' => 'Nội dung yêu cầu không phải là JSON hợp lệ.',
+    'list_query' => [
+        'invalid_cursor_format' => 'Cursor không hợp lệ.',
+        'invalid_value' => 'Giá trị của :field không hợp lệ.',
+        'limit_out_of_range' => 'limit phải là số nguyên từ :min đến :max.',
+        'not_filterable' => 'Không thể lọc theo :field',
+        'not_includable' => 'Không thể kèm theo :field',
+        'not_sortable' => 'Không thể sắp xếp theo :field',
+        'repeated_sort_field' => 'Chỉ sắp xếp theo :field một lần.',
+        'search_too_long' => 'q phải có từ 1 đến :max ký tự.',
+        'unknown_parameter' => 'Tham số không được hỗ trợ: :field',
+    ],
+];
