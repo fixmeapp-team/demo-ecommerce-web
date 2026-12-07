@@ -1,6 +1,6 @@
 # Database contract
 
-`backend-php`, `backend-rust` and `backend-go` share **one PostgreSQL database, `ecommerce`**. Any backend can run the migrations, and the other two then find nothing left to migrate. Data written through one backend can be read and changed through the other two. For example, a customer who signs up through `backend-php` can sign in through `backend-go` with the same token.
+`backend-php`, `backend-rust` and `backend-go` share **one PostgreSQL database**, named by `DB_DATABASE` in `dev-docker/.env` (default `demo_ecommerce`). Any backend can run the migrations, and the other two then find nothing left to migrate. Data written through one backend can be read and changed through the other two. For example, a customer who signs up through `backend-php` can sign in through `backend-go` with the same token.
 
 This file is part of the contract, like `openapi.yaml`. A schema change updates this file first, then all three backends' migrations.
 

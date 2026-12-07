@@ -2,7 +2,7 @@
 
 `openapi.yaml` is the single source of truth for the shop API. `backend-php`, `backend-rust` and `backend-go` all implement exactly these endpoints, with the same requests, responses and errors, so the web app works with any of them.
 
-The three backends also share one PostgreSQL database, `ecommerce`. [`database.md`](database.md) is the contract for it: the tables, the migration names every backend uses, and the rules that let any backend run the migrations and read the others' data.
+The three backends also share one PostgreSQL database, `demo_ecommerce` by default (set with `DB_DATABASE` in `dev-docker/.env`). [`database.md`](database.md) is the contract for it: the tables, the migration names every backend uses, and the rules that let any backend run the migrations and read the others' data.
 
 | File | Contract for |
 |---|---|
@@ -67,7 +67,7 @@ cd dev-docker && make lint-contract
 | Text in `vi` and `en` | Assumed, see epic #2. `vi` is required on admin-written text, `en` is optional. |
 | Order code format `ORD-YYMM-NNNN` | Assumed, see epic #2. `api-naming.md` uses the `FMA-` prefix for other apps; this demo keeps `ORD-`. |
 | Liveness at `/up`, readiness at `/v1/health` | Decided, epic #15 |
-| One shared database for the three backends | Decided. Replaces `ecommerce_php`, `ecommerce_rust` and `ecommerce_go` with `ecommerce`. |
+| One shared database for the three backends | Decided. Replaces `ecommerce_php`, `ecommerce_rust` and `ecommerce_go` with one database, `demo_ecommerce` by default, named by `DB_DATABASE`. |
 
 Details the tickets left open, chosen in the contract (#3). Change them in review if needed:
 
