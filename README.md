@@ -141,6 +141,7 @@ dev             the script for every development action
 2. Create a branch, make the change, and add tests where you can (`./dev test`, `./dev lint`).
 3. Use commit messages and pull request titles like `[#27] feature(project): add the ./dev script`. The format is described in [`.claude/skills/git-conventions/SKILL.md`](.claude/skills/git-conventions/SKILL.md).
 4. Open a pull request using the template in [`.github/pull_request_template.md`](.github/pull_request_template.md).
+5. A pull request into `main` merges after **one of the repository owners approves it** (listed in [`.github/CODEOWNERS`](.github/CODEOWNERS)) and every conversation is resolved. The owners can also merge without an approval.
 
 ## License
 
