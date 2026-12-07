@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace Modules\SharedKernel\Exceptions;
 
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Str;
+use Modules\SharedKernel\Services\FieldError;
+use Modules\SharedKernel\Services\ProblemDetailRenderer;
 use RuntimeException;
 
 /**
  * Parent of every business exception. Each one names its error code and HTTP
- * status from the API contract, and Laravel renders it as RFC 9457 problem
- * details. The message, if any, becomes "detail" and must be safe to show.
+ * status from the API contract, and is rendered as RFC 9457 problem details
+ * by ProblemDetailRenderer. The message, if any, becomes "detail": it is shown
+ * to users, so pass text that is safe and translated (__('...')).
  *
  * Business exceptions are expected outcomes (an order in the wrong state,
  * a term still in use), so they are not reported as errors.
@@ -28,23 +30,34 @@ abstract class BaseException extends RuntimeException
      */
     abstract public function getHttpStatus(): int;
 
+    /**
+     * Items of the problem's "errors" list. None by default.
+     *
+     * @return list<FieldError>
+     */
+    public function getFieldErrorItems(): array
+    {
+        return [];
+    }
+
+    /**
+     * A title for this case only, such as "This order cannot be canceled now".
+     * Null uses the title of the error code from lang/<locale>/problem.php.
+     */
+    public function getProblemTitle(): ?string
+    {
+        return null;
+    }
+
     public function render(): JsonResponse
     {
-        $errorCode = $this->getErrorCode();
-        $problemBody = [
-            'type' => "/problems/{$errorCode}",
-            'title' => Str::ucfirst(str_replace('_', ' ', $errorCode)),
-            'status' => $this->getHttpStatus(),
-            'code' => $errorCode,
-        ];
-
-        if ($this->getMessage() !== '') {
-            $problemBody['detail'] = $this->getMessage();
-        }
-
-        return new JsonResponse($problemBody, $this->getHttpStatus(), [
-            'Content-Type' => 'application/problem+json',
-        ]);
+        return app(ProblemDetailRenderer::class)->makeResponse(
+            $this->getHttpStatus(),
+            $this->getErrorCode(),
+            $this->getMessage(),
+            $this->getFieldErrorItems(),
+            problemTitle: $this->getProblemTitle(),
+        );
     }
 
     public function report(): void

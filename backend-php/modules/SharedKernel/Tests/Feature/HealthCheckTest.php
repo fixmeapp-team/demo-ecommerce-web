@@ -7,6 +7,9 @@ use Modules\SharedKernel\Enums\HealthStatus;
 use Modules\SharedKernel\Services\HealthCheck;
 use Modules\SharedKernel\Services\HealthCheckRunner;
 
+// The expected text below is English; the API's default language is Vietnamese.
+beforeEach(fn () => $this->withHeader('Accept-Language', 'en'));
+
 /**
  * Points the default connection at a SQLite file that cannot exist, so every
  * query fails the way an unreachable database server does.
