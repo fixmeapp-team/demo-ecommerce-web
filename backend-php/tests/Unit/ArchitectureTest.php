@@ -34,11 +34,9 @@ arch('modules use strict types')
     ->expect('Modules')
     ->toUseStrictTypes();
 
-// The skeleton's User model goes away with the UserAccount module (#6).
 arch('app code uses strict types')
     ->expect('App')
-    ->toUseStrictTypes()
-    ->ignoring('App\Models\User');
+    ->toUseStrictTypes();
 
 arch('app controllers extend BaseController')
     ->expect('App\Http\Controllers')

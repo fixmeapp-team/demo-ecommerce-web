@@ -67,4 +67,4 @@ tests/           tests of app/, mirroring its folders (app/Models/BaseModel.php 
 
 Models, controllers, form requests, resources, exceptions and module service providers extend the base classes in `app/` (`App\Models\BaseModel`, `App\Http\Controllers\BaseController`, …); Actions are plain `final` classes with an `execute()` method. `tests/Unit/ArchitectureTest.php` enforces both.
 
-The default `users` table, `User` model and `UserFactory` from the Laravel skeleton stay until the `UserAccount` module replaces them (#6).
+There is no user model yet: the user module adds it, with its factory and seeder (#6). The `users` table already exists, from the first migration in `contracts/database.md`.
