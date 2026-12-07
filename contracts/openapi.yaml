@@ -7,6 +7,10 @@ info:
     Single source of truth for the shop API. All three backends must expose exactly
     these endpoints, with the same requests, responses and errors.
 
+    All three backends also share one PostgreSQL database, so data and access tokens
+    created through one backend work on the others. The schema and migration rules are
+    in `contracts/database.md`.
+
     Naming and format rules: https://github.com/fixmeapp-team/fmavn-contracts/blob/main/docs/conventions/api-naming.md
 
     **Rules that apply to every endpoint**
@@ -1861,7 +1865,7 @@ components:
       properties:
         access_token:
           type: string
-          description: "Send as `Authorization: Bearer <access_token>`. Valid until signed out."
+          description: "Send as `Authorization: Bearer <access_token>`. Valid until signed out, on all three backends."
           examples: ["1|q8Xw2eR4tY6uI8oP0aS2dF4gH6jK8lZ0"]
         token_type:
           type: string
@@ -1957,7 +1961,10 @@ components:
         name:
           $ref: "#/components/schemas/LocalizedText"
         description:
-          $ref: "#/components/schemas/LocalizedText"
+          description: "`null` when the product has no description."
+          oneOf:
+            - $ref: "#/components/schemas/LocalizedText"
+            - type: "null"
         price:
           $ref: "#/components/schemas/Amount"
         currency:

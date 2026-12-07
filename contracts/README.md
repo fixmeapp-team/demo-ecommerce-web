@@ -2,10 +2,18 @@
 
 `openapi.yaml` is the single source of truth for the shop API. `backend-php`, `backend-rust` and `backend-go` all implement exactly these endpoints, with the same requests, responses and errors, so the web app works with any of them.
 
+The three backends also share one PostgreSQL database, `ecommerce`. [`database.md`](database.md) is the contract for it: the tables, the migration names every backend uses, and the rules that let any backend run the migrations and read the others' data.
+
+| File | Contract for |
+|---|---|
+| `openapi.yaml` | The HTTP API |
+| `database.md` | The shared database schema and migrations |
+
 ## Rules
 
 - Names and formats follow [`api-naming.md`](https://github.com/fixmeapp-team/fmavn-contracts/blob/main/docs/conventions/api-naming.md) in `fmavn-contracts`: `/v1` paths, `snake_case` fields, RFC 9457 errors with a stable `code`, cursor lists.
-- The contract changes first. A pull request that changes an endpoint updates `openapi.yaml` and `CHANGELOG.md` before, or together with, the backend code.
+- The contract changes first. A pull request that changes an endpoint updates `openapi.yaml` and `CHANGELOG.md` before, or together with, the backend code. A schema change updates `database.md` first, then adds the same migration to all three backends.
+- Any backend can run the migrations. All three use the same migration names and the same `migrations` table, so the second and third find nothing left to do.
 - Within `/v1`, only additive changes: new endpoints, new optional fields, new enum values.
 
 ## Endpoints
@@ -59,6 +67,7 @@ cd dev-docker && make lint-contract
 | Text in `vi` and `en` | Assumed, see epic #2. `vi` is required on admin-written text, `en` is optional. |
 | Order code format `ORD-YYMM-NNNN` | Assumed, see epic #2. `api-naming.md` uses the `FMA-` prefix for other apps; this demo keeps `ORD-`. |
 | Liveness at `/up`, readiness at `/v1/health` | Decided, epic #15 |
+| One shared database for the three backends | Decided. Replaces `ecommerce_php`, `ecommerce_rust` and `ecommerce_go` with `ecommerce`. |
 
 Details the tickets left open, chosen in the contract (#3). Change them in review if needed:
 
