@@ -14,10 +14,10 @@ This file is part of the contract, like `openapi.yaml`. A schema change updates 
    - timestamps: `timestamp`, always written in UTC (every connection sets `time_zone = '+00:00'`);
    - money: `bigint` đồng;
    - multi-language text: `json` objects keyed by language, `{"vi": "...", "en": "..."}`;
-   - enums: `varchar` with a `CHECK` constraint listing the values (no MySQL `ENUM` columns, so adding a value is a plain migration);
+   - enums: `varchar` with a `CHECK` constraint listing the values (no MySQL `ENUM` columns, so adding a value is a plain migration). Every `CHECK` constraint is named `<table>_<column>_check`, for example `users_role_check`;
    - polymorphic types: short aliases such as `user`, never class names like `App\Models\User`.
 5. **Passwords** are bcrypt hashes with cost 12 and the `$2y$` prefix, which Laravel writes. Rust and Go verify `$2y$` hashes as `$2b$`.
-6. **Access tokens** use Sanctum's format, so a token from any backend works on the others. The client gets `<id>|<plain>`, where `<id>` is the `personal_access_tokens.id` and `<plain>` is 40 random characters. The `token` column stores the SHA-256 hex digest of `<plain>`. A backend accepts a token when the row with that `id` exists, its `token` matches, and `expires_at` is null or in the future.
+6. **Access tokens** use Sanctum's format, so a token from any backend works on the others. The client gets `<id>|<plain>`, where `<id>` is the `personal_access_tokens.id` and `<plain>` is the secret: 40 random characters, then their CRC-32 checksum as 8 hex characters. A backend never checks the length or the checksum, only the hash. The `token` column stores the SHA-256 hex digest of `<plain>`. A backend accepts a token when the row with that `id` exists, its `token` matches, and `expires_at` is null or in the future.
 7. **Framework tables are shared but separated by name.** `cache`, `cache_locks`, `jobs`, `job_batches` and `failed_jobs` keep Laravel's layout, so the migration history stays the same. Each backend writes only its own entries:
    - cache keys start with the backend name (`php:`, `rust:`, `go:`);
    - queue names are the backend name (`php`, `rust`, `go`), so a worker never picks up another backend's job.

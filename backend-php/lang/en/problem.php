@@ -30,6 +30,9 @@ return [
     'failed_health_check_count' => ':count health check failed|:count health checks failed',
     'invalid_cursor' => 'Start again from the first page.',
     'malformed_json' => 'The request body is not valid JSON.',
+    'field_errors' => [
+        'invalid_phone' => 'The :attribute must be a phone number in international format, such as +84901234567.',
+    ],
     'list_query' => [
         'invalid_cursor_format' => 'The cursor is not valid.',
         'invalid_value' => 'The value of :field is not valid.',

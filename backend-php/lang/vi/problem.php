@@ -28,6 +28,9 @@ return [
     'failed_health_check_count' => ':count kiểm tra sức khỏe bị lỗi|:count kiểm tra sức khỏe bị lỗi',
     'invalid_cursor' => 'Hãy tải lại từ trang đầu tiên.',
     'malformed_json' => 'Nội dung yêu cầu không phải là JSON hợp lệ.',
+    'field_errors' => [
+        'invalid_phone' => ':attribute phải là số điện thoại theo định dạng quốc tế, ví dụ +84901234567.',
+    ],
     'list_query' => [
         'invalid_cursor_format' => 'Cursor không hợp lệ.',
         'invalid_value' => 'Giá trị của :field không hợp lệ.',

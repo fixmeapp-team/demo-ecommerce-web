@@ -28,6 +28,10 @@ return Application::configure(basePath: dirname(__DIR__))
             SetRequestLanguage::class,
             RejectMalformedJson::class,
         ]);
+
+        // There is no sign-in page: without this, a caller that does not ask
+        // for JSON would be sent to a route "login" that does not exist (500).
+        $middleware->redirectGuestsTo(fn () => null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Every error is RFC 9457 problem details (contracts/openapi.yaml).

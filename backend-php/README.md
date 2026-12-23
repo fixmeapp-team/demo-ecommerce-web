@@ -40,6 +40,18 @@ App-wide checks are registered in `app/Providers/AppServiceProvider.php` instead
 
 Checks must not throw and must not put error details in the response; they log the reason instead. The database check uses a connect timeout of `DB_CONNECT_TIMEOUT` seconds (default 2).
 
+## Sign-in
+
+`POST /v1/auth/register` and `POST /v1/auth/login` return an `access_token`; send it as `Authorization: Bearer <token>`. Tokens are Sanctum's, stored in the format of `contracts/database.md`, so they work on all three backends. They stay valid until `POST /v1/auth/logout`.
+
+Protect a route with middleware: `auth:sanctum` for any signed-in user, and `role:admin` after it for admins only.
+
+```php
+Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->group(...);
+```
+
+Sign-in allows 5 failed attempts per minute for each email and IP address, and sign-up 10 attempts per minute for each IP address. Change them with `AUTH_LOGIN_RATE_LIMIT` and `AUTH_REGISTER_RATE_LIMIT`.
+
 ## API conventions
 
 Every endpoint gets these from `app/`; endpoint code does not repeat them. The rules themselves are in `contracts/openapi.yaml`.
@@ -73,7 +85,9 @@ final class OrderNotCancelableException extends BaseException
 throw new OrderNotCancelableException(__('order.already_delivered'));
 ```
 
-Validation rule names become the contract's field codes: `unique` → `already_taken`, `email` → `invalid_email`, `exists` → `not_found`, `regex` → `invalid_format`, `url` → `invalid_url`, `in` → `invalid_value`; `min`/`max`, `between` and `size` → `too_short`/`too_long` for text (by the limit that was missed) and `out_of_range` for numbers. `Password` gives `too_short`/`too_long` for the length and `invalid_format` for missing letters, numbers or symbols. Other rules use their own name (`required`). A custom rule class `InvalidPhone` gives `invalid_phone`.
+Validation rule names become the contract's field codes: `unique` → `already_taken`, `email` → `invalid_email`, `exists` → `not_found`, `regex` → `invalid_format`, `url` → `invalid_url`, `in` → `invalid_value`; `min`/`max`, `between` and `size` → `too_short`/`too_long` for text (by the limit that was missed) and `out_of_range` for numbers. `Password` gives `too_short`/`too_long` for the length and `invalid_format` for missing letters, numbers or symbols. Other rules use their own name (`required`). A custom rule class in `app/Rules` gives its own name: `InvalidPhone` → `invalid_phone`.
+
+When an Action refuses a field after validation passed, it throws `InvalidFieldException` with the `FieldError` items, which looks the same to the client. `UniqueFieldGuard` does that when two requests save the same unique value at once.
 
 ### Language
 
@@ -137,12 +151,10 @@ Tests use an in-memory SQLite database (see `phpunit.xml`); the app itself uses 
 
 ```
 app/             shared code with no business meaning: base classes, health checks, services
-routes/api.php   app-wide /v1 routes (GET /v1/health)
+routes/api.php   app-wide /v1 routes (GET /v1/health, GET /v1/languages)
 modules/         one folder per business module: UserAccount, ProductCatalog, OrderProcessing
 tests/           tests of app/, mirroring its folders (app/Models/BaseModel.php → tests/Feature/Models/BaseModelTest.php);
                  module tests mirror the module in modules/<Module>/Tests
 ```
 
 Models, controllers, form requests, resources, exceptions and module service providers extend the base classes in `app/` (`App\Models\BaseModel`, `App\Http\Controllers\BaseController`, …); Actions are plain `final` classes with an `execute()` method. `tests/Unit/ArchitectureTest.php` enforces both.
-
-There is no user model yet: the user module adds it, with its factory and seeder (#6). The `users` table already exists, from the first migration in `contracts/database.md`.

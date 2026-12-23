@@ -80,6 +80,11 @@ foreach ($baseClassRules as $ruleName => [$folderPattern, $namespacePattern, $ba
     }
 }
 
+// Dependencies go one way: app ← UserAccount ← later modules.
+arch('shared code does not depend on a module')
+    ->expect('App')
+    ->not->toUse('Modules');
+
 // A module's business Services are called by its Actions only. The app-wide
 // services in app/Services (health checks, paginator, translated text) have no
 // business meaning and may be used anywhere.
