@@ -30,17 +30,19 @@ curl -i http://localhost:8001/v1/health
 # {"status":"ok","checks":[{"name":"database","status":"ok"}]}
 ```
 
-`/v1/health` lives in `modules/SharedKernel`. A module adds a check by implementing `Modules\SharedKernel\Services\HealthCheck` and tagging the class in its service provider:
+`/v1/health` is declared in `routes/api.php` and answered by `app/Http/Controllers/HealthCheckController.php`; the checks are in `app/Services`. To add a check, implement `App\Services\HealthCheck` and list the class in a module's service provider:
 
 ```php
-$this->app->tag([SearchIndexHealthCheck::class], HealthCheckRunner::HEALTH_CHECK_TAG);
+protected array $healthCheckItems = [SearchIndexHealthCheck::class];
 ```
+
+App-wide checks are registered in `app/Providers/AppServiceProvider.php` instead.
 
 Checks must not throw and must not put error details in the response; they log the reason instead. The database check uses a connect timeout of `DB_CONNECT_TIMEOUT` seconds (default 2).
 
 ## API conventions
 
-Every endpoint gets these from `modules/SharedKernel`; endpoint code does not repeat them. The rules themselves are in `contracts/openapi.yaml`.
+Every endpoint gets these from `app/`; endpoint code does not repeat them. The rules themselves are in `contracts/openapi.yaml`.
 
 ### Errors
 
@@ -75,7 +77,7 @@ Validation rule names become the contract's field codes: `unique` → `already_t
 
 ### Language
 
-`Accept-Language` picks `vi` or `en` (default `vi`) for every request, and the response says which in `Content-Language`. Titles and messages come from `lang/{vi,en}/` (`problem.php`, `validation.php`). `GET /v1/languages` lists the supported languages; `Modules\SharedKernel\Enums\LanguageCode` is the one list to change.
+`Accept-Language` picks `vi` or `en` (default `vi`) for every request, and the response says which in `Content-Language`. Titles and messages come from `lang/{vi,en}/` (`problem.php`, `validation.php`). `GET /v1/languages` lists the supported languages; `App\Enums\LanguageCode` is the one list to change.
 
 ### Lists
 
@@ -126,16 +128,20 @@ public function listProducts(ListProductRequest $listRequest, CursorPaginator $c
 | `./dev artisan …` | Runs `php artisan`, e.g. `./dev artisan tinker` |
 | `./dev shell php` | Opens a shell in the container |
 
+GitHub Actions runs the same checks on every pull request that touches `backend-php` (`.github/workflows/backend-php.yml`): Pest, Larastan and Pint, as three separate checks.
+
 Tests use an in-memory SQLite database (see `phpunit.xml`); the app itself uses MySQL 8.4 (`demo_ecommerce` by default, from `DB_DATABASE` in `dev-docker/.env`), the database shared with `backend-rust` and `backend-go` (see `contracts/database.md`).
 
 ## Layout
 
 ```
-app/         framework wiring only
-modules/     one folder per module: SharedKernel, UserAccount, ProductCatalog, OrderProcessing
-tests/       app-wide tests; module tests live in modules/<Module>/Tests
+app/             shared code with no business meaning: base classes, health checks, services
+routes/api.php   app-wide /v1 routes (GET /v1/health)
+modules/         one folder per business module: UserAccount, ProductCatalog, OrderProcessing
+tests/           tests of app/, mirroring its folders (app/Models/BaseModel.php → tests/Feature/Models/BaseModelTest.php);
+                 module tests mirror the module in modules/<Module>/Tests
 ```
 
-Models, controllers, form requests, resources, exceptions and module service providers extend the base classes in `modules/SharedKernel` (`BaseModel`, `BaseController`, …); Actions are plain `final` classes with an `execute()` method. `tests/Unit/ArchitectureTest.php` enforces both.
+Models, controllers, form requests, resources, exceptions and module service providers extend the base classes in `app/` (`App\Models\BaseModel`, `App\Http\Controllers\BaseController`, …); Actions are plain `final` classes with an `execute()` method. `tests/Unit/ArchitectureTest.php` enforces both.
 
-The default `users` table, `User` model and `UserFactory` from the Laravel skeleton stay until the `UserAccount` module replaces them (#6).
+There is no user model yet: the user module adds it, with its factory and seeder (#6). The `users` table already exists, from the first migration in `contracts/database.md`.

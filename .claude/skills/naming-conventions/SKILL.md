@@ -134,7 +134,7 @@ Struct fields follow the same order: `pub`, then `pub(crate)`, then private.
 - No suffix for our own patterns, because the folder already says what the class is and the form of the name tells them apart: Actions and Jobs are commands (`PlaceOrder`, `CancelUnpaidOrders`), Events are past tense (`OrderShipped`), Listeners are commands (`SendOrderConfirmation`), Services are nouns (`OrderStatusTransition`).
 - Keep the suffix where Laravel or PHP expects it: `Controller`, `Request`, `Resource`, `Policy`, `Factory`, `Seeder`, `ServiceProvider`, `Exception`, `Test`.
 - An Action is a plain `final` class with no base class and one public method, `execute()`: `$placeOrder->execute($customerCart)`.
-- Base classes for framework types start with `Base` and live in `SharedKernel`: `BaseModel`, `BaseController`, `BaseRequest`, `BaseResource`, `BaseServiceProvider`, `BaseException` (see `docs/architecture/backend-php-structure.md`).
+- Base classes for framework types start with `Base` and live in `backend-php/app/` (namespace `App\`): `BaseModel`, `BaseController`, `BaseRequest`, `BaseResource`, `BaseServiceProvider`, `BaseException` (see `docs/architecture/backend-php-structure.md`).
 
 | Don't | Do |
 |---|---|
