@@ -27,6 +27,11 @@ final class ProductCategory extends BaseModel
     /** @use HasFactory<ProductCategoryFactory> */
     use HasFactory;
 
+    public const string SLUG_PATTERN = '/^[a-z0-9]+(-[a-z0-9]+)*$/D';
+
+    /** The largest value of a MySQL integer column. */
+    public const int MAX_POSITION = 2_147_483_647;
+
     protected $table = 'categories';
 
     protected $fillable = ['slug', 'name', 'parent_id', 'position'];
