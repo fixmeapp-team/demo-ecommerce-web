@@ -24,24 +24,36 @@ Later features become new modules (for example `ShoppingCart`, `MarketPricing`) 
 backend-php/
 ├── app/                                         # shared code, namespace App\
 │   ├── Models/BaseModel.php                     # parent of every model
-│   ├── Enums/HealthStatus.php
-│   ├── Exceptions/BaseException.php             # parent of every business exception
+│   ├── Enums/
+│   │   ├── HealthStatus.php
+│   │   ├── LanguageCode.php                     # vi (default), en; reads Accept-Language
+│   │   └── FilterValueType.php                  # how a list filter's value is checked
+│   ├── Exceptions/
+│   │   ├── BaseException.php                    # parent of every business exception
+│   │   ├── InvalidListQueryException.php        # 400 bad_request for list parameters
+│   │   └── InvalidCursorException.php           # 400 invalid_cursor
 │   ├── Services/
 │   │   ├── ProblemDetailRenderer.php            # every error as RFC 9457 problem+json
-│   │   ├── CursorPaginator.php                  # limit, cursor, sort, filter, q, include
-│   │   ├── TranslatedText.php                   # {vi, en} → text in the request locale
+│   │   ├── FieldError.php                       # one item of a problem's "errors"
+│   │   ├── CursorPaginator.php                  # one page of a ListQuery, keyset pagination
+│   │   ├── CursorPage.php, CursorTokenCodec.php
+│   │   ├── ListQuery.php, ListFilterField.php, SortTerm.php, FilterCondition.php
+│   │   ├── TranslatedText.php                   # {vi, en} → text in the request locale (with the catalog)
 │   │   └── HealthCheck.php, HealthCheckRunner.php, DatabaseHealthCheck.php
 │   ├── Http/
 │   │   ├── Controllers/
 │   │   │   ├── BaseController.php               # parent of every controller
-│   │   │   └── HealthCheckController.php        # GET /v1/health
+│   │   │   ├── HealthCheckController.php        # GET /v1/health
+│   │   │   └── LanguageController.php           # GET /v1/languages
 │   │   ├── Requests/
 │   │   │   ├── BaseRequest.php                  # parent of every form request
 │   │   │   └── ListRequest.php                  # parent of every List…Request
 │   │   ├── Resources/BaseResource.php           # parent of every API resource
-│   │   └── Middleware/
+│   │   └── Middleware/                          # global, in bootstrap/app.php
+│   │       ├── AssignTraceId.php                # trace_id for logs and 500 answers
 │   │       ├── SetRequestLanguage.php           # Accept-Language → locale, with fallback
-│   │       └── HandleIdempotencyKey.php
+│   │       ├── RejectMalformedJson.php          # 400 bad_request instead of an empty body
+│   │       └── HandleIdempotencyKey.php         # with the first order endpoint (#10)
 │   ├── Jobs/BaseJob.php                         # added with the first job
 │   ├── Events/BaseEvent.php                     # added with the first event
 │   ├── Listeners/BaseListener.php               # added with the first queued listener
@@ -55,7 +67,7 @@ backend-php/
 ├── phpunit.xml                                  # test suites: tests/, modules/*/Tests/
 ├── config/
 ├── database/seeders/DatabaseSeeder.php          # calls each module's seeders
-├── routes/api.php                               # app-wide /v1 routes: /v1/health
+├── routes/api.php                               # app-wide /v1 routes: /v1/health, /v1/languages
 ├── tests/Feature/, tests/Unit/                  # tests of app/, in the same folders (see Tests below)
 │
 └── modules/                                     # business modules, namespace Modules\
@@ -185,8 +197,8 @@ A base class is a place to change framework behaviour once for every class of a 
 |---|---|---|---|
 | Models | `BaseModel` | `Model` | UUID v7 primary keys (`HasUuids`); dates serialized as RFC 3339 UTC with `Z`. `UserAccount` extends it too and adds Laravel's auth traits and interfaces itself. |
 | Controllers | `BaseController` | — | `AuthorizesRequests`, so `$this->authorize()` works. Replaces the skeleton's empty `app/Http/Controllers/Controller`. |
-| Form requests | `BaseRequest` | `FormRequest` | `authorize()` returns `true`, because Policies run in controllers; later, validation errors as problem details (#5). |
-| List requests | `ListRequest` | `BaseRequest` | Shared `limit`, `cursor`, `sort`, `filter`, `include` rules; each `List…Request` declares only its allowed fields (#5). |
+| Form requests | `BaseRequest` | `FormRequest` | `authorize()` returns `true`, because Policies run in controllers. Validation errors become `422` problem details. |
+| List requests | `ListRequest` | `BaseRequest` | Shared `limit`, `cursor`, `sort`, `filter`, `q`, `include`, `include_total` rules, answered with `400 bad_request`; each `List…Request` declares only its allowed fields. |
 | API resources | `BaseResource` | `JsonResource` | No `{"data": …}` wrapper, as the contract requires. |
 | Module service providers | `BaseServiceProvider` | `ServiceProvider` | Loads the module's `Routes/api_v1.php` under `/v1` and its `Database/Migrations`; registers the health checks it lists. |
 | Business exceptions | `BaseException` | `RuntimeException` | The error `code` and HTTP status, rendered as problem details. |

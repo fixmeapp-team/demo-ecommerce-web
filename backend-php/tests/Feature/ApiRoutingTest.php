@@ -5,10 +5,11 @@ declare(strict_types=1);
 // Routing set up in bootstrap/app.php, which has no class of its own: the
 // built-in /up check, the /v1 prefix for routes/api.php, and what is not served.
 
-it('answers unknown /v1 paths with a JSON 404', function () {
+it('answers unknown /v1 paths with a problem details 404', function () {
     $this->getJson('/v1/does-not-exist')
         ->assertNotFound()
-        ->assertHeader('Content-Type', 'application/json');
+        ->assertHeader('Content-Type', 'application/problem+json')
+        ->assertJsonPath('code', 'not_found');
 });
 
 it('does not serve the default /api prefix', function () {

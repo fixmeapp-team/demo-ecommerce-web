@@ -1,8 +1,14 @@
 <?php
 
+use App\Http\Middleware\AssignTraceId;
+use App\Http\Middleware\RejectMalformedJson;
+use App\Http\Middleware\SetRequestLanguage;
+use App\Services\ProblemDetailRenderer;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 // API-only application. App-wide routes are in routes/api.php; each business
 // module registers its own /v1 routes from its service provider (see
@@ -15,9 +21,27 @@ return Application::configure(basePath: dirname(__DIR__))
         apiPrefix: 'v1',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Global, not in the "api" group: a request that matches no route
+        // (404, 405) must still get a trace id and an answer in its language.
+        $middleware->append([
+            AssignTraceId::class,
+            SetRequestLanguage::class,
+            RejectMalformedJson::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Every response is JSON. The RFC 9457 problem details format comes with #5.
+        // Every error is RFC 9457 problem details (contracts/openapi.yaml).
         $exceptions->shouldRenderJsonWhen(fn () => true);
+
+        // Laravel logs no HttpException. The 5xx ones are answered as 500 with a
+        // trace_id, which must lead to a log entry; 4xx and 503 (maintenance)
+        // are expected and stay out of the logs.
+        $exceptions->stopIgnoring(HttpException::class);
+        $exceptions->dontReportWhen(
+            fn (Throwable $thrownError) => $thrownError instanceof HttpExceptionInterface
+                && ($thrownError->getStatusCode() < 500 || $thrownError->getStatusCode() === 503),
+        );
+        $exceptions->render(
+            fn (Throwable $thrownError) => app(ProblemDetailRenderer::class)->renderException($thrownError),
+        );
     })->create();

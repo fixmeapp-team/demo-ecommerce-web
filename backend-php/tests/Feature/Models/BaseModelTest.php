@@ -24,6 +24,8 @@ describe('BaseModel', function () {
         };
     });
 
+    afterEach(fn () => Schema::dropIfExists('probe_items'));
+
     it('gives new rows a UUID v7 primary key', function () {
         $savedItem = $this->probeModel->newInstance(['probe_name' => 'first']);
         $savedItem->save();

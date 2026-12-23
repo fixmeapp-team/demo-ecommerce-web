@@ -22,6 +22,7 @@ describe('BaseRequest', function () {
             ->assertExactJson(['probe_name' => 'valid']);
         $this->postJson('/v1/probe-request', [])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('probe_name');
+            ->assertJsonPath('errors.0.field', 'probe_name')
+            ->assertJsonPath('errors.0.code', 'required');
     });
 });
