@@ -30,7 +30,7 @@ use LogicException;
  *         return ['price' => new ListFilterField('price', FilterValueType::IntegerValue)];
  *     }
  *
- * Sort columns must be NOT NULL: the cursor compares their values.
+ * Sort columns must be plain columns: the cursor compares their stored values.
  */
 abstract class ListRequest extends BaseRequest
 {
@@ -127,10 +127,29 @@ abstract class ListRequest extends BaseRequest
         return 'id';
     }
 
+    /**
+     * Runs before every other check: text that is not UTF-8 can be neither
+     * compared by the database nor repeated in a JSON error message.
+     */
+    protected function prepareForValidation(): void
+    {
+        $this->fieldErrorItems = [];
+
+        foreach ($this->query() as $parameterName => $parameterValue) {
+            if (! $this->isValidUtf8([$parameterName => $parameterValue])) {
+                $this->addFieldError(mb_scrub((string) $parameterName, 'UTF-8'), 'invalid_value', 'problem.list_query.invalid_value');
+            }
+        }
+
+        if ($this->fieldErrorItems !== []) {
+            throw new InvalidListQueryException($this->fieldErrorItems);
+        }
+    }
+
     protected function passedValidation(): void
     {
         $this->fieldErrorItems = [];
-        $this->checkUnknownParameters();
+        $this->checkParameterNames();
 
         $listQuery = new ListQuery(
             $this->readPageLimit(),
@@ -150,7 +169,28 @@ abstract class ListRequest extends BaseRequest
         $this->listQuery = $listQuery;
     }
 
-    private function checkUnknownParameters(): void
+    /**
+     * @param  array<array-key, mixed>  $inputMap
+     */
+    private function isValidUtf8(array $inputMap): bool
+    {
+        foreach ($inputMap as $inputName => $inputValue) {
+            $isValueValid = is_array($inputValue)
+                ? $this->isValidUtf8($inputValue)
+                : ! is_string($inputValue) || mb_check_encoding($inputValue, 'UTF-8');
+
+            if (! $isValueValid || ! mb_check_encoding((string) $inputName, 'UTF-8')) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Refuses parameters the list does not know, and known ones sent empty.
+     */
+    private function checkParameterNames(): void
     {
         $knownParameterItems = [...self::LIST_PARAMETER_ITEMS, ...$this->getExtraParameterItems()];
 
@@ -162,9 +202,19 @@ abstract class ListRequest extends BaseRequest
             $knownParameterItems = array_diff($knownParameterItems, ['include']);
         }
 
-        foreach (array_keys($this->query()) as $parameterName) {
-            if (! in_array((string) $parameterName, $knownParameterItems, true)) {
-                $this->addFieldError((string) $parameterName, 'invalid_value', 'problem.list_query.unknown_parameter');
+        foreach ($this->query() as $parameterName => $parameterValue) {
+            $parameterName = (string) $parameterName;
+
+            if (! in_array($parameterName, $knownParameterItems, true)) {
+                $this->addFieldError($parameterName, 'invalid_value', 'problem.list_query.unknown_parameter');
+
+                continue;
+            }
+
+            // Laravel's ConvertEmptyStringsToNull has turned "" into null, which
+            // the readers below cannot tell from a parameter that was not sent.
+            if ($parameterValue === null && in_array($parameterName, self::LIST_PARAMETER_ITEMS, true)) {
+                $this->addFieldError($parameterName, 'invalid_value', 'problem.list_query.invalid_value');
             }
         }
     }
@@ -281,7 +331,7 @@ abstract class ListRequest extends BaseRequest
             $filterField = $filterFieldMap[$fieldName];
 
             if (is_string($filterInput)) {
-                $valueItems = $this->convertValueItems($filterField, explode(',', $filterInput), $fieldPath);
+                $valueItems = $this->convertValueItems($filterField, explode(',', $filterInput), $fieldPath, $filterField->isNullable);
 
                 if ($valueItems !== null) {
                     $filterConditionItems[] = new FilterCondition($filterField->columnName, FilterCondition::IN_OPERATOR, $valueItems);
@@ -318,13 +368,20 @@ abstract class ListRequest extends BaseRequest
 
     /**
      * @param  list<string>  $wireValueItems
-     * @return list<int|bool|string>|null Null when a value is invalid.
+     * @return list<int|bool|string|null>|null Null when a value is invalid.
      */
-    private function convertValueItems(ListFilterField $filterField, array $wireValueItems, string $fieldPath): ?array
+    private function convertValueItems(ListFilterField $filterField, array $wireValueItems, string $fieldPath, bool $acceptsNull = false): ?array
     {
         $valueItems = [];
 
-        foreach ($wireValueItems as $wireValue) {
+        // Compared as text: "007" and "7" are different values.
+        foreach (array_unique($wireValueItems) as $wireValue) {
+            if ($acceptsNull && $wireValue === 'null') {
+                $valueItems[] = null;
+
+                continue;
+            }
+
             $convertedValue = $filterField->valueType->convertWireValue($wireValue, $filterField->enumValueItems);
 
             if ($convertedValue === null) {
@@ -336,7 +393,7 @@ abstract class ListRequest extends BaseRequest
             $valueItems[] = $convertedValue;
         }
 
-        return array_values(array_unique($valueItems, SORT_REGULAR));
+        return $valueItems;
     }
 
     private function readSearchText(): ?string

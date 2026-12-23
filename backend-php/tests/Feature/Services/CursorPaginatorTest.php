@@ -32,6 +32,8 @@ final class ProbeListRequest extends ListRequest
             'status' => new ListFilterField('probe_status', FilterValueType::EnumValue, ['active', 'archived']),
             'price' => new ListFilterField('price', FilterValueType::IntegerValue),
             'created_at' => new ListFilterField('created_at', FilterValueType::TimestampValue),
+            'code' => new ListFilterField('probe_code', FilterValueType::TextValue),
+            'parent_id' => new ListFilterField('parent_id', FilterValueType::UuidValue, isNullable: true),
         ];
     }
 
@@ -65,6 +67,8 @@ beforeEach(function () {
         $probeTable->string('probe_name');
         $probeTable->string('probe_status');
         $probeTable->unsignedInteger('price');
+        $probeTable->string('probe_code')->nullable();
+        $probeTable->uuid('parent_id')->nullable();
         $probeTable->timestamps();
     });
 
@@ -157,6 +161,36 @@ it('neither repeats nor skips rows with equal created_at across pages', function
     expect(readAllPages($this, 'limit=3'))->toBe($expectedNameItems);
 });
 
+it('walks every page once when some rows have no created_at', function (string $queryText, array $expectedNameItems) {
+    ProbeListModel::query()->whereIn('probe_name', ['Item 2', 'Item 5', 'Item 8'])->update(['created_at' => null]);
+
+    expect(readAllPages($this, $queryText))->toBe($expectedNameItems);
+})->with([
+    'descending, nulls last' => ['limit=2', ['Item 10', 'Item 9', 'Item 7 100%_off', 'Item 6', 'Item 4', 'Item 3', 'Item 1', 'Item 8', 'Item 5', 'Item 2']],
+    'ascending, nulls first' => ['limit=2&sort=created_at', ['Item 2', 'Item 5', 'Item 8', 'Item 1', 'Item 3', 'Item 4', 'Item 6', 'Item 7 100%_off', 'Item 9', 'Item 10']],
+    'one row per page' => ['limit=1', ['Item 10', 'Item 9', 'Item 7 100%_off', 'Item 6', 'Item 4', 'Item 3', 'Item 1', 'Item 8', 'Item 5', 'Item 2']],
+]);
+
+it('keeps text filter values apart that are equal as numbers', function () {
+    foreach (['Item 1' => '007', 'Item 2' => '7', 'Item 3' => '1e3', 'Item 4' => '1000'] as $probeName => $probeCode) {
+        ProbeListModel::query()->where('probe_name', $probeName)->update(['probe_code' => $probeCode]);
+    }
+
+    expect(readAllPages($this, 'sort=created_at&filter[code]=007,7,1e3,1000,7'))->toBe(['Item 1', 'Item 2', 'Item 3', 'Item 4']);
+});
+
+it('finds rows without a value with filter[field]=null', function () {
+    $parentId = '01938b6e-7c1a-7d2e-9f00-5a1b2c3d4e5f';
+    $otherId = '01938b6e-7c1a-7d2e-9f00-5a1b2c3d4e60';
+    ProbeListModel::query()->update(['parent_id' => $otherId]);
+    ProbeListModel::query()->where('probe_name', 'Item 1')->update(['parent_id' => null]);
+    ProbeListModel::query()->where('probe_name', 'Item 2')->update(['parent_id' => $parentId]);
+
+    expect(readAllPages($this, 'filter[parent_id]=null'))->toBe(['Item 1'])
+        ->and(readAllPages($this, "sort=created_at&filter[parent_id]=null,{$parentId}"))->toBe(['Item 1', 'Item 2'])
+        ->and(readAllPages($this, "filter[parent_id]={$parentId}"))->toBe(['Item 2']);
+});
+
 it('filters by values and ranges', function (string $queryText, array $expectedNameItems) {
     expect(readAllPages($this, "limit=2&sort=created_at&{$queryText}"))->toBe($expectedNameItems);
 })->with([
@@ -195,6 +229,20 @@ it('answers wrong parameters with 400 bad_request and one error each', function 
     'unknown operator' => ['filter[price][like]=1', [['field' => 'filter[price][like]', 'code' => 'invalid_value', 'message' => 'The value of filter[price][like] is not valid.']]],
     'not a number' => ['filter[price][gte]=cheap', [['field' => 'filter[price][gte]', 'code' => 'invalid_value', 'message' => 'The value of filter[price][gte] is not valid.']]],
     'not a timestamp' => ['filter[created_at][gte]=yesterday', [['field' => 'filter[created_at][gte]', 'code' => 'invalid_value', 'message' => 'The value of filter[created_at][gte] is not valid.']]],
+    'a day that does not exist' => ['filter[created_at][gte]=2026-02-30T00:00:00Z', [['field' => 'filter[created_at][gte]', 'code' => 'invalid_value', 'message' => 'The value of filter[created_at][gte] is not valid.']]],
+    'an hour that does not exist' => ['filter[created_at][gte]=2026-02-01T24:00:00Z', [['field' => 'filter[created_at][gte]', 'code' => 'invalid_value', 'message' => 'The value of filter[created_at][gte] is not valid.']]],
+    'null on a field that always has a value' => ['filter[price]=null', [['field' => 'filter[price]', 'code' => 'invalid_value', 'message' => 'The value of filter[price] is not valid.']]],
+    'empty limit' => ['limit=', [['field' => 'limit', 'code' => 'invalid_value', 'message' => 'The value of limit is not valid.']]],
+    'empty cursor' => ['cursor=', [['field' => 'cursor', 'code' => 'invalid_value', 'message' => 'The value of cursor is not valid.']]],
+    'empty q' => ['q=', [['field' => 'q', 'code' => 'invalid_value', 'message' => 'The value of q is not valid.']]],
+    'empty include_total' => ['include_total=', [['field' => 'include_total', 'code' => 'invalid_value', 'message' => 'The value of include_total is not valid.']]],
+    'empty sort' => ['sort=', [['field' => 'sort', 'code' => 'invalid_value', 'message' => 'The value of sort is not valid.']]],
+    'empty filter' => ['filter=', [['field' => 'filter', 'code' => 'invalid_value', 'message' => 'The value of filter is not valid.']]],
+    'sort that is not UTF-8' => ['sort=%FF', [['field' => 'sort', 'code' => 'invalid_value', 'message' => 'The value of sort is not valid.']]],
+    'q that is not UTF-8' => ['q=%FF', [['field' => 'q', 'code' => 'invalid_value', 'message' => 'The value of q is not valid.']]],
+    'filter value that is not UTF-8' => ['filter[code]=%FF', [['field' => 'filter', 'code' => 'invalid_value', 'message' => 'The value of filter is not valid.']]],
+    'filter name that is not UTF-8' => ['filter[%FF]=1', [['field' => 'filter', 'code' => 'invalid_value', 'message' => 'The value of filter is not valid.']]],
+    'parameter name that is not UTF-8' => ['%FF=1', [['field' => '?', 'code' => 'invalid_value', 'message' => 'The value of ? is not valid.']]],
     'limit 0' => ['limit=0', [['field' => 'limit', 'code' => 'invalid_value', 'message' => 'limit must be a whole number from 1 to 100.']]],
     'limit 101' => ['limit=101', [['field' => 'limit', 'code' => 'invalid_value', 'message' => 'limit must be a whole number from 1 to 100.']]],
     'limit not a number' => ['limit=ten', [['field' => 'limit', 'code' => 'invalid_value', 'message' => 'limit must be a whole number from 1 to 100.']]],

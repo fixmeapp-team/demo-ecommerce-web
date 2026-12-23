@@ -12,8 +12,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Validator;
+use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -133,7 +135,7 @@ final class ProblemDetailRenderer
             [...$problemBody, ...$extensionMap],
             $statusCode,
             [...$headerMap, 'Content-Type' => self::CONTENT_TYPE],
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE,
         );
     }
 
@@ -160,17 +162,23 @@ final class ProblemDetailRenderer
     public function collectFieldErrorItems(ValidationException $validationError): array
     {
         $failedRuleMap = $validationError->validator->failed();
-        $declaredRuleMap = $validationError->validator instanceof Validator ? $validationError->validator->getRules() : [];
+        $fieldValidator = $validationError->validator instanceof Validator ? $validationError->validator : null;
+        $declaredRuleMap = $fieldValidator?->getRules() ?? [];
         $fieldErrorItems = [];
 
         foreach ($validationError->errors() as $fieldPath => $messageItems) {
-            $ruleNameItems = array_keys($failedRuleMap[$fieldPath] ?? []);
+            $fieldPath = (string) $fieldPath;
+            $errorCodeItems = $this->collectErrorCodeItems(
+                $failedRuleMap[$fieldPath] ?? [],
+                $declaredRuleMap[$fieldPath] ?? [],
+                $fieldValidator?->getValue($fieldPath),
+                count($messageItems),
+            );
 
             foreach (array_values($messageItems) as $messagePosition => $errorMessage) {
-                $ruleName = $ruleNameItems[$messagePosition] ?? null;
                 $fieldErrorItems[] = new FieldError(
-                    (string) $fieldPath,
-                    $ruleName === null ? 'invalid_value' : $this->convertRuleToCode($ruleName, $declaredRuleMap[$fieldPath] ?? []),
+                    $fieldPath,
+                    $errorCodeItems[$messagePosition] ?? 'invalid_value',
                     (string) $errorMessage,
                 );
             }
@@ -237,9 +245,85 @@ final class ProblemDetailRenderer
     }
 
     /**
+     * The error code of each of a field's messages, in message order. Laravel
+     * does not say which rule made a message: a built-in rule makes one, but a
+     * rule object (Password, for example) may make several. Positions that no
+     * rule can be matched to are left out, and get a generic code.
+     *
+     * @param  array<string, array<int, mixed>>  $failedRuleMap  Failed rule => its parameters.
+     * @param  array<int, mixed>  $declaredRuleItems  Every rule of the field, passed or failed.
+     * @return list<string>
+     */
+    private function collectErrorCodeItems(array $failedRuleMap, array $declaredRuleItems, mixed $fieldValue, int $messageCount): array
+    {
+        $objectRuleCount = count(array_filter(array_keys($failedRuleMap), $this->isRuleObject(...)));
+        $extraMessageCount = $messageCount - count($failedRuleMap);
+
+        if ($extraMessageCount < 0 || ($extraMessageCount > 0 && $objectRuleCount > 1)) {
+            return [];
+        }
+
+        $errorCodeItems = [];
+
+        foreach ($failedRuleMap as $ruleName => $ruleParameterItems) {
+            $ruleMessageCount = $this->isRuleObject($ruleName) ? 1 + $extraMessageCount : 1;
+
+            array_push($errorCodeItems, ...($ruleName === Password::class
+                ? $this->collectPasswordCodeItems($declaredRuleItems, $fieldValue, $ruleMessageCount)
+                : array_fill(0, $ruleMessageCount, $this->convertRuleToCode($ruleName, $ruleParameterItems, $declaredRuleItems, $fieldValue))));
+        }
+
+        return $errorCodeItems;
+    }
+
+    /**
+     * Failed rule objects are listed by class name, built-in rules by the name
+     * of their Validator method ("Min" for validateMin).
+     */
+    private function isRuleObject(string $ruleName): bool
+    {
+        return ! method_exists(Validator::class, "validate{$ruleName}");
+    }
+
+    /**
+     * Password checks the length first, then letters, numbers and so on, which
+     * all are "invalid_format".
+     *
+     * @param  array<int, mixed>  $declaredRuleItems
+     * @return list<string>
+     */
+    private function collectPasswordCodeItems(array $declaredRuleItems, mixed $fieldValue, int $messageCount): array
+    {
+        $errorCodeItems = array_fill(0, $messageCount, 'invalid_format');
+
+        if (! is_string($fieldValue)) {
+            $errorCodeItems[0] = $fieldValue === null ? 'required' : 'invalid_type';
+
+            return $errorCodeItems;
+        }
+
+        foreach ($declaredRuleItems as $declaredRule) {
+            if (! $declaredRule instanceof Password) {
+                continue;
+            }
+
+            ['min' => $minLength, 'max' => $maxLength] = $declaredRule->appliedRules();
+
+            if (mb_strlen($fieldValue) < $minLength) {
+                $errorCodeItems[0] = 'too_short';
+            } elseif ($maxLength !== null && mb_strlen($fieldValue) > $maxLength) {
+                $errorCodeItems[0] = 'too_long';
+            }
+        }
+
+        return $errorCodeItems;
+    }
+
+    /**
+     * @param  array<int, mixed>  $ruleParameterItems  Such as ["8", "72"] for "between:8,72".
      * @param  array<int, mixed>  $declaredRuleItems  Every rule of the field, passed or failed.
      */
-    private function convertRuleToCode(string $ruleName, array $declaredRuleItems): string
+    private function convertRuleToCode(string $ruleName, array $ruleParameterItems, array $declaredRuleItems, mixed $fieldValue): string
     {
         $snakeRuleName = Str::snake(class_basename($ruleName));
 
@@ -253,10 +337,44 @@ final class ProblemDetailRenderer
                 return 'out_of_range';
             }
 
-            return in_array($snakeRuleName, ['min', 'gt', 'gte'], true) ? 'too_short' : 'too_long';
+            return match ($snakeRuleName) {
+                'min', 'gt', 'gte' => 'too_short',
+                'max', 'lt', 'lte' => 'too_long',
+                // Rules with a lower and an upper limit: which one was missed?
+                'digits_between' => $this->compareDigitCount($fieldValue, $ruleParameterItems),
+                default => $this->measureValueSize($fieldValue) < (float) ($ruleParameterItems[0] ?? 0) ? 'too_short' : 'too_long',
+            };
         }
 
         return $snakeRuleName;
+    }
+
+    /**
+     * @param  array<int, mixed>  $ruleParameterItems
+     */
+    private function compareDigitCount(mixed $fieldValue, array $ruleParameterItems): string
+    {
+        $digitText = is_scalar($fieldValue) ? (string) $fieldValue : '';
+
+        if (preg_match('/^\d+$/', $digitText) !== 1) {
+            return 'invalid_format';
+        }
+
+        return strlen($digitText) < (int) ($ruleParameterItems[0] ?? 0) ? 'too_short' : 'too_long';
+    }
+
+    /**
+     * Size of a value that is not a number, measured the way Laravel does:
+     * items of an array, kilobytes of a file, characters of text.
+     */
+    private function measureValueSize(mixed $fieldValue): float
+    {
+        return match (true) {
+            is_array($fieldValue) => (float) count($fieldValue),
+            $fieldValue instanceof File => $fieldValue->getSize() / 1024,
+            is_scalar($fieldValue) => (float) mb_strlen((string) $fieldValue),
+            default => 0.0,
+        };
     }
 
     /**

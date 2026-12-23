@@ -54,9 +54,14 @@ enum FilterValueType: string
      */
     private static function convertTimestamp(string $wireValue): ?string
     {
-        $timestampPattern = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/i';
+        $timestampPattern = '/^(\d{4})-(\d{2})-(\d{2})T([01]\d|2[0-3]):[0-5]\d:([0-5]\d|60)(\.\d+)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)$/i';
 
-        if (preg_match($timestampPattern, $wireValue) !== 1) {
+        if (preg_match($timestampPattern, $wireValue, $matchedPartItems) !== 1) {
+            return null;
+        }
+
+        // PHP would turn February 30 into March 2 without an error.
+        if (! checkdate((int) $matchedPartItems[2], (int) $matchedPartItems[3], (int) $matchedPartItems[1])) {
             return null;
         }
 

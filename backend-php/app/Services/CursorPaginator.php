@@ -79,9 +79,40 @@ final class CursorPaginator
             match ($filterCondition->filterOperator) {
                 FilterCondition::GTE_OPERATOR => $queryBuilder->where($filterCondition->columnName, '>=', $filterCondition->valueItems[0]),
                 FilterCondition::LTE_OPERATOR => $queryBuilder->where($filterCondition->columnName, '<=', $filterCondition->valueItems[0]),
-                default => $queryBuilder->whereIn($filterCondition->columnName, $filterCondition->valueItems),
+                default => $this->applyValueCondition($queryBuilder, $filterCondition),
             };
         }
+    }
+
+    /**
+     * Rows whose column is any of the values. SQL's IN never matches NULL, so a
+     * null value ("filter[parent_id]=null") needs its own condition.
+     *
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $queryBuilder
+     */
+    private function applyValueCondition(Builder $queryBuilder, FilterCondition $filterCondition): void
+    {
+        $columnName = $filterCondition->columnName;
+        $presentValueItems = array_values(array_filter(
+            $filterCondition->valueItems,
+            fn (int|bool|string|null $filterValue): bool => $filterValue !== null,
+        ));
+
+        if ($presentValueItems === $filterCondition->valueItems) {
+            $queryBuilder->whereIn($columnName, $presentValueItems);
+
+            return;
+        }
+
+        $queryBuilder->where(function (Builder $valueBuilder) use ($columnName, $presentValueItems): void {
+            $valueBuilder->whereNull($columnName);
+
+            if ($presentValueItems !== []) {
+                $valueBuilder->orWhereIn($columnName, $presentValueItems);
+            }
+        });
     }
 
     /**
@@ -111,7 +142,8 @@ final class CursorPaginator
     /**
      * Rows after the cursor row: for keys (a, b, id) that is
      * a > A or (a = A and b > B) or (a = A and b = B and id > ID),
-     * with < instead of > for descending keys.
+     * with < instead of > for descending keys. A null key follows the database's
+     * own order (see applyAfterCondition), as created_at is nullable.
      *
      * @template TModel of Model
      *
@@ -128,9 +160,41 @@ final class CursorPaginator
                         $branchBuilder->where($sortTermItems[$equalPosition]->columnName, '=', $afterValueItems[$equalPosition]);
                     }
 
-                    $branchBuilder->where($sortTerm->columnName, $sortTerm->getAfterOperator(), $afterValueItems[$termPosition]);
+                    $this->applyAfterCondition($branchBuilder, $sortTerm, $afterValueItems[$termPosition]);
                 });
             }
+        });
+    }
+
+    /**
+     * Rows after one key's value. MySQL and SQLite sort NULL as the lowest
+     * value: first when ascending, last when descending.
+     *
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $branchBuilder
+     */
+    private function applyAfterCondition(Builder $branchBuilder, SortTerm $sortTerm, int|float|string|null $afterValue): void
+    {
+        $columnName = $sortTerm->columnName;
+
+        if ($afterValue === null) {
+            // Ascending: every value comes after NULL. Descending: nothing does.
+            $sortTerm->isDescending
+                ? $branchBuilder->whereRaw('1 = 0')
+                : $branchBuilder->whereNotNull($columnName);
+
+            return;
+        }
+
+        if (! $sortTerm->isDescending) {
+            $branchBuilder->where($columnName, '>', $afterValue);
+
+            return;
+        }
+
+        $branchBuilder->where(function (Builder $lowerBuilder) use ($columnName, $afterValue): void {
+            $lowerBuilder->where($columnName, '<', $afterValue)->orWhereNull($columnName);
         });
     }
 

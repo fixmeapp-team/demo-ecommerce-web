@@ -18,12 +18,4 @@ final readonly class SortTerm
     {
         return $this->isDescending ? 'desc' : 'asc';
     }
-
-    /**
-     * The comparison that finds the rows after a given row in this order.
-     */
-    public function getAfterOperator(): string
-    {
-        return $this->isDescending ? '<' : '>';
-    }
 }

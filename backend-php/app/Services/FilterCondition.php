@@ -17,7 +17,7 @@ final readonly class FilterCondition
     public const string LTE_OPERATOR = 'lte';
 
     /**
-     * @param  list<int|bool|string>  $valueItems
+     * @param  list<int|bool|string|null>  $valueItems  Null, only with "in", matches rows without a value.
      */
     public function __construct(
         public string $columnName,

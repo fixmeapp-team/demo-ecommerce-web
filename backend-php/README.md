@@ -58,7 +58,7 @@ Every error is `application/problem+json` (RFC 9457), rendered by `ProblemDetail
 | Wrong method | `405 method_not_allowed` |
 | Throttling | `429 rate_limited`, with `Retry-After` |
 | Malformed JSON body | `400 bad_request` |
-| Anything else | `500 internal_error` with a `trace_id` and no details; the logs carry the same `trace_id` |
+| Anything else | `500 internal_error` with a `trace_id` and no details; the logs carry the same `trace_id` (also for `abort(500)`) |
 
 A business error is a small class:
 
@@ -73,7 +73,7 @@ final class OrderNotCancelableException extends BaseException
 throw new OrderNotCancelableException(__('order.already_delivered'));
 ```
 
-Validation rule names become the contract's field codes: `unique` → `already_taken`, `email` → `invalid_email`, `exists` → `not_found`, `regex` → `invalid_format`, `url` → `invalid_url`, `in` → `invalid_value`; `min`/`max` → `too_short`/`too_long` for text and `out_of_range` for numbers. Other rules use their own name (`required`). A custom rule class `InvalidPhone` gives `invalid_phone`.
+Validation rule names become the contract's field codes: `unique` → `already_taken`, `email` → `invalid_email`, `exists` → `not_found`, `regex` → `invalid_format`, `url` → `invalid_url`, `in` → `invalid_value`; `min`/`max`, `between` and `size` → `too_short`/`too_long` for text (by the limit that was missed) and `out_of_range` for numbers. `Password` gives `too_short`/`too_long` for the length and `invalid_format` for missing letters, numbers or symbols. Other rules use their own name (`required`). A custom rule class `InvalidPhone` gives `invalid_phone`.
 
 ### Language
 
@@ -113,9 +113,10 @@ public function listProducts(ListProductRequest $listRequest, CursorPaginator $c
 ```
 
 - `limit` 1–100 (default 20), `sort` (default `-created_at`, `id` is always added as the last key), `filter[field]=a,b`, `filter[field][gte|lte]=…` for integer and timestamp fields, `q`, `include`, `include_total=true`.
-- Anything not declared, or not valid, is `400 bad_request` with one `errors` item each (`not_sortable`, `not_filterable`, `not_includable`, `invalid_value`); it is never ignored.
+- Anything not declared, not valid, or sent empty (`?cursor=`) is `400 bad_request` with one `errors` item each (`not_sortable`, `not_filterable`, `not_includable`, `invalid_value`); it is never ignored.
 - `next_cursor` is signed with `APP_KEY`, lasts 24 hours and only works with the same `sort`, filters and `q`; otherwise `400 invalid_cursor`.
-- Sort columns must be `NOT NULL` plain columns (the cursor compares their values).
+- `filter[field]=null` finds rows without a value, for fields declared with `new ListFilterField('parent_id', FilterValueType::UuidValue, isNullable: true)`.
+- Sort columns must be plain columns (the cursor compares their stored values). Rows with `NULL` come first ascending and last descending.
 
 ## Develop
 

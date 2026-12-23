@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
@@ -133,6 +134,45 @@ describe('validation errors', function () {
     });
 });
 
+it('names the limit that a rule with two limits missed', function (string $fieldRule, mixed $fieldValue, string $expectedCode) {
+    addProbeRoute('probe-limits', fn (Request $request) => $request->validate(['probe_field' => explode('|', $fieldRule)]), 'post');
+
+    $this->postJson('/v1/probe-limits', ['probe_field' => $fieldValue])
+        ->assertUnprocessable()
+        ->assertJsonCount(1, 'errors')
+        ->assertJsonPath('errors.0.code', $expectedCode);
+})->with([
+    'between, short text' => ['string|between:3,5', 'Hu', 'too_short'],
+    'between, long text' => ['string|between:3,5', 'Hà Nội', 'too_long'],
+    'between, few items' => ['array|between:2,3', [1], 'too_short'],
+    'between, many items' => ['array|between:2,3', [1, 2, 3, 4], 'too_long'],
+    'between, number' => ['integer|between:3,5', 2, 'out_of_range'],
+    'size, short text' => ['string|size:6', '12', 'too_short'],
+    'size, long text' => ['string|size:6', '1234567', 'too_long'],
+    'digits_between, few digits' => ['digits_between:3,5', '12', 'too_short'],
+    'digits_between, many digits' => ['digits_between:3,5', '123456', 'too_long'],
+    'digits_between, not digits' => ['digits_between:3,5', 'abcd', 'invalid_format'],
+]);
+
+it('keeps codes and messages together when a rule object gives several messages', function () {
+    addProbeRoute('probe-password', fn (Request $request) => $request->validate([
+        'password' => ['string', Password::min(8)->letters()->numbers(), 'regex:/^A/'],
+    ]), 'post');
+
+    $this->postJson('/v1/probe-password', ['password' => '!!!'])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors', [
+            ['field' => 'password', 'code' => 'too_short', 'message' => 'The password field must be at least 8 characters.'],
+            ['field' => 'password', 'code' => 'invalid_format', 'message' => 'The password field must contain at least one letter.'],
+            ['field' => 'password', 'code' => 'invalid_format', 'message' => 'The password field must contain at least one number.'],
+            ['field' => 'password', 'code' => 'invalid_format', 'message' => 'The password field format is invalid.'],
+        ]);
+    $this->postJson('/v1/probe-password', ['password' => 'A-long-enough'])
+        ->assertJsonPath('errors', [
+            ['field' => 'password', 'code' => 'invalid_format', 'message' => 'The password field must contain at least one number.'],
+        ]);
+});
+
 it('gives errors made with ValidationException::withMessages a generic code', function () {
     addProbeRoute('probe-messages', fn () => throw ValidationException::withMessages(['email' => 'Something about the email']));
 
@@ -172,6 +212,29 @@ describe('internal errors', function () {
         $problemResponse = $this->getJson('/v1/probe-crash');
 
         expect($loggedTraceId)->toBe($problemResponse->json('trace_id'));
+    });
+
+    it('logs an aborted 5xx request, as its answer names a trace id', function () {
+        Log::spy();
+        addProbeRoute('probe-abort', fn () => abort(502, 'Payment provider is down'));
+
+        expect($this->getJson('/v1/probe-abort')->assertInternalServerError()->json('trace_id'))->toMatch('/^[0-9a-f]{32}$/');
+        Log::shouldHaveReceived('error')->once()->withArgs(fn (string $logMessage) => $logMessage === 'Payment provider is down');
+    });
+
+    it('does not log expected HTTP errors', function (int $statusCode) {
+        Log::spy();
+        addProbeRoute('probe-abort', fn () => abort($statusCode));
+
+        $this->getJson('/v1/probe-abort')->assertStatus($statusCode);
+        Log::shouldNotHaveReceived('error');
+    })->with([404, 409, 503]);
+
+    it('still answers when the debug text is not UTF-8', function () {
+        config(['app.debug' => true]);
+        addProbeRoute('probe-binary', fn () => throw new RuntimeException("bad \xFF bytes"));
+
+        $this->getJson('/v1/probe-binary')->assertInternalServerError()->assertJsonPath('code', 'internal_error');
     });
 
     it('shows the cause only when debugging', function () {
