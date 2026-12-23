@@ -1,0 +1,97 @@
+"""Creates what a test needs through the API, so tests can run in any order."""
+
+import json
+import uuid
+from typing import Any
+
+from support.api_client import ApiClient
+from support.shop_contract import CONTRACTS_FOLDER, ShopContract
+
+UNKNOWN_ID = "01938b6e-7c1a-7d2e-9f00-5a1b2c3d4e5f"
+CUSTOMER_PASSWORD = "contract-test-password"
+ORDER_BODY = {
+    "shipping_address": {
+        "recipient_name": "Nguyễn Văn An",
+        "phone": "+84901234567",
+        "address_line_1": "12 Lý Tự Trọng",
+        "city": "Hồ Chí Minh",
+    }
+}
+
+
+def make_unique_text(prefix: str) -> str:
+    return f"{prefix}-{uuid.uuid4().hex[:12]}"
+
+
+def read_demo_account(role: str) -> dict[str, Any]:
+    demo_shop = json.loads((CONTRACTS_FOLDER / "fixtures" / "demo-shop.json").read_text(encoding="utf-8"))
+    return next(account for account in demo_shop["accounts"] if account["role"] == role)
+
+
+class ShopData:
+    def __init__(self, shop_contract: ShopContract, admin_client: ApiClient) -> None:
+        self.shop_contract = shop_contract
+        self.admin_client = admin_client
+        self.product_ids: list[str] = []
+        self.category_ids: list[str] = []
+
+    def register_customer(self) -> ApiClient:
+        auth_token = ApiClient(self.shop_contract).call_operation(
+            "register",
+            expect=201,
+            body={"name": "Contract Test", "email": f"{make_unique_text('contract')}@example.com", "password": CUSTOMER_PASSWORD},
+        )
+        return ApiClient(self.shop_contract, auth_token["access_token"], auth_token["user"])
+
+    def create_category(self, **overrides: Any) -> dict[str, Any]:
+        category = self.admin_client.call_operation(
+            "adminCreateCategory",
+            expect=201,
+            body={"slug": make_unique_text("contract"), "name": {"vi": "Danh mục thử", "en": "Test category"}, **overrides},
+        )
+        self.category_ids.append(category["id"])
+        return category
+
+    def create_product(self, **overrides: Any) -> dict[str, Any]:
+        product = self.admin_client.call_operation(
+            "adminCreateProduct",
+            expect=201,
+            body={
+                "category_id": overrides.get("category_id") or self.create_category()["id"],
+                "sku": make_unique_text("CT"),
+                "name": {"vi": "Sản phẩm thử", "en": "Test product"},
+                "price": 100_000,
+                "currency": "VND",
+                "stock_quantity": 10,
+                **overrides,
+            },
+        )
+        self.product_ids.append(product["id"])
+        return product
+
+    def read_stock(self, product: dict[str, Any]) -> int:
+        return self.admin_client.call_operation("adminGetProduct", {"product_id": product["id"]})["stock_quantity"]
+
+    def place_order(self, customer_client: ApiClient, product: dict[str, Any], quantity: int = 1) -> dict[str, Any]:
+        customer_client.call_operation("addMyCartItem", body={"product_id": product["id"], "quantity": quantity})
+        return customer_client.call_operation("placeOrder", expect=201, body=ORDER_BODY, headers={"Idempotency-Key": str(uuid.uuid4())})
+
+    def move_order(self, customer_client: ApiClient, order: dict[str, Any], target_status: str) -> None:
+        """Takes a new order to a status, through the real steps."""
+        order_path = {"order_id": order["id"]}
+        if target_status == "canceled":
+            customer_client.call_operation("cancelMyOrder", order_path)
+        if target_status in ("paid", "shipped", "delivered"):
+            customer_client.call_operation("payMyOrder", order_path, body={"payment_method": "fake_card"})
+        if target_status in ("shipped", "delivered"):
+            self.admin_client.call_operation("adminShipOrder", order_path)
+        if target_status == "delivered":
+            self.admin_client.call_operation("adminDeliverOrder", order_path)
+
+    def delete_created(self) -> None:
+        """Takes the test products and categories out of the shop again. Failures do not matter here."""
+        for product_id in self.product_ids:
+            self.admin_client.send_request("adminDeleteProduct", {"product_id": product_id})
+        # Children come after their parents, so delete in reverse.
+        for category_id in reversed(self.category_ids):
+            self.admin_client.send_request("adminDeleteCategory", {"category_id": category_id})

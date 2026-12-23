@@ -1,0 +1,84 @@
+"""Calls every operation of the contract with success. ApiClient checks each answer."""
+
+import uuid
+
+from support.shop_data import CUSTOMER_PASSWORD, ORDER_BODY, ShopData, make_unique_text
+
+
+def test_every_operation_succeeds_as_documented(shop_contract, anonymous_client, admin_client, shop_data: ShopData):
+    called_operations = set()
+
+    def call(client, operation_id, *arguments, **options):
+        called_operations.add(operation_id)
+        return client.call_operation(operation_id, *arguments, **options)
+
+    # System
+    call(anonymous_client, "checkLiveness")
+    assert call(anonymous_client, "checkReadiness")["status"] == "ok"
+    assert [language["code"] for language in call(anonymous_client, "listLanguages")["items"]] == ["vi", "en"]
+
+    # Accounts
+    email = f"{make_unique_text('tour')}@example.com"
+    call(anonymous_client, "register", expect=201, body={"name": "Tour", "email": email.upper(), "password": CUSTOMER_PASSWORD, "phone": "+84901234567"})
+    auth_token = call(anonymous_client, "login", body={"email": email, "password": CUSTOMER_PASSWORD})
+    assert auth_token["user"]["email"] == email
+    customer_client = type(anonymous_client)(shop_contract, auth_token["access_token"], auth_token["user"])
+    assert call(customer_client, "getMe") == auth_token["user"]
+    assert call(customer_client, "updateMe", body={"name": "Tour 2", "phone": None})["phone"] is None
+
+    # Admin catalog
+    parent_category = call(admin_client, "adminCreateCategory", expect=201, body={"slug": make_unique_text("tour"), "name": {"vi": "Cha"}})
+    category = shop_data.create_category(parent_id=parent_category["id"])
+    category_path = {"category_id": category["id"]}
+    call(admin_client, "adminUpdateCategory", category_path, body={"position": 7})
+    assert call(admin_client, "adminListCategories", query={"q": category["slug"]})["items"][0]["position"] == 7
+    product_body = {
+        "category_id": category["id"], "sku": make_unique_text("TOUR"), "name": {"vi": "Loa", "en": "Speaker"},
+        "description": {"vi": "To"}, "price": 1000, "currency": "VND", "stock_quantity": 9, "image_url": "https://example.com/a.png", "is_active": True,
+    }
+    product = call(admin_client, "adminCreateProduct", expect=201, body=product_body)
+    product_path = {"product_id": product["id"]}
+    assert {field: product[field] for field in product_body} == product_body
+    assert call(admin_client, "adminUpdateProduct", product_path, body={"price": 2000})["price"] == 2000
+    assert call(admin_client, "adminGetProduct", product_path, query={"include": "category"})["category"]["id"] == category["id"]
+    assert call(admin_client, "adminListProducts", query={"q": product["sku"], "include": "category"})["items"][0]["id"] == product["id"]
+
+    # Public catalog
+    assert call(anonymous_client, "getCategory", category_path)["parent_id"] == parent_category["id"]
+    assert len(call(anonymous_client, "listCategories", query={"filter[parent_id]": parent_category["id"]})["items"]) == 1
+    public_product = call(anonymous_client, "getProduct", product_path, query={"include": "category"})
+    assert public_product["price"] == 2000
+    assert not {"stock_quantity", "is_active"} & public_product.keys(), "shoppers must not see admin fields"
+    assert len(call(anonymous_client, "listProducts", query={"filter[category_id]": category["id"]})["items"]) == 1
+
+    # Cart
+    cart = call(customer_client, "addMyCartItem", body={"product_id": product["id"], "quantity": 2})
+    item_path = {"cart_item_id": cart["items"][0]["id"]}
+    assert call(customer_client, "updateMyCartItem", item_path, body={"quantity": 3})["total"] == 6000
+    assert call(customer_client, "getMyCart")["item_count"] == 3
+    assert call(customer_client, "removeMyCartItem", item_path)["items"] == []
+    customer_client.call_operation("addMyCartItem", body={"product_id": product["id"]})
+    call(customer_client, "emptyMyCart", expect=204)
+
+    # Orders
+    customer_client.call_operation("addMyCartItem", body={"product_id": product["id"]})
+    order = call(customer_client, "placeOrder", expect=201, body=ORDER_BODY, headers={"Idempotency-Key": str(uuid.uuid4())})
+    order_path = {"order_id": order["id"]}
+    assert call(customer_client, "getMyOrder", order_path) == order
+    assert call(customer_client, "listMyOrders", query={"include": "items"})["items"] == [order]
+    call(customer_client, "payMyOrder", order_path, body={"payment_method": "fake_card"})
+    call(admin_client, "adminShipOrder", order_path)
+    call(admin_client, "adminDeliverOrder", order_path)
+    assert call(admin_client, "adminGetOrder", order_path)["customer"]["email"] == email
+    assert call(admin_client, "adminListOrders", query={"q": order["code"], "include": "customer,items"})["items"][0]["id"] == order["id"]
+    call(customer_client, "cancelMyOrder", {"order_id": shop_data.place_order(customer_client, product)["id"]})
+    call(admin_client, "adminCancelOrder", {"order_id": shop_data.place_order(customer_client, product)["id"]})
+
+    # Removal and sign-out
+    call(admin_client, "adminDeleteProduct", product_path, expect=204)
+    call(admin_client, "adminDeleteCategory", category_path, expect=204)
+    admin_client.call_operation("adminDeleteCategory", {"category_id": parent_category["id"]}, expect=204)
+    call(customer_client, "logout", expect=204)
+    customer_client.expect_problem(401, "unauthenticated", "getMe")
+
+    assert called_operations == set(shop_contract.operation_map), "a new operation in the contract needs a step here"

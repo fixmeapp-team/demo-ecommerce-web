@@ -72,7 +72,7 @@ Laravel's default layout, including `bigint` auto-increment ids on `jobs` and `f
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| id | bigint, auto-increment | no | primary key; the `<id>` part of the token |
+| id | bigint unsigned, auto-increment | no | primary key; the `<id>` part of the token |
 | tokenable_type | varchar(255) | no | always `user` |
 | tokenable_id | char(36) | no | `users.id`; index (`tokenable_type`, `tokenable_id`) |
 | name | text | no | e.g. `web` |
