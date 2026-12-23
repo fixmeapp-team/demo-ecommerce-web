@@ -1,0 +1,1026 @@
+{
+  "accounts": [
+    {
+      "id": "01940000-0001-7000-8000-000000000001",
+      "role": "admin",
+      "name": "Quản trị viên",
+      "email": "admin@example.com",
+      "password": "demo-admin-password",
+      "phone": null,
+      "created_minutes_ago": 86400
+    },
+    {
+      "id": "01940000-0001-7000-8000-000000000002",
+      "role": "customer",
+      "name": "Nguyễn Văn An",
+      "email": "an@example.com",
+      "password": "demo-an-password",
+      "phone": "+84901234567",
+      "created_minutes_ago": 64800
+    },
+    {
+      "id": "01940000-0001-7000-8000-000000000003",
+      "role": "customer",
+      "name": "Trần Thị Bình",
+      "email": "binh@example.com",
+      "password": "demo-binh-password",
+      "phone": "+84912345678",
+      "created_minutes_ago": 43200
+    }
+  ],
+  "categories": [
+    {
+      "id": "01940000-0002-7000-8000-000000000001",
+      "parent_id": null,
+      "slug": "dien-tu",
+      "name": {
+        "vi": "Điện tử",
+        "en": "Electronics"
+      },
+      "position": 1,
+      "created_minutes_ago": 86400
+    },
+    {
+      "id": "01940000-0002-7000-8000-000000000002",
+      "parent_id": "01940000-0002-7000-8000-000000000001",
+      "slug": "dien-thoai",
+      "name": {
+        "vi": "Điện thoại",
+        "en": "Phones"
+      },
+      "position": 2,
+      "created_minutes_ago": 86400
+    },
+    {
+      "id": "01940000-0002-7000-8000-000000000003",
+      "parent_id": "01940000-0002-7000-8000-000000000001",
+      "slug": "am-thanh",
+      "name": {
+        "vi": "Âm thanh",
+        "en": "Audio"
+      },
+      "position": 3,
+      "created_minutes_ago": 86400
+    },
+    {
+      "id": "01940000-0002-7000-8000-000000000004",
+      "parent_id": null,
+      "slug": "thoi-trang",
+      "name": {
+        "vi": "Thời trang",
+        "en": "Fashion"
+      },
+      "position": 4,
+      "created_minutes_ago": 86400
+    },
+    {
+      "id": "01940000-0002-7000-8000-000000000005",
+      "parent_id": null,
+      "slug": "nha-bep",
+      "name": {
+        "vi": "Nhà bếp",
+        "en": "Kitchen"
+      },
+      "position": 5,
+      "created_minutes_ago": 86400
+    },
+    {
+      "id": "01940000-0002-7000-8000-000000000006",
+      "parent_id": null,
+      "slug": "sach",
+      "name": {
+        "vi": "Sách",
+        "en": "Books"
+      },
+      "position": 6,
+      "created_minutes_ago": 86400
+    }
+  ],
+  "products": [
+    {
+      "id": "01940000-0003-7000-8000-000000000001",
+      "category_id": "01940000-0002-7000-8000-000000000002",
+      "sku": "PHN-0001",
+      "name": {
+        "vi": "Điện thoại Sao Mai A1 128GB",
+        "en": "Sao Mai A1 Phone 128GB"
+      },
+      "description": {
+        "vi": "Màn hình 6,1 inch, pin 4.000 mAh.",
+        "en": "6.1-inch screen, 4,000 mAh battery."
+      },
+      "price": 5990000,
+      "currency": "VND",
+      "stock_quantity": 25,
+      "image_url": "https://placehold.co/800x800/png?text=Sao+Mai+A1+Phone+128GB",
+      "is_active": true,
+      "created_minutes_ago": 27360
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000002",
+      "category_id": "01940000-0002-7000-8000-000000000002",
+      "sku": "PHN-0002",
+      "name": {
+        "vi": "Điện thoại Sao Mai A1 256GB",
+        "en": "Sao Mai A1 Phone 256GB"
+      },
+      "description": {
+        "vi": "Màn hình 6,1 inch, bộ nhớ 256GB.",
+        "en": "6.1-inch screen, 256GB storage."
+      },
+      "price": 6990000,
+      "currency": "VND",
+      "stock_quantity": 12,
+      "image_url": "https://placehold.co/800x800/png?text=Sao+Mai+A1+Phone+256GB",
+      "is_active": true,
+      "created_minutes_ago": 26640
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000003",
+      "category_id": "01940000-0002-7000-8000-000000000002",
+      "sku": "PHN-0003",
+      "name": {
+        "vi": "Điện thoại Sao Mai Pro",
+        "en": "Sao Mai Pro Phone"
+      },
+      "description": {
+        "vi": "Ba camera sau, sạc nhanh 65W.",
+        "en": "Three rear cameras, 65W fast charging."
+      },
+      "price": 14990000,
+      "currency": "VND",
+      "stock_quantity": 8,
+      "image_url": "https://placehold.co/800x800/png?text=Sao+Mai+Pro+Phone",
+      "is_active": true,
+      "created_minutes_ago": 25920
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000004",
+      "category_id": "01940000-0002-7000-8000-000000000002",
+      "sku": "PHN-0004",
+      "name": {
+        "vi": "Điện thoại Sao Mai Mini",
+        "en": "Sao Mai Mini Phone"
+      },
+      "description": {
+        "vi": "Nhỏ gọn, màn hình 5,4 inch.",
+        "en": "Compact, with a 5.4-inch screen."
+      },
+      "price": 8490000,
+      "currency": "VND",
+      "stock_quantity": 0,
+      "image_url": "https://placehold.co/800x800/png?text=Sao+Mai+Mini+Phone",
+      "is_active": true,
+      "created_minutes_ago": 25200
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000005",
+      "category_id": "01940000-0002-7000-8000-000000000002",
+      "sku": "PHN-0005",
+      "name": {
+        "vi": "Điện thoại phím bấm Cổ Điển",
+        "en": "Classic Keypad Phone"
+      },
+      "description": {
+        "vi": "Pin dùng 10 ngày, loa lớn.",
+        "en": "10-day battery and a loud speaker."
+      },
+      "price": 490000,
+      "currency": "VND",
+      "stock_quantity": 60,
+      "image_url": "https://placehold.co/800x800/png?text=Classic+Keypad+Phone",
+      "is_active": true,
+      "created_minutes_ago": 24480
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000006",
+      "category_id": "01940000-0002-7000-8000-000000000002",
+      "sku": "PHN-0006",
+      "name": {
+        "vi": "Sạc nhanh USB-C 65W",
+        "en": "65W USB-C Fast Charger"
+      },
+      "description": {
+        "vi": "Sạc được cả laptop.",
+        "en": "Charges laptops too."
+      },
+      "price": 390000,
+      "currency": "VND",
+      "stock_quantity": 120,
+      "image_url": "https://placehold.co/800x800/png?text=65W+USB-C+Fast+Charger",
+      "is_active": true,
+      "created_minutes_ago": 23760
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000007",
+      "category_id": "01940000-0002-7000-8000-000000000002",
+      "sku": "PHN-0007",
+      "name": {
+        "vi": "Ốp lưng trong suốt",
+        "en": "Clear Phone Case"
+      },
+      "description": {
+        "vi": "Nhựa dẻo, chống ố vàng.",
+        "en": "Flexible plastic that does not turn yellow."
+      },
+      "price": 99000,
+      "currency": "VND",
+      "stock_quantity": 300,
+      "image_url": "https://placehold.co/800x800/png?text=Clear+Phone+Case",
+      "is_active": true,
+      "created_minutes_ago": 23040
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000008",
+      "category_id": "01940000-0002-7000-8000-000000000002",
+      "sku": "PHN-0008",
+      "name": {
+        "vi": "Điện thoại Sao Mai X (đời cũ)",
+        "en": "Sao Mai X Phone (old model)"
+      },
+      "description": {
+        "vi": "Đã ngừng kinh doanh.",
+        "en": "No longer sold."
+      },
+      "price": 3990000,
+      "currency": "VND",
+      "stock_quantity": 4,
+      "image_url": "https://placehold.co/800x800/png?text=Sao+Mai+X+Phone+%28old+model%29",
+      "is_active": false,
+      "created_minutes_ago": 22320
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000009",
+      "category_id": "01940000-0002-7000-8000-000000000003",
+      "sku": "AUD-0001",
+      "name": {
+        "vi": "Tai nghe không dây Gió",
+        "en": "Gió Wireless Earbuds"
+      },
+      "description": {
+        "vi": "Chống ồn chủ động, pin 24 giờ.",
+        "en": "Active noise canceling, 24-hour battery."
+      },
+      "price": 1290000,
+      "currency": "VND",
+      "stock_quantity": 40,
+      "image_url": "https://placehold.co/800x800/png?text=Gi%C3%B3+Wireless+Earbuds",
+      "is_active": true,
+      "created_minutes_ago": 21600
+    },
+    {
+      "id": "01940000-0003-7000-8000-00000000000a",
+      "category_id": "01940000-0002-7000-8000-000000000003",
+      "sku": "AUD-0002",
+      "name": {
+        "vi": "Tai nghe chụp tai Mây",
+        "en": "Mây Over-Ear Headphones"
+      },
+      "description": {
+        "vi": "Đệm tai êm, gập gọn.",
+        "en": "Soft ear pads, folds flat."
+      },
+      "price": 2190000,
+      "currency": "VND",
+      "stock_quantity": 15,
+      "image_url": "https://placehold.co/800x800/png?text=M%C3%A2y+Over-Ear+Headphones",
+      "is_active": true,
+      "created_minutes_ago": 20880
+    },
+    {
+      "id": "01940000-0003-7000-8000-00000000000b",
+      "category_id": "01940000-0002-7000-8000-000000000003",
+      "sku": "AUD-0003",
+      "name": {
+        "vi": "Loa bluetooth Suối",
+        "en": "Suối Bluetooth Speaker"
+      },
+      "description": {
+        "vi": "Chống nước IPX7.",
+        "en": "Waterproof to IPX7."
+      },
+      "price": 890000,
+      "currency": "VND",
+      "stock_quantity": 33,
+      "image_url": "https://placehold.co/800x800/png?text=Su%E1%BB%91i+Bluetooth+Speaker",
+      "is_active": true,
+      "created_minutes_ago": 20160
+    },
+    {
+      "id": "01940000-0003-7000-8000-00000000000c",
+      "category_id": "01940000-0002-7000-8000-000000000003",
+      "sku": "AUD-0004",
+      "name": {
+        "vi": "Loa thanh Sóng 2.1",
+        "en": "Sóng 2.1 Soundbar"
+      },
+      "description": {
+        "vi": "Kèm loa trầm không dây.",
+        "en": "Comes with a wireless subwoofer."
+      },
+      "price": 3490000,
+      "currency": "VND",
+      "stock_quantity": 0,
+      "image_url": "https://placehold.co/800x800/png?text=S%C3%B3ng+2.1+Soundbar",
+      "is_active": true,
+      "created_minutes_ago": 19440
+    },
+    {
+      "id": "01940000-0003-7000-8000-00000000000d",
+      "category_id": "01940000-0002-7000-8000-000000000003",
+      "sku": "AUD-0005",
+      "name": {
+        "vi": "Micro thu âm Vang",
+        "en": "Vang Recording Microphone"
+      },
+      "description": {
+        "vi": "Cổng USB, dùng ngay không cần cài đặt.",
+        "en": "USB, works without any setup."
+      },
+      "price": 1590000,
+      "currency": "VND",
+      "stock_quantity": 9,
+      "image_url": "https://placehold.co/800x800/png?text=Vang+Recording+Microphone",
+      "is_active": true,
+      "created_minutes_ago": 18720
+    },
+    {
+      "id": "01940000-0003-7000-8000-00000000000e",
+      "category_id": "01940000-0002-7000-8000-000000000003",
+      "sku": "AUD-0006",
+      "name": {
+        "vi": "Tai nghe có dây Cơ Bản",
+        "en": "Basic Wired Earphones"
+      },
+      "description": {
+        "vi": "Giắc 3,5 mm.",
+        "en": "3.5 mm jack."
+      },
+      "price": 129000,
+      "currency": "VND",
+      "stock_quantity": 200,
+      "image_url": "https://placehold.co/800x800/png?text=Basic+Wired+Earphones",
+      "is_active": true,
+      "created_minutes_ago": 18000
+    },
+    {
+      "id": "01940000-0003-7000-8000-00000000000f",
+      "category_id": "01940000-0002-7000-8000-000000000003",
+      "sku": "AUD-0007",
+      "name": {
+        "vi": "Máy nghe nhạc Hoài Niệm"
+      },
+      "description": {
+        "vi": "Chỉ bán tại Việt Nam."
+      },
+      "price": 1990000,
+      "currency": "VND",
+      "stock_quantity": 6,
+      "image_url": "https://placehold.co/800x800/png?text=M%C3%A1y+nghe+nh%E1%BA%A1c+Ho%C3%A0i+Ni%E1%BB%87m",
+      "is_active": true,
+      "created_minutes_ago": 17280
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000010",
+      "category_id": "01940000-0002-7000-8000-000000000004",
+      "sku": "FAS-0001",
+      "name": {
+        "vi": "Áo thun cổ tròn trắng",
+        "en": "White Crew-Neck T-Shirt"
+      },
+      "description": {
+        "vi": "100% cotton.",
+        "en": "100% cotton."
+      },
+      "price": 149000,
+      "currency": "VND",
+      "stock_quantity": 150,
+      "image_url": "https://placehold.co/800x800/png?text=White+Crew-Neck+T-Shirt",
+      "is_active": true,
+      "created_minutes_ago": 16560
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000011",
+      "category_id": "01940000-0002-7000-8000-000000000004",
+      "sku": "FAS-0002",
+      "name": {
+        "vi": "Áo thun cổ tròn đen",
+        "en": "Black Crew-Neck T-Shirt"
+      },
+      "description": {
+        "vi": "100% cotton.",
+        "en": "100% cotton."
+      },
+      "price": 149000,
+      "currency": "VND",
+      "stock_quantity": 140,
+      "image_url": "https://placehold.co/800x800/png?text=Black+Crew-Neck+T-Shirt",
+      "is_active": true,
+      "created_minutes_ago": 15840
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000012",
+      "category_id": "01940000-0002-7000-8000-000000000004",
+      "sku": "FAS-0003",
+      "name": {
+        "vi": "Áo sơ mi linen",
+        "en": "Linen Shirt"
+      },
+      "description": {
+        "vi": "Mát, phù hợp mùa hè.",
+        "en": "Light, made for summer."
+      },
+      "price": 459000,
+      "currency": "VND",
+      "stock_quantity": 35,
+      "image_url": "https://placehold.co/800x800/png?text=Linen+Shirt",
+      "is_active": true,
+      "created_minutes_ago": 15120
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000013",
+      "category_id": "01940000-0002-7000-8000-000000000004",
+      "sku": "FAS-0004",
+      "name": {
+        "vi": "Quần jean ống đứng",
+        "en": "Straight-Leg Jeans"
+      },
+      "description": {
+        "vi": "Vải denim co giãn nhẹ.",
+        "en": "Denim with a little stretch."
+      },
+      "price": 599000,
+      "currency": "VND",
+      "stock_quantity": 48,
+      "image_url": "https://placehold.co/800x800/png?text=Straight-Leg+Jeans",
+      "is_active": true,
+      "created_minutes_ago": 14400
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000014",
+      "category_id": "01940000-0002-7000-8000-000000000004",
+      "sku": "FAS-0005",
+      "name": {
+        "vi": "Áo khoác gió",
+        "en": "Windbreaker Jacket"
+      },
+      "description": {
+        "vi": "Chống mưa nhẹ, có mũ.",
+        "en": "Keeps off light rain, with a hood."
+      },
+      "price": 699000,
+      "currency": "VND",
+      "stock_quantity": 22,
+      "image_url": "https://placehold.co/800x800/png?text=Windbreaker+Jacket",
+      "is_active": true,
+      "created_minutes_ago": 13680
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000015",
+      "category_id": "01940000-0002-7000-8000-000000000004",
+      "sku": "FAS-0006",
+      "name": {
+        "vi": "Áo dài lụa",
+        "en": "Silk Áo Dài"
+      },
+      "description": {
+        "vi": "Lụa tơ tằm, may tại Việt Nam.",
+        "en": "Mulberry silk, made in Vietnam."
+      },
+      "price": 1890000,
+      "currency": "VND",
+      "stock_quantity": 5,
+      "image_url": "https://placehold.co/800x800/png?text=Silk+%C3%81o+D%C3%A0i",
+      "is_active": true,
+      "created_minutes_ago": 12960
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000016",
+      "category_id": "01940000-0002-7000-8000-000000000004",
+      "sku": "FAS-0007",
+      "name": {
+        "vi": "Nón lá",
+        "en": "Conical Leaf Hat"
+      },
+      "description": null,
+      "price": 89000,
+      "currency": "VND",
+      "stock_quantity": 75,
+      "image_url": null,
+      "is_active": true,
+      "created_minutes_ago": 12240
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000017",
+      "category_id": "01940000-0002-7000-8000-000000000004",
+      "sku": "FAS-0008",
+      "name": {
+        "vi": "Khăn len mùa đông",
+        "en": "Winter Wool Scarf"
+      },
+      "description": {
+        "vi": "Sẽ bán lại vào mùa đông.",
+        "en": "Back on sale in winter."
+      },
+      "price": 259000,
+      "currency": "VND",
+      "stock_quantity": 30,
+      "image_url": "https://placehold.co/800x800/png?text=Winter+Wool+Scarf",
+      "is_active": false,
+      "created_minutes_ago": 11520
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000018",
+      "category_id": "01940000-0002-7000-8000-000000000005",
+      "sku": "KIT-0001",
+      "name": {
+        "vi": "Nồi cơm điện 1,8 lít",
+        "en": "1.8 L Rice Cooker"
+      },
+      "description": {
+        "vi": "Lòng nồi chống dính.",
+        "en": "Non-stick inner pot."
+      },
+      "price": 890000,
+      "currency": "VND",
+      "stock_quantity": 18,
+      "image_url": "https://placehold.co/800x800/png?text=1.8+L+Rice+Cooker",
+      "is_active": true,
+      "created_minutes_ago": 10800
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000019",
+      "category_id": "01940000-0002-7000-8000-000000000005",
+      "sku": "KIT-0002",
+      "name": {
+        "vi": "Phin cà phê nhôm",
+        "en": "Aluminum Coffee Filter"
+      },
+      "description": {
+        "vi": "Cho một ly cà phê.",
+        "en": "Makes one cup of coffee."
+      },
+      "price": 45000,
+      "currency": "VND",
+      "stock_quantity": 500,
+      "image_url": "https://placehold.co/800x800/png?text=Aluminum+Coffee+Filter",
+      "is_active": true,
+      "created_minutes_ago": 10080
+    },
+    {
+      "id": "01940000-0003-7000-8000-00000000001a",
+      "category_id": "01940000-0002-7000-8000-000000000005",
+      "sku": "KIT-0003",
+      "name": {
+        "vi": "Bộ dao bếp 5 món",
+        "en": "5-Piece Kitchen Knife Set"
+      },
+      "description": {
+        "vi": "Thép không gỉ, kèm giá gỗ.",
+        "en": "Stainless steel, with a wooden block."
+      },
+      "price": 750000,
+      "currency": "VND",
+      "stock_quantity": 20,
+      "image_url": "https://placehold.co/800x800/png?text=5-Piece+Kitchen+Knife+Set",
+      "is_active": true,
+      "created_minutes_ago": 9360
+    },
+    {
+      "id": "01940000-0003-7000-8000-00000000001b",
+      "category_id": "01940000-0002-7000-8000-000000000005",
+      "sku": "KIT-0004",
+      "name": {
+        "vi": "Chảo gang 26 cm",
+        "en": "26 cm Cast Iron Pan"
+      },
+      "description": {
+        "vi": "Dùng được trên bếp từ.",
+        "en": "Works on induction cookers."
+      },
+      "price": 520000,
+      "currency": "VND",
+      "stock_quantity": 0,
+      "image_url": "https://placehold.co/800x800/png?text=26+cm+Cast+Iron+Pan",
+      "is_active": true,
+      "created_minutes_ago": 8640
+    },
+    {
+      "id": "01940000-0003-7000-8000-00000000001c",
+      "category_id": "01940000-0002-7000-8000-000000000005",
+      "sku": "KIT-0005",
+      "name": {
+        "vi": "Ấm siêu tốc 1,7 lít",
+        "en": "1.7 L Electric Kettle"
+      },
+      "description": {
+        "vi": "Tự ngắt khi nước sôi.",
+        "en": "Turns off when the water boils."
+      },
+      "price": 350000,
+      "currency": "VND",
+      "stock_quantity": 44,
+      "image_url": "https://placehold.co/800x800/png?text=1.7+L+Electric+Kettle",
+      "is_active": true,
+      "created_minutes_ago": 7920
+    },
+    {
+      "id": "01940000-0003-7000-8000-00000000001d",
+      "category_id": "01940000-0002-7000-8000-000000000005",
+      "sku": "KIT-0006",
+      "name": {
+        "vi": "Tô gốm Bát Tràng",
+        "en": "Bát Tràng Ceramic Bowl"
+      },
+      "description": {
+        "vi": "Làm thủ công.",
+        "en": "Handmade."
+      },
+      "price": 120000,
+      "currency": "VND",
+      "stock_quantity": 90,
+      "image_url": "https://placehold.co/800x800/png?text=B%C3%A1t+Tr%C3%A0ng+Ceramic+Bowl",
+      "is_active": true,
+      "created_minutes_ago": 7200
+    },
+    {
+      "id": "01940000-0003-7000-8000-00000000001e",
+      "category_id": "01940000-0002-7000-8000-000000000005",
+      "sku": "KIT-0007",
+      "name": {
+        "vi": "Máy xay sinh tố",
+        "en": "Blender"
+      },
+      "description": {
+        "vi": "Cối thủy tinh 1,5 lít.",
+        "en": "1.5 L glass jar."
+      },
+      "price": 990000,
+      "currency": "VND",
+      "stock_quantity": 14,
+      "image_url": "https://placehold.co/800x800/png?text=Blender",
+      "is_active": true,
+      "created_minutes_ago": 6480
+    },
+    {
+      "id": "01940000-0003-7000-8000-00000000001f",
+      "category_id": "01940000-0002-7000-8000-000000000005",
+      "sku": "KIT-0008",
+      "name": {
+        "vi": "Đũa gỗ (10 đôi)",
+        "en": "Wooden Chopsticks (10 Pairs)"
+      },
+      "description": {
+        "vi": "Gỗ tự nhiên, không sơn.",
+        "en": "Natural wood, unpainted."
+      },
+      "price": 65000,
+      "currency": "VND",
+      "stock_quantity": 260,
+      "image_url": "https://placehold.co/800x800/png?text=Wooden+Chopsticks+%2810+Pairs%29",
+      "is_active": true,
+      "created_minutes_ago": 5760
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000020",
+      "category_id": "01940000-0002-7000-8000-000000000006",
+      "sku": "BOK-0001",
+      "name": {
+        "vi": "Lập trình cho người mới bắt đầu",
+        "en": "Programming for Beginners"
+      },
+      "description": {
+        "vi": "Có bài tập và lời giải.",
+        "en": "With exercises and answers."
+      },
+      "price": 189000,
+      "currency": "VND",
+      "stock_quantity": 55,
+      "image_url": "https://placehold.co/800x800/png?text=Programming+for+Beginners",
+      "is_active": true,
+      "created_minutes_ago": 5040
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000021",
+      "category_id": "01940000-0002-7000-8000-000000000006",
+      "sku": "BOK-0002",
+      "name": {
+        "vi": "Nấu ăn ba miền",
+        "en": "Cooking from North to South"
+      },
+      "description": {
+        "vi": "120 món ăn Việt Nam.",
+        "en": "120 Vietnamese dishes."
+      },
+      "price": 245000,
+      "currency": "VND",
+      "stock_quantity": 38,
+      "image_url": "https://placehold.co/800x800/png?text=Cooking+from+North+to+South",
+      "is_active": true,
+      "created_minutes_ago": 4320
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000022",
+      "category_id": "01940000-0002-7000-8000-000000000006",
+      "sku": "BOK-0003",
+      "name": {
+        "vi": "Truyện cổ tích Việt Nam",
+        "en": "Vietnamese Fairy Tales"
+      },
+      "description": {
+        "vi": "Tranh minh họa màu.",
+        "en": "With color pictures."
+      },
+      "price": 135000,
+      "currency": "VND",
+      "stock_quantity": 80,
+      "image_url": "https://placehold.co/800x800/png?text=Vietnamese+Fairy+Tales",
+      "is_active": true,
+      "created_minutes_ago": 3600
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000023",
+      "category_id": "01940000-0002-7000-8000-000000000006",
+      "sku": "BOK-0004",
+      "name": {
+        "vi": "Từ điển Anh - Việt bỏ túi",
+        "en": "Pocket English-Vietnamese Dictionary"
+      },
+      "description": {
+        "vi": "30.000 từ.",
+        "en": "30,000 words."
+      },
+      "price": 99000,
+      "currency": "VND",
+      "stock_quantity": 110,
+      "image_url": "https://placehold.co/800x800/png?text=Pocket+English-Vietnamese+Dictionary",
+      "is_active": true,
+      "created_minutes_ago": 2880
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000024",
+      "category_id": "01940000-0002-7000-8000-000000000006",
+      "sku": "BOK-0005",
+      "name": {
+        "vi": "Sổ tay làm vườn ban công",
+        "en": "Balcony Gardening Handbook"
+      },
+      "description": {
+        "vi": "Trồng rau trong không gian nhỏ.",
+        "en": "Grow vegetables in a small space."
+      },
+      "price": 159000,
+      "currency": "VND",
+      "stock_quantity": 1,
+      "image_url": "https://placehold.co/800x800/png?text=Balcony+Gardening+Handbook",
+      "is_active": true,
+      "created_minutes_ago": 2160
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000025",
+      "category_id": "01940000-0002-7000-8000-000000000006",
+      "sku": "BOK-0006",
+      "name": {
+        "vi": "Lịch sử Hà Nội qua ảnh",
+        "en": "Hanoi History in Photographs"
+      },
+      "description": {
+        "vi": "Hơn 300 bức ảnh.",
+        "en": "More than 300 photographs."
+      },
+      "price": 420000,
+      "currency": "VND",
+      "stock_quantity": 0,
+      "image_url": "https://placehold.co/800x800/png?text=Hanoi+History+in+Photographs",
+      "is_active": true,
+      "created_minutes_ago": 1440
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000026",
+      "category_id": "01940000-0002-7000-8000-000000000006",
+      "sku": "BOK-0007",
+      "name": {
+        "vi": "Cẩm nang du lịch Việt Nam",
+        "en": "Vietnam Travel Guide"
+      },
+      "description": {
+        "vi": "Bản mới sắp ra mắt.",
+        "en": "A new edition is coming soon."
+      },
+      "price": 210000,
+      "currency": "VND",
+      "stock_quantity": 25,
+      "image_url": "https://placehold.co/800x800/png?text=Vietnam+Travel+Guide",
+      "is_active": false,
+      "created_minutes_ago": 720
+    }
+  ],
+  "orders": [
+    {
+      "id": "01940000-0004-7000-8000-000000000001",
+      "customer_email": "an@example.com",
+      "status": "delivered",
+      "note": null,
+      "shipping_address": {
+        "recipient_name": "Nguyễn Văn An",
+        "phone": "+84901234567",
+        "address_line_1": "12 Lý Tự Trọng",
+        "address_line_2": "Phường Bến Nghé",
+        "city": "Hồ Chí Minh"
+      },
+      "created_minutes_ago": 28800,
+      "paid_minutes_ago": 28795,
+      "shipped_minutes_ago": 27360,
+      "delivered_minutes_ago": 24480,
+      "canceled_minutes_ago": null,
+      "items": [
+        {
+          "id": "01940000-0005-7000-8000-000000000001",
+          "product_sku": "PHN-0001",
+          "quantity": 1,
+          "unit_price": 6290000
+        },
+        {
+          "id": "01940000-0005-7000-8000-000000000002",
+          "product_sku": "PHN-0007",
+          "quantity": 2,
+          "unit_price": 99000
+        }
+      ]
+    },
+    {
+      "id": "01940000-0004-7000-8000-000000000002",
+      "customer_email": "binh@example.com",
+      "status": "canceled",
+      "note": "Tôi đặt nhầm.",
+      "shipping_address": {
+        "recipient_name": "Trần Thị Bình",
+        "phone": "+84912345678",
+        "address_line_1": "45 Tràng Tiền",
+        "address_line_2": null,
+        "city": "Hà Nội"
+      },
+      "created_minutes_ago": 17280,
+      "paid_minutes_ago": null,
+      "shipped_minutes_ago": null,
+      "delivered_minutes_ago": null,
+      "canceled_minutes_ago": 17250,
+      "items": [
+        {
+          "id": "01940000-0005-7000-8000-000000000003",
+          "product_sku": "FAS-0003",
+          "quantity": 1,
+          "unit_price": 459000
+        }
+      ]
+    },
+    {
+      "id": "01940000-0004-7000-8000-000000000003",
+      "customer_email": "an@example.com",
+      "status": "shipped",
+      "note": null,
+      "shipping_address": {
+        "recipient_name": "Nguyễn Văn An",
+        "phone": "+84901234567",
+        "address_line_1": "12 Lý Tự Trọng",
+        "address_line_2": "Phường Bến Nghé",
+        "city": "Hồ Chí Minh"
+      },
+      "created_minutes_ago": 4320,
+      "paid_minutes_ago": 4317,
+      "shipped_minutes_ago": 1440,
+      "delivered_minutes_ago": null,
+      "canceled_minutes_ago": null,
+      "items": [
+        {
+          "id": "01940000-0005-7000-8000-000000000004",
+          "product_sku": "AUD-0001",
+          "quantity": 1,
+          "unit_price": 1290000
+        },
+        {
+          "id": "01940000-0005-7000-8000-000000000005",
+          "product_sku": "BOK-0001",
+          "quantity": 1,
+          "unit_price": 189000
+        }
+      ]
+    },
+    {
+      "id": "01940000-0004-7000-8000-000000000004",
+      "customer_email": "binh@example.com",
+      "status": "canceled",
+      "note": null,
+      "shipping_address": {
+        "recipient_name": "Trần Thị Bình",
+        "phone": "+84912345678",
+        "address_line_1": "45 Tràng Tiền",
+        "address_line_2": null,
+        "city": "Hà Nội"
+      },
+      "created_minutes_ago": 2880,
+      "paid_minutes_ago": 2870,
+      "shipped_minutes_ago": null,
+      "delivered_minutes_ago": null,
+      "canceled_minutes_ago": 1440,
+      "items": [
+        {
+          "id": "01940000-0005-7000-8000-000000000006",
+          "product_sku": "KIT-0005",
+          "quantity": 1,
+          "unit_price": 350000
+        }
+      ]
+    },
+    {
+      "id": "01940000-0004-7000-8000-000000000005",
+      "customer_email": "binh@example.com",
+      "status": "paid",
+      "note": "Giao giờ hành chính.",
+      "shipping_address": {
+        "recipient_name": "Trần Thị Bình",
+        "phone": "+84912345678",
+        "address_line_1": "45 Tràng Tiền",
+        "address_line_2": null,
+        "city": "Hà Nội"
+      },
+      "created_minutes_ago": 300,
+      "paid_minutes_ago": 290,
+      "shipped_minutes_ago": null,
+      "delivered_minutes_ago": null,
+      "canceled_minutes_ago": null,
+      "items": [
+        {
+          "id": "01940000-0005-7000-8000-000000000007",
+          "product_sku": "KIT-0002",
+          "quantity": 4,
+          "unit_price": 45000
+        },
+        {
+          "id": "01940000-0005-7000-8000-000000000008",
+          "product_sku": "KIT-0006",
+          "quantity": 2,
+          "unit_price": 120000
+        },
+        {
+          "id": "01940000-0005-7000-8000-000000000009",
+          "product_sku": "KIT-0008",
+          "quantity": 1,
+          "unit_price": 65000
+        }
+      ]
+    },
+    {
+      "id": "01940000-0004-7000-8000-000000000006",
+      "customer_email": "an@example.com",
+      "status": "paid",
+      "note": null,
+      "shipping_address": {
+        "recipient_name": "Nguyễn Văn An",
+        "phone": "+84901234567",
+        "address_line_1": "12 Lý Tự Trọng",
+        "address_line_2": "Phường Bến Nghé",
+        "city": "Hồ Chí Minh"
+      },
+      "created_minutes_ago": 120,
+      "paid_minutes_ago": 118,
+      "shipped_minutes_ago": null,
+      "delivered_minutes_ago": null,
+      "canceled_minutes_ago": null,
+      "items": [
+        {
+          "id": "01940000-0005-7000-8000-00000000000a",
+          "product_sku": "FAS-0001",
+          "quantity": 3,
+          "unit_price": 149000
+        }
+      ]
+    },
+    {
+      "id": "01940000-0004-7000-8000-000000000007",
+      "customer_email": "binh@example.com",
+      "status": "pending_payment",
+      "note": null,
+      "shipping_address": {
+        "recipient_name": "Trần Thị Bình",
+        "phone": "+84912345678",
+        "address_line_1": "45 Tràng Tiền",
+        "address_line_2": null,
+        "city": "Hà Nội"
+      },
+      "created_minutes_ago": 2,
+      "paid_minutes_ago": null,
+      "shipped_minutes_ago": null,
+      "delivered_minutes_ago": null,
+      "canceled_minutes_ago": null,
+      "items": [
+        {
+          "id": "01940000-0005-7000-8000-00000000000b",
+          "product_sku": "AUD-0003",
+          "quantity": 1,
+          "unit_price": 890000
+        }
+      ]
+    }
+  ]
+}

@@ -27,7 +27,7 @@ git clone https://github.com/fixmeapp-team/demo-ecommerce-web.git
 cd demo-ecommerce-web
 ./dev build php        # build the PHP image (first time: a few minutes)
 ./dev up php           # start MySQL and the PHP backend
-./dev migrate          # create the tables in the shared database
+./dev fresh            # create the tables and load the demo shop (deletes existing data)
 ```
 
 On its first start the PHP backend runs `composer install` and creates `backend-php/.env` with an app key. Check that it works:
@@ -36,6 +36,8 @@ On its first start the PHP backend runs `composer install` and creates `backend-
 curl http://localhost:8001/v1/health
 # {"status":"ok","checks":[{"name":"database","status":"ok"}]}
 ```
+
+The demo shop has an admin and two customers; their passwords are in [`backend-php/README.md`](backend-php/README.md#demo-data).
 
 The first `./dev` command also creates `dev-docker/.env` from [`dev-docker/.env.example`](dev-docker/.env.example). Edit that file to change ports, versions or database settings.
 
@@ -115,7 +117,7 @@ All three backends use the same MySQL database, and any of them can run the migr
 - **The dev environment** is described in [`dev-docker/README.md`](dev-docker/README.md).
 
 ```
-contracts/      API contract (OpenAPI) and database contract
+contracts/      API contract (OpenAPI), database contract and demo data
 backend-php/    Laravel (PHP) backend
 backend-rust/   Laravel for Rust backend
 backend-go/     Laravel for Go backend

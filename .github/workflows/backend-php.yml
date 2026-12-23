@@ -7,11 +7,13 @@ on:
   pull_request:
     paths:
       - backend-php/**
+      - contracts/fixtures/**
       - .github/workflows/backend-php.yml
   push:
     branches: [main]
     paths:
       - backend-php/**
+      - contracts/fixtures/**
       - .github/workflows/backend-php.yml
   workflow_dispatch:
 
