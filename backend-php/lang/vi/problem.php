@@ -33,6 +33,8 @@ return [
         'invalid_phone' => ':attribute phải là số điện thoại theo định dạng quốc tế, ví dụ +84901234567.',
         'missing_default_language' => ':attribute cần có nội dung tiếng Việt (vi).',
         'not_supported' => ':attribute chỉ hỗ trợ: :values.',
+        'out_of_stock' => 'Sản phẩm này đã hết hàng.',
+        'too_many_items' => 'Giỏ hàng chỉ chứa tối đa :max sản phẩm khác nhau.',
         'too_deep' => 'Danh mục chỉ được lồng nhau một cấp.',
     ],
     'list_query' => [

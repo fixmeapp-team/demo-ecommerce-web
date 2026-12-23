@@ -154,7 +154,7 @@ Tests use an in-memory SQLite database (see `phpunit.xml`); the app itself uses 
 ```
 app/             shared code with no business meaning: base classes, health checks, services
 routes/api.php   app-wide /v1 routes (GET /v1/health, GET /v1/languages)
-modules/         one folder per business module: UserAccount, ProductCatalog, OrderProcessing
+modules/         one folder per business module: UserAccount, ProductCatalog, ShoppingCart, OrderProcessing
 tests/           tests of app/, mirroring its folders (app/Models/BaseModel.php → tests/Feature/Models/BaseModelTest.php);
                  module tests mirror the module in modules/<Module>/Tests
 ```

@@ -14,9 +14,10 @@ Code with no business meaning that every module uses (base classes, error format
 |---|---|---|
 | `UserAccount` | Users, roles, sign-in, profile | `users`, `personal_access_tokens` |
 | `ProductCatalog` | Products and their categories | `categories`, `products` |
-| `OrderProcessing` | Orders and order line items | `sales_orders`, `order_line_items` |
+| `ShoppingCart` | Each customer's cart | `carts`, `cart_items` |
+| `OrderProcessing` | Orders and order line items | `orders`, `order_items`, `order_code_sequences` |
 
-Later features become new modules (for example `ShoppingCart`, `MarketPricing`) or additions to an existing one, without changing this layout.
+Later features become new modules (for example `MarketPricing`) or additions to an existing one, without changing this layout.
 
 ## Folder tree
 
@@ -119,6 +120,19 @@ backend-php/
     │   │   └── Factories/ProductCategoryFactory.php, ProductItemFactory.php
     │   ├── Providers/ProductCatalogServiceProvider.php
     │   ├── Routes/api_v1.php                    # /v1/categories, /v1/products, /v1/admin/categories, /v1/admin/products
+    │   └── Tests/Feature/, Tests/Unit/
+    │
+    ├── ShoppingCart/
+    │   ├── Actions/AddCartItem.php, ChangeCartItemQuantity.php, RemoveCartItem.php, EmptyCart.php
+    │   ├── Services/CartLock.php                # one change of a cart at a time
+    │   ├── Models/CustomerCart.php, CartItem.php  # tables carts, cart_items
+    │   ├── Http/
+    │   │   ├── Controllers/CustomerCartController.php
+    │   │   ├── Requests/AddCartItemRequest.php, ChangeCartItemRequest.php
+    │   │   └── Resources/CustomerCartResource.php, CartItemResource.php
+    │   ├── Database/Migrations/
+    │   ├── Providers/ShoppingCartServiceProvider.php
+    │   ├── Routes/api_v1.php                    # /v1/me/cart
     │   └── Tests/Feature/, Tests/Unit/
     │
     └── OrderProcessing/
@@ -243,7 +257,7 @@ Reads skip the Action: `Controller → List…Request → query → Resource`.
 
 1. **Dependencies go one way, with no cycles:**
    ```
-   app (shared)  ←  UserAccount  ←  ProductCatalog  ←  OrderProcessing
+   app (shared)  ←  UserAccount  ←  ProductCatalog  ←  ShoppingCart  ←  OrderProcessing
    ```
 2. **Only the owning module writes to its tables.** Other modules may read its models and use foreign keys to its tables, but they change its data only by calling its Actions (OrderProcessing calls `ReserveItemStock`; it never updates `product_items` itself).
 3. **Shared code in `app/` stays small and has no business meaning, and it never imports a module.** Code about products, users or orders goes in its own module, even when two modules need it.

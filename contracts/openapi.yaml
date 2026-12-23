@@ -482,6 +482,8 @@ paths:
       description: |
         Adding a product that is already in the cart adds to its quantity.
         Limits: `quantity` 1–99 per item, at most 50 different products per cart.
+        A product with no stock is refused. A `quantity` above the stock is accepted:
+        the item then shows a lower `available_quantity`.
       security:
         - bearerAuth: []
       requestBody:
@@ -508,7 +510,7 @@ paths:
           description: |
             Code `validation_failed`. Field error codes:
             `product_id`: `required`, `not_found` (unknown or inactive product),
-            `out_of_stock`; `quantity`: `out_of_range` (outside 1–99, also after adding
+            `out_of_stock` (none left); `quantity`: `out_of_range` (outside 1–99, also after adding
             to an existing item); `items`: `too_many_items` (a 51st product).
           content:
             application/problem+json:
@@ -2121,6 +2123,7 @@ components:
           $ref: "#/components/schemas/Currency"
         subtotal:
           $ref: "#/components/schemas/Amount"
+          description: Sum of every `line_total`, unavailable items included.
         total:
           $ref: "#/components/schemas/Amount"
           description: Equal to `subtotal` in v1 (no shipping fee, discounts or tax).

@@ -80,14 +80,27 @@ foreach ($baseClassRules as $ruleName => [$folderPattern, $namespacePattern, $ba
     }
 }
 
-// Dependencies go one way: app ← UserAccount ← later modules.
+// Dependencies go one way: app ← UserAccount ← ProductCatalog ← ShoppingCart.
 arch('shared code does not depend on a module')
     ->expect('App')
     ->not->toUse('Modules');
 
-arch('accounts do not depend on later modules')
-    ->expect('Modules\UserAccount')
-    ->not->toUse('Modules\ProductCatalog');
+const MODULE_ORDER_ITEMS = ['UserAccount', 'ProductCatalog', 'ShoppingCart'];
+
+foreach (MODULE_ORDER_ITEMS as $modulePosition => $moduleName) {
+    $laterModuleItems = array_slice(MODULE_ORDER_ITEMS, $modulePosition + 1);
+
+    if ($laterModuleItems !== []) {
+        arch("{$moduleName} does not depend on later modules")
+            ->expect("Modules\\{$moduleName}")
+            ->not->toUse(array_map(fn (string $laterModule): string => "Modules\\{$laterModule}", $laterModuleItems));
+    }
+}
+
+test('every module has its place in the dependency order', function () {
+    expect(array_map(basename(...), glob(dirname(__DIR__, 2).'/modules/*', GLOB_ONLYDIR)))
+        ->toEqualCanonicalizing(MODULE_ORDER_ITEMS);
+});
 
 // A module's business Services are called by its Actions only. The app-wide
 // services in app/Services (health checks, paginator, translated text) have no

@@ -80,6 +80,14 @@ final class ProductItem extends BaseModel
     }
 
     /**
+     * Whether shoppers may order it at all, whatever the stock.
+     */
+    public function isPurchasable(): bool
+    {
+        return $this->is_active && ! $this->trashed();
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

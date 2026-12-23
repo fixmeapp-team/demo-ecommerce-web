@@ -20,3 +20,4 @@ All changes to `openapi.yaml`. Within `/v1`, only additive changes are allowed.
 - `PATCH` on categories and products changes only the languages sent inside `name` and `description` (#8).
 - `DELETE /v1/admin/products/{product_id}`: cart items of the product are kept and flagged, as `CartItem` already said (#8).
 - `products.category_id` may be null, only on deleted products, so a category with no other products can be deleted (#8).
+- Cart: a `quantity` above the stock is accepted and flagged; only a product with no stock is refused. `subtotal` includes unavailable items (#9).
