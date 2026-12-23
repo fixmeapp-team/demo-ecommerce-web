@@ -1,6 +1,7 @@
 <?php
 
 use App\Providers\AppServiceProvider;
+use Modules\OrderProcessing\Providers\OrderProcessingServiceProvider;
 use Modules\ProductCatalog\Providers\ProductCatalogServiceProvider;
 use Modules\ShoppingCart\Providers\ShoppingCartServiceProvider;
 use Modules\UserAccount\Providers\UserAccountServiceProvider;
@@ -12,4 +13,5 @@ return [
     UserAccountServiceProvider::class,
     ProductCatalogServiceProvider::class,
     ShoppingCartServiceProvider::class,
+    OrderProcessingServiceProvider::class,
 ];

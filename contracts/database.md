@@ -189,10 +189,12 @@ To get the next code, inside the order's transaction: `INSERT INTO order_code_se
 |---|---|---|---|
 | id | char(36) | no | |
 | user_id | char(36) | no | → `users.id`, `ON DELETE CASCADE` |
-| idempotency_key | varchar(255) | no | the `Idempotency-Key` header |
-| request_hash | char(64) | no | SHA-256 hex of method, path and body |
+| idempotency_key | varchar(255) | no | the `Idempotency-Key` header. Collation `utf8mb4_bin`: keys are case-sensitive |
+| request_hash | char(64) | no | SHA-256 hex of the method, the path (`/v1/me/orders`) and the raw body, joined with `\n` |
 | response_status | smallint | no | |
 | response_body | json | no | |
 | created_at | timestamp | no | rows older than 24 hours may be deleted |
 
 Unique: (`user_id`, `idempotency_key`).
+
+The row is inserted in the same transaction as the request's own changes, so a repeated request waits for the first one on the unique index. Only successful responses are kept.
