@@ -13,7 +13,7 @@ Code with no business meaning that every module uses (base classes, error format
 | Module | Owns | Tables |
 |---|---|---|
 | `UserAccount` | Users, roles, sign-in, profile | `users`, `personal_access_tokens` |
-| `ProductCatalog` | Product items and their terms (categories, tags) | `product_items`, `product_terms`, `product_item_terms` |
+| `ProductCatalog` | Products and their categories | `categories`, `products` |
 | `OrderProcessing` | Orders and order line items | `sales_orders`, `order_line_items` |
 
 Later features become new modules (for example `ShoppingCart`, `MarketPricing`) or additions to an existing one, without changing this layout.
@@ -26,6 +26,7 @@ backend-php/
 │   ├── Models/BaseModel.php                     # parent of every model
 │   ├── Enums/
 │   │   ├── HealthStatus.php
+│   │   ├── CurrencyCode.php                     # VND, the only currency of v1
 │   │   ├── LanguageCode.php                     # vi (default), en; reads Accept-Language
 │   │   └── FilterValueType.php                  # how a list filter's value is checked
 │   ├── Exceptions/
@@ -43,7 +44,8 @@ backend-php/
 │   │   ├── CursorPaginator.php                  # one page of a ListQuery, keyset pagination
 │   │   ├── CursorPage.php, CursorTokenCodec.php
 │   │   ├── ListQuery.php, ListFilterField.php, SortTerm.php, FilterCondition.php
-│   │   ├── TranslatedText.php                   # {vi, en} → text in the request locale (with the catalog)
+│   │   ├── TranslatedText.php                   # sorts and searches {vi, en} columns by language
+│   │   ├── IncludeParameter.php                 # reads "include" for lists and details
 │   │   └── HealthCheck.php, HealthCheckRunner.php, DatabaseHealthCheck.php
 │   ├── Http/
 │   │   ├── Controllers/
@@ -52,7 +54,8 @@ backend-php/
 │   │   │   └── LanguageController.php           # GET /v1/languages
 │   │   ├── Requests/
 │   │   │   ├── BaseRequest.php                  # parent of every form request
-│   │   │   └── ListRequest.php                  # parent of every List…Request
+│   │   │   ├── ListRequest.php                  # parent of every List…Request
+│   │   │   └── DetailRequest.php                # parent of detail requests that accept "include"
 │   │   ├── Resources/BaseResource.php           # parent of every API resource
 │   │   └── Middleware/                          # global, in bootstrap/app.php
 │   │       ├── AssignTraceId.php                # trace_id for logs and 500 answers
@@ -97,25 +100,17 @@ backend-php/
     │   └── Tests/Feature/, Tests/Unit/
     │
     ├── ProductCatalog/
-    │   ├── Actions/
-    │   │   ├── DeleteProductTerm.php            # refuses while items or child terms use the term
-    │   │   ├── SyncItemTerms.php                # sets an item's categories and tags
-    │   │   └── ReserveItemStock.php             # called by OrderProcessing
-    │   ├── Exceptions/TermInUseException.php    # → 409 invalid_state
-    │   ├── Enums/TermTaxonomy.php               # category, tag
-    │   ├── Models/ProductItem.php, ProductTerm.php
-    │   ├── Policies/ProductItemPolicy.php, ProductTermPolicy.php
+    │   ├── Models/ProductCategory.php           # table categories
+    │   │   └── ProductItem.php                  # table products; queryVisible() is what shoppers see
     │   ├── Http/
-    │   │   ├── Controllers/ProductItemController.php, ProductTermController.php,
-    │   │   │               AdminProductItemController.php, AdminProductTermController.php
-    │   │   ├── Requests/ListProductItemRequest.php, CreateProductItemRequest.php, …
-    │   │   └── Resources/ProductItemResource.php, AdminProductItemResource.php, …
+    │   │   ├── Controllers/ProductCategoryController.php, ProductItemController.php
+    │   │   ├── Requests/ListProductCategoryRequest.php, ListProductItemRequest.php, ShowProductItemRequest.php
+    │   │   └── Resources/ProductCategoryResource.php, ProductItemResource.php
     │   ├── Database/
     │   │   ├── Migrations/
-    │   │   ├── Factories/ProductItemFactory.php, ProductTermFactory.php
-    │   │   └── Seeders/ProductCatalogSeeder.php
+    │   │   └── Factories/ProductCategoryFactory.php, ProductItemFactory.php
     │   ├── Providers/ProductCatalogServiceProvider.php
-    │   ├── Routes/api_v1.php                    # /v1/products, /v1/categories, /v1/admin/products, …
+    │   ├── Routes/api_v1.php                    # /v1/categories, /v1/products
     │   └── Tests/Feature/, Tests/Unit/
     │
     └── OrderProcessing/
@@ -202,6 +197,7 @@ A base class is a place to change framework behaviour once for every class of a 
 | Controllers | `BaseController` | — | `AuthorizesRequests`, so `$this->authorize()` works. Replaces the skeleton's empty `app/Http/Controllers/Controller`. |
 | Form requests | `BaseRequest` | `FormRequest` | `authorize()` returns `true`, because Policies run in controllers. Validation errors become `422` problem details. |
 | List requests | `ListRequest` | `BaseRequest` | Shared `limit`, `cursor`, `sort`, `filter`, `q`, `include`, `include_total` rules, answered with `400 bad_request`; each `List…Request` declares only its allowed fields. |
+| Detail requests | `DetailRequest` | `BaseRequest` | `include` for detail endpoints, answered with `400 bad_request`; each subclass declares its relations. |
 | API resources | `BaseResource` | `JsonResource` | No `{"data": …}` wrapper, as the contract requires. |
 | Module service providers | `BaseServiceProvider` | `ServiceProvider` | Loads the module's `Routes/api_v1.php` under `/v1` and its `Database/Migrations`; registers the health checks it lists. |
 | Business exceptions | `BaseException` | `RuntimeException` | The error `code` and HTTP status, rendered as problem details. |

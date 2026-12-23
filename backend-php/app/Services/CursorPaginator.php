@@ -44,8 +44,10 @@ final class CursorPaginator
             $this->applyKeysetCondition($queryBuilder, $listQuery->sortTermItems, $afterValueItems);
         }
 
+        $this->selectTranslatedSortValues($queryBuilder, $listQuery->sortTermItems);
+
         foreach ($listQuery->sortTermItems as $sortTerm) {
-            $queryBuilder->orderBy($sortTerm->columnName, $sortTerm->getDirection());
+            $queryBuilder->orderBy($sortTerm->getSqlColumn(), $sortTerm->getDirection());
         }
 
         if ($listQuery->includeRelationItems !== []) {
@@ -66,6 +68,32 @@ final class CursorPaginator
             : null;
 
         return new CursorPage($modelItems, $nextCursor, $hasMore, $totalCount);
+    }
+
+    /**
+     * Adds sort values that are not columns to the select, so that the next
+     * cursor can be read from the last row.
+     *
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $queryBuilder
+     * @param  list<SortTerm>  $sortTermItems
+     */
+    private function selectTranslatedSortValues(Builder $queryBuilder, array $sortTermItems): void
+    {
+        $queryGrammar = $queryBuilder->getQuery()->getGrammar();
+
+        foreach ($sortTermItems as $sortTerm) {
+            if ($sortTerm->translatedText === null) {
+                continue;
+            }
+
+            if ($queryBuilder->getQuery()->columns === null) {
+                $queryBuilder->select($queryBuilder->getModel()->getTable().'.*');
+            }
+
+            $queryBuilder->selectRaw($sortTerm->translatedText->getValue($queryGrammar).' as '.$queryGrammar->wrap($sortTerm->columnName));
+        }
     }
 
     /**
@@ -157,7 +185,7 @@ final class CursorPaginator
             foreach ($sortTermItems as $termPosition => $sortTerm) {
                 $keysetBuilder->orWhere(function (Builder $branchBuilder) use ($sortTermItems, $afterValueItems, $termPosition, $sortTerm): void {
                     for ($equalPosition = 0; $equalPosition < $termPosition; $equalPosition++) {
-                        $branchBuilder->where($sortTermItems[$equalPosition]->columnName, '=', $afterValueItems[$equalPosition]);
+                        $branchBuilder->where($sortTermItems[$equalPosition]->getSqlColumn(), '=', $afterValueItems[$equalPosition]);
                     }
 
                     $this->applyAfterCondition($branchBuilder, $sortTerm, $afterValueItems[$termPosition]);
@@ -176,7 +204,7 @@ final class CursorPaginator
      */
     private function applyAfterCondition(Builder $branchBuilder, SortTerm $sortTerm, int|float|string|null $afterValue): void
     {
-        $columnName = $sortTerm->columnName;
+        $columnName = $sortTerm->getSqlColumn();
 
         if ($afterValue === null) {
             // Ascending: every value comes after NULL. Descending: nothing does.

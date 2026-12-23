@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\ProductCatalog\Models;
+
+use App\Models\BaseModel;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Carbon;
+use Modules\ProductCatalog\Database\Factories\ProductCategoryFactory;
+
+/**
+ * A category, at most one level below another. Stored in "categories".
+ *
+ * @property string $id
+ * @property string $slug
+ * @property array<string, string> $name Text by language code.
+ * @property string|null $parent_id
+ * @property int $position
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
+#[UseFactory(ProductCategoryFactory::class)]
+final class ProductCategory extends BaseModel
+{
+    /** @use HasFactory<ProductCategoryFactory> */
+    use HasFactory;
+
+    protected $table = 'categories';
+
+    protected $fillable = ['slug', 'name', 'parent_id', 'position'];
+
+    protected $attributes = ['position' => 0];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'name' => 'array',
+            'position' => 'integer',
+        ];
+    }
+}

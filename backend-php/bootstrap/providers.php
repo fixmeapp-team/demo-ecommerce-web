@@ -1,6 +1,7 @@
 <?php
 
 use App\Providers\AppServiceProvider;
+use Modules\ProductCatalog\Providers\ProductCatalogServiceProvider;
 use Modules\UserAccount\Providers\UserAccountServiceProvider;
 
 return [
@@ -8,4 +9,5 @@ return [
 
     // Business modules, in dependency order (docs/architecture/backend-php-structure.md).
     UserAccountServiceProvider::class,
+    ProductCatalogServiceProvider::class,
 ];

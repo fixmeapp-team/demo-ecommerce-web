@@ -20,11 +20,13 @@ final readonly class ListFilterField
      * @param  string  $columnName  The database column, such as "status".
      * @param  list<string>  $enumValueItems  The allowed values of an EnumValue field.
      * @param  bool  $isNullable  Whether "null" is accepted, for rows where the column is NULL.
+     * @param  int|null  $minimumValue  The lowest number an IntegerValue field accepts.
      */
     public function __construct(
         public string $columnName,
         public FilterValueType $valueType,
         public array $enumValueItems = [],
         public bool $isNullable = false,
+        public ?int $minimumValue = null,
     ) {}
 }
