@@ -72,7 +72,11 @@ function AdminOrderDetails({ shownOrder }: AdminOrderDetailsProps) {
         {orderCustomer && (
           <section className="rounded-panel border border-line bg-surface p-4 wrap-anywhere sm:p-6">
             <h2 className="mb-2 text-xl font-semibold">{texts.adminOrder.customer}</h2>
-            <p>{formatPersonName(orderCustomer, languageCode)}</p>
+            <p>
+              <Link className="text-brand underline underline-offset-4" to={`/users/${orderCustomer.id}`}>
+                {formatPersonName(orderCustomer, languageCode)}
+              </Link>
+            </p>
             <p>{orderCustomer.email}</p>
             <p>
               {orderCustomer.phone === null

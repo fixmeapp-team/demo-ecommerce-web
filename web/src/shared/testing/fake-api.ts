@@ -4,7 +4,7 @@ import { setupServer } from "msw/node";
 /** Plays the backend in tests. Give it the answers that a test needs with `answerRequest`. */
 export const fakeApi = setupServer();
 
-type HttpMethod = "get" | "post" | "patch" | "delete";
+type HttpMethod = "get" | "post" | "put" | "patch" | "delete";
 type AnswerResolver = HttpResponseResolver<Record<string, string>, DefaultBodyType, DefaultBodyType>;
 
 /**

@@ -6,6 +6,7 @@ type AdminSection = { sectionPath: string; getLabel: (texts: InterfaceTexts) => 
 export const ADMIN_SECTIONS: AdminSection[] = [
   { sectionPath: "/", getLabel: (texts) => texts.admin.dashboardTitle },
   { sectionPath: "/orders", getLabel: (texts) => texts.adminOrder.listTitle },
+  { sectionPath: "/users", getLabel: (texts) => texts.adminUser.listTitle },
   { sectionPath: "/products", getLabel: (texts) => texts.adminCatalog.productsTitle },
   { sectionPath: "/categories", getLabel: (texts) => texts.adminCatalog.categoriesTitle },
 ];

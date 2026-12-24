@@ -35,11 +35,17 @@ const sessionMiddleware: Middleware = {
     const isSessionQuestion = apiPath === SESSION_PATH && apiRequest.method === "GET";
     if (isSessionQuestion || ![401, 403].includes(apiResponse.status)) return;
     const { problemCode } = await readProblemResponse(apiResponse.clone());
-    if (problemCode === "invalid_credentials") return;
+    // These say something about a password, not about the session.
+    if (["invalid_credentials", "password_confirmation_required"].includes(problemCode)) return;
     for (const notifyListener of refusalListeners) notifyListener();
   },
 };
 shopApi.use(sessionMiddleware);
+
+/** For changes that ask for the password again. It counts for some minutes. */
+export async function confirmPassword(plainPassword: string): Promise<void> {
+  await shopApi.POST("/v1/admin/session/confirm-password", { body: { password: plainPassword } });
+}
 
 /** The running session, or `null`: a missing session is an answer, not a failure. */
 async function readSession(abortSignal: AbortSignal): Promise<AdminSession | null> {

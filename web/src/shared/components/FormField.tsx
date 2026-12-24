@@ -116,7 +116,7 @@ export function CheckboxField({ label, hint, className, ...inputProps }: Checkbo
       <input
         {...inputProps}
         aria-describedby={hint ? `${controlId}-hint` : undefined}
-        className="mt-0.5 size-5 accent-brand"
+        className="mt-0.5 size-5 shrink-0 accent-brand"
         id={controlId}
         type="checkbox"
       />

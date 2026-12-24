@@ -1,6 +1,7 @@
 import type {
   AdminProduct,
   AdminSession,
+  AdminUser,
   Cart,
   CartItem,
   Category,
@@ -131,6 +132,10 @@ export function makeOrder(changedPart: Partial<Order> = {}): Order {
 
 export function makeAdminProduct(changedPart: Partial<AdminProduct> = {}): AdminProduct {
   return { ...makeProduct(), stock_quantity: 10, is_active: true, ...changedPart };
+}
+
+export function makeAdminUser(changedPart: Partial<AdminUser> = {}): AdminUser {
+  return { ...makeUser(), blocked_at: null, blocked_reason: null, order_count: 0, ...changedPart };
 }
 
 /** An order as admins see it, with its customer. */
