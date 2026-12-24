@@ -6,6 +6,11 @@ export const englishTexts = {
     tryAgain: "Try again",
     backHome: "Go to the home page",
     language: "Language",
+    optional: "optional",
+    decrease: "One less",
+    increase: "One more",
+    goBack: "Go back",
+    close: "Close",
   },
   problem: {
     offline: "Cannot reach the shop. Check your connection and try again.",
@@ -15,10 +20,17 @@ export const englishTexts = {
       `That was too fast. Try again in ${waitSeconds} ${waitSeconds === 1 ? "second" : "seconds"}.`,
   },
   page: {
+    skipToContent: "Skip to the content",
+    footerText: "A demo shop. Nothing here is really for sale.",
     startText: "The storefront and the admin dashboard are on their way.",
     notFoundTitle: "Page not found",
     crashTitle: "Something went wrong",
     reloadPage: "Reload the page",
+  },
+  admin: {
+    areaName: "Admin",
+    dashboardTitle: "Overview",
+    openShop: "Open the shop",
   },
 };
 
