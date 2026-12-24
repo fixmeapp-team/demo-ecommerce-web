@@ -112,6 +112,24 @@ describe("the cart page", () => {
     expect(screen.getByRole("link", { name: "See all products" })).toHaveAttribute("href", "/products");
   });
 
+  it("adds up only what can be ordered", async () => {
+    startTestSession();
+    playCustomerCart(
+      makeCartItem({ quantity: 1 }),
+      makeCartItem({
+        product_id: "product-2",
+        unit_price: 70_000,
+        is_available: false,
+        available_quantity: 0,
+      }),
+    );
+    const { currentUser } = renderApp("/cart");
+    const totalPart = within(await screen.findByRole("region", { name: "Total" }));
+    expect(totalPart.getByText(/^100,000/)).toBeVisible();
+    await currentUser.click(screen.getAllByRole("button", { name: "One more" })[0] as HTMLElement);
+    expect(await totalPart.findByText(/^200,000/)).toBeVisible();
+  });
+
   it("shows a guest which product is no longer sold", async () => {
     addGuestItem("gone", 1);
     answerRequest("get", "/v1/products/gone", () => makeProblem(404, "not_found"));

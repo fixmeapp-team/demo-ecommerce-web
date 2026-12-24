@@ -89,10 +89,9 @@ function useGuestCartView(): CartView {
   return {
     cartLines: isLoading || failedQuery ? undefined : cartLines,
     itemCount: guestItems.reduce((runningCount, guestItem) => runningCount + guestItem.quantity, 0),
-    totalPrice: cartLines.reduce(
-      (runningTotal, cartLine) => runningTotal + cartLine.unitPrice * cartLine.quantity,
-      0,
-    ),
+    totalPrice: cartLines
+      .filter((cartLine) => cartLine.availableQuantity > 0)
+      .reduce((runningTotal, cartLine) => runningTotal + cartLine.unitPrice * cartLine.quantity, 0),
     cartError: failedQuery?.error,
     reloadCart: () => {
       for (const productQuery of productQueries) void productQuery.refetch();

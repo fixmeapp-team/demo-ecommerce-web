@@ -535,19 +535,29 @@ paths:
       operationId: getMyCart
       summary: Get my cart
       description: |
+        A customer has one cart in each market. Switching the market changes neither.
         Prices and totals are computed from the current product prices; nothing is
-        reserved. Items whose product became inactive or ran short are kept and flagged
-        with `is_available` and `available_quantity`. An empty cart has no items and
+        reserved. Items whose product is no longer sold in the market or ran short are kept
+        and flagged with `is_available` and `available_quantity`. An empty cart has no items and
         zero totals.
       security:
         - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Market"
       responses:
         "200":
           description: The cart.
+          headers:
+            Content-Market:
+              $ref: "#/components/headers/ContentMarket"
+            Vary:
+              $ref: "#/components/headers/VaryMarket"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Cart"
+        "400":
+          $ref: "#/components/responses/UnknownMarket"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "500":
@@ -556,12 +566,21 @@ paths:
       tags: [Cart]
       operationId: emptyMyCart
       summary: Empty my cart
-      description: Removes every item. Answers `204` even when the cart was already empty.
+      description: Removes every item of the cart in this market. Answers `204` even when the cart was already empty.
       security:
         - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Market"
       responses:
         "204":
           description: The cart is now empty.
+          headers:
+            Content-Market:
+              $ref: "#/components/headers/ContentMarket"
+            Vary:
+              $ref: "#/components/headers/VaryMarket"
+        "400":
+          $ref: "#/components/responses/UnknownMarket"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "500":
@@ -578,6 +597,8 @@ paths:
         the item then shows a lower `available_quantity`.
       security:
         - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Market"
       requestBody:
         required: true
         content:
@@ -590,18 +611,23 @@ paths:
       responses:
         "200":
           description: The whole cart after the change.
+          headers:
+            Content-Market:
+              $ref: "#/components/headers/ContentMarket"
+            Vary:
+              $ref: "#/components/headers/VaryMarket"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Cart"
         "400":
-          $ref: "#/components/responses/BadRequest"
+          $ref: "#/components/responses/BadRequestOrMarket"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "422":
           description: |
             Code `validation_failed`. Field error codes:
-            `product_id`: `required`, `not_found` (unknown or inactive product),
+            `product_id`: `required`, `not_found` (unknown, or not sold in this market),
             `out_of_stock` (none left); `quantity`: `out_of_range` (outside 1–99, also after adding
             to an existing item); `items`: `too_many_items` (a 51st product).
           content:
@@ -626,9 +652,11 @@ paths:
       tags: [Cart]
       operationId: updateMyCartItem
       summary: Change the quantity of a cart item
-      description: Sets the item's quantity (1–99). To remove an item, use `DELETE`.
+      description: Sets the item's quantity (1–99). An item of another customer or market answers `404`. To remove an item, use `DELETE`.
       security:
         - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Market"
       requestBody:
         required: true
         content:
@@ -640,12 +668,17 @@ paths:
       responses:
         "200":
           description: The whole cart after the change.
+          headers:
+            Content-Market:
+              $ref: "#/components/headers/ContentMarket"
+            Vary:
+              $ref: "#/components/headers/VaryMarket"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Cart"
         "400":
-          $ref: "#/components/responses/BadRequest"
+          $ref: "#/components/responses/BadRequestOrMarket"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "404":
@@ -662,16 +695,25 @@ paths:
       tags: [Cart]
       operationId: removeMyCartItem
       summary: Remove an item from my cart
-      description: Removes one item. Another customer's item answers `404`.
+      description: Removes one item. An item of another customer or market answers `404`.
       security:
         - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Market"
       responses:
         "200":
           description: The whole cart after the change.
+          headers:
+            Content-Market:
+              $ref: "#/components/headers/ContentMarket"
+            Vary:
+              $ref: "#/components/headers/VaryMarket"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Cart"
+        "400":
+          $ref: "#/components/responses/UnknownMarket"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "404":
@@ -3494,8 +3536,11 @@ components:
     # ------------------------------------------------------------ Cart
     Cart:
       type: object
-      required: [items, item_count, currency, subtotal, total]
+      required: [market_code, items, item_count, currency, subtotal, total]
       properties:
+        market_code:
+          type: string
+          examples: [vn]
         items:
           type: array
           maxItems: 50
@@ -3509,7 +3554,7 @@ components:
           $ref: "#/components/schemas/Currency"
         subtotal:
           $ref: "#/components/schemas/Amount"
-          description: Sum of every `line_total`, unavailable items included.
+          description: Sum of the `line_total` of every item with `is_available`. The others cannot be ordered.
         total:
           $ref: "#/components/schemas/Amount"
           description: Equal to `subtotal` in v1 (no shipping fee, discounts or tax).
@@ -3533,7 +3578,7 @@ components:
           $ref: "#/components/schemas/Amount"
         is_available:
           type: boolean
-          description: "`false` when the product is inactive or deleted, or out of stock."
+          description: "`false` when the product is not sold in the market of the cart, deleted, or out of stock."
         available_quantity:
           type: integer
           minimum: 0

@@ -14,7 +14,7 @@ Code with no business meaning that every module uses (base classes, error format
 |---|---|---|
 | `UserAccount` | Users, roles, sign-in, profile | `users`, `roles`, `user_roles`, `personal_access_tokens` |
 | `ProductCatalog` | Products and their categories | `categories`, `products` |
-| `ShoppingCart` | Each customer's cart | `carts`, `cart_items` |
+| `ShoppingCart` | Each customer's carts, one per market | `carts`, `cart_items` |
 | `OrderProcessing` | Orders and order line items | `orders`, `order_items`, `order_code_sequences` |
 
 Later features become new modules (for example `MarketPricing`) or additions to an existing one, without changing this layout.

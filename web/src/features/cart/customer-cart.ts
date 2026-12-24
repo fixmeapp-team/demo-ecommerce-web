@@ -78,10 +78,12 @@ export function useCartChange() {
   });
 }
 
-/** Sums that follow from the lines. The API's own sums replace them with its answer. */
+/** Sums that follow from the lines: what is not available costs nothing. The API's own sums replace them with its answer. */
 export function sumCart(shownCart: Cart): Cart {
   const itemCount = shownCart.items.reduce((runningCount, cartItem) => runningCount + cartItem.quantity, 0);
-  const subtotal = shownCart.items.reduce((runningTotal, cartItem) => runningTotal + cartItem.line_total, 0);
+  const subtotal = shownCart.items
+    .filter((cartItem) => cartItem.is_available)
+    .reduce((runningTotal, cartItem) => runningTotal + cartItem.line_total, 0);
   return { ...shownCart, item_count: itemCount, subtotal, total: subtotal };
 }
 

@@ -66,6 +66,11 @@ final class CartItem extends BaseModel
             : 0;
     }
 
+    public function isAvailable(): bool
+    {
+        return $this->getAvailableQuantity() > 0;
+    }
+
     /**
      * @return array<string, string>
      */

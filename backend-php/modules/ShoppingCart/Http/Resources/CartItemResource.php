@@ -22,7 +22,6 @@ final class CartItemResource extends BaseResource
     {
         $productItem = $this->resource->productItem;
         $productListing = $this->resource->getListing();
-        $availableQuantity = $this->resource->getAvailableQuantity();
 
         return [
             'id' => $this->resource->id,
@@ -36,8 +35,8 @@ final class CartItemResource extends BaseResource
             'quantity' => $this->resource->quantity,
             'unit_price' => $productListing->price,
             'line_total' => $this->resource->getLineTotal(),
-            'is_available' => $availableQuantity > 0,
-            'available_quantity' => $availableQuantity,
+            'is_available' => $this->resource->isAvailable(),
+            'available_quantity' => $this->resource->getAvailableQuantity(),
             'created_at' => $this->formatTimestamp($this->resource->created_at),
         ];
     }

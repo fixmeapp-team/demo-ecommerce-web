@@ -80,8 +80,11 @@ export function makeCartItem(changedPart: Partial<CartItem> = {}): CartItem {
 }
 
 export function makeCart(...cartItems: CartItem[]): Cart {
-  const totalPrice = cartItems.reduce((runningTotal, cartItem) => runningTotal + cartItem.line_total, 0);
+  const totalPrice = cartItems
+    .filter((cartItem) => cartItem.is_available)
+    .reduce((runningTotal, cartItem) => runningTotal + cartItem.line_total, 0);
   return {
+    market_code: "vn",
     items: cartItems,
     item_count: cartItems.reduce((runningCount, cartItem) => runningCount + cartItem.quantity, 0),
     currency: "VND",

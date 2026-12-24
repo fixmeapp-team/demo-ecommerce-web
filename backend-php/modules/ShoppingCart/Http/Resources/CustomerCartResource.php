@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\ShoppingCart\Http\Resources;
 
-use App\Enums\CurrencyCode;
 use App\Http\Resources\BaseResource;
 use Illuminate\Http\Request;
 use Modules\ShoppingCart\Models\CustomerCart;
@@ -24,9 +23,10 @@ final class CustomerCartResource extends BaseResource
         $cartSubtotal = $this->resource->getSubtotal();
 
         return [
+            'market_code' => $this->resource->market->code,
             'items' => CartItemResource::collection($this->resource->cartItems),
             'item_count' => (int) $this->resource->cartItems->sum('quantity'),
-            'currency' => CurrencyCode::VietnameseDong->value,
+            'currency' => $this->resource->market->currency->value,
             'subtotal' => $cartSubtotal,
             'total' => $cartSubtotal,
         ];

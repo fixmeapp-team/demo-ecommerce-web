@@ -281,9 +281,10 @@ export interface paths {
         };
         /**
          * Get my cart
-         * @description Prices and totals are computed from the current product prices; nothing is
-         *     reserved. Items whose product became inactive or ran short are kept and flagged
-         *     with `is_available` and `available_quantity`. An empty cart has no items and
+         * @description A customer has one cart in each market. Switching the market changes neither.
+         *     Prices and totals are computed from the current product prices; nothing is
+         *     reserved. Items whose product is no longer sold in the market or ran short are kept
+         *     and flagged with `is_available` and `available_quantity`. An empty cart has no items and
          *     zero totals.
          */
         get: operations["getMyCart"];
@@ -291,7 +292,7 @@ export interface paths {
         post?: never;
         /**
          * Empty my cart
-         * @description Removes every item. Answers `204` even when the cart was already empty.
+         * @description Removes every item of the cart in this market. Answers `204` even when the cart was already empty.
          */
         delete: operations["emptyMyCart"];
         options?: never;
@@ -336,14 +337,14 @@ export interface paths {
         post?: never;
         /**
          * Remove an item from my cart
-         * @description Removes one item. Another customer's item answers `404`.
+         * @description Removes one item. An item of another customer or market answers `404`.
          */
         delete: operations["removeMyCartItem"];
         options?: never;
         head?: never;
         /**
          * Change the quantity of a cart item
-         * @description Sets the item's quantity (1–99). To remove an item, use `DELETE`.
+         * @description Sets the item's quantity (1–99). An item of another customer or market answers `404`. To remove an item, use `DELETE`.
          */
         patch: operations["updateMyCartItem"];
         trace?: never;
@@ -1557,11 +1558,13 @@ export interface components {
             image_url: string | null;
         };
         Cart: {
+            /** @example vn */
+            market_code: string;
             items: components["schemas"]["CartItem"][];
             /** @description Sum of all quantities. */
             item_count: number;
             currency: components["schemas"]["Currency"];
-            /** @description Sum of every `line_total`, unavailable items included. */
+            /** @description Sum of the `line_total` of every item with `is_available`. The others cannot be ordered. */
             subtotal: components["schemas"]["Amount"];
             /** @description Equal to `subtotal` in v1 (no shipping fee, discounts or tax). */
             total: components["schemas"]["Amount"];
@@ -1573,7 +1576,7 @@ export interface components {
             quantity: number;
             unit_price: components["schemas"]["Amount"];
             line_total: components["schemas"]["Amount"];
-            /** @description `false` when the product is inactive or deleted, or out of stock. */
+            /** @description `false` when the product is not sold in the market of the cart, deleted, or out of stock. */
             is_available: boolean;
             /**
              * @description How many can be ordered now: the smaller of `quantity` and the stock, or 0
@@ -2627,7 +2630,10 @@ export interface operations {
     getMyCart: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Code of a market (`GET /v1/markets`). Without it, the default market. */
+                "X-Market"?: components["parameters"]["Market"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2636,12 +2642,15 @@ export interface operations {
             /** @description The cart. */
             200: {
                 headers: {
+                    "Content-Market": components["headers"]["ContentMarket"];
+                    Vary: components["headers"]["VaryMarket"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Cart"];
                 };
             };
+            400: components["responses"]["UnknownMarket"];
             401: components["responses"]["Unauthenticated"];
             500: components["responses"]["InternalError"];
         };
@@ -2649,7 +2658,10 @@ export interface operations {
     emptyMyCart: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Code of a market (`GET /v1/markets`). Without it, the default market. */
+                "X-Market"?: components["parameters"]["Market"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2658,10 +2670,13 @@ export interface operations {
             /** @description The cart is now empty. */
             204: {
                 headers: {
+                    "Content-Market": components["headers"]["ContentMarket"];
+                    Vary: components["headers"]["VaryMarket"];
                     [name: string]: unknown;
                 };
                 content?: never;
             };
+            400: components["responses"]["UnknownMarket"];
             401: components["responses"]["Unauthenticated"];
             500: components["responses"]["InternalError"];
         };
@@ -2669,7 +2684,10 @@ export interface operations {
     addMyCartItem: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Code of a market (`GET /v1/markets`). Without it, the default market. */
+                "X-Market"?: components["parameters"]["Market"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2688,17 +2706,19 @@ export interface operations {
             /** @description The whole cart after the change. */
             200: {
                 headers: {
+                    "Content-Market": components["headers"]["ContentMarket"];
+                    Vary: components["headers"]["VaryMarket"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Cart"];
                 };
             };
-            400: components["responses"]["BadRequest"];
+            400: components["responses"]["BadRequestOrMarket"];
             401: components["responses"]["Unauthenticated"];
             /**
              * @description Code `validation_failed`. Field error codes:
-             *     `product_id`: `required`, `not_found` (unknown or inactive product),
+             *     `product_id`: `required`, `not_found` (unknown, or not sold in this market),
              *     `out_of_stock` (none left); `quantity`: `out_of_range` (outside 1–99, also after adding
              *     to an existing item); `items`: `too_many_items` (a 51st product).
              */
@@ -2731,7 +2751,10 @@ export interface operations {
     removeMyCartItem: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Code of a market (`GET /v1/markets`). Without it, the default market. */
+                "X-Market"?: components["parameters"]["Market"];
+            };
             path: {
                 cart_item_id: components["parameters"]["CartItemId"];
             };
@@ -2742,12 +2765,15 @@ export interface operations {
             /** @description The whole cart after the change. */
             200: {
                 headers: {
+                    "Content-Market": components["headers"]["ContentMarket"];
+                    Vary: components["headers"]["VaryMarket"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Cart"];
                 };
             };
+            400: components["responses"]["UnknownMarket"];
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
@@ -2756,7 +2782,10 @@ export interface operations {
     updateMyCartItem: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Code of a market (`GET /v1/markets`). Without it, the default market. */
+                "X-Market"?: components["parameters"]["Market"];
+            };
             path: {
                 cart_item_id: components["parameters"]["CartItemId"];
             };
@@ -2776,13 +2805,15 @@ export interface operations {
             /** @description The whole cart after the change. */
             200: {
                 headers: {
+                    "Content-Market": components["headers"]["ContentMarket"];
+                    Vary: components["headers"]["VaryMarket"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Cart"];
                 };
             };
-            400: components["responses"]["BadRequest"];
+            400: components["responses"]["BadRequestOrMarket"];
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
             /** @description Code `validation_failed`. Field error codes: `quantity`: `required`, `out_of_range` (outside 1–99). */

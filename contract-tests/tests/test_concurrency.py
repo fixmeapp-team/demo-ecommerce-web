@@ -64,6 +64,20 @@ def test_cart_keeps_every_add(shop_data, customer_client):
     assert [item["quantity"] for item in customer_client.call_operation("getMyCart")["items"]] == [10]
 
 
+def test_first_use_makes_one_cart_per_market(shop_data, customer_client):
+    product = shop_data.create_product()
+    shop_data.save_listing(product, "intl", name="Speaker", price=1999, currency="USD")
+
+    def add_item(market_code):
+        return customer_client.call_operation("addMyCartItem", body={"product_id": product["id"]}, headers={"X-Market": market_code})
+
+    run_together(*[lambda code=market_code: add_item(code) for market_code in ["vn", "intl"] * 4])
+
+    for market_code in ["vn", "intl"]:
+        cart = customer_client.call_operation("getMyCart", headers={"X-Market": market_code})
+        assert [item["quantity"] for item in cart["items"]] == [4]
+
+
 def test_shipping_and_canceling_exclude_each_other(shop_data, admin_client, customer_client):
     product = shop_data.create_product(stock_quantity=10)
     for _ in range(5):

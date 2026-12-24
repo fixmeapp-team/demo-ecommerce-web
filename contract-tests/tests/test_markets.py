@@ -53,3 +53,31 @@ def test_another_market_is_never_used_instead(anonymous_client, operation_id, pa
 def test_messages_follow_the_market(anonymous_client, language, market_code, expected_language):
     response = anonymous_client.send_request("getProduct", {"product_id": UNKNOWN_ID}, language=language, headers={"X-Market": market_code})
     assert response.headers["Content-Language"] == expected_language
+
+
+def test_each_market_has_its_own_cart(shop_data, customer_client):
+    product, vietnam_only = shop_data.create_product(price=490_000), shop_data.create_product()
+    shop_data.save_listing(product, "intl", name="Speaker", price=1999, currency="USD")
+
+    def call_cart(market_code, operation_id="getMyCart", path_values=None, **options):
+        return customer_client.call_operation(operation_id, path_values, headers={"X-Market": market_code}, **options)
+
+    vietnam_cart = call_cart("vn", "addMyCartItem", body={"product_id": product["id"], "quantity": 2})
+    assert (vietnam_cart["market_code"], vietnam_cart["currency"], vietnam_cart["total"]) == ("vn", "VND", 980_000)
+    world_cart = call_cart("intl", "addMyCartItem", body={"product_id": product["id"]})
+    assert (world_cart["market_code"], world_cart["currency"], world_cart["total"]) == ("intl", "USD", 1999)
+    assert call_cart("vn") == vietnam_cart
+
+    customer_client.expect_problem(
+        422, "validation_failed", "addMyCartItem", body={"product_id": vietnam_only["id"]}, headers={"X-Market": "intl"}, field_errors={"product_id": "not_found"}
+    )
+    item_path = {"cart_item_id": vietnam_cart["items"][0]["id"]}
+    customer_client.expect_problem(404, "not_found", "updateMyCartItem", item_path, body={"quantity": 5}, headers={"X-Market": "intl"})
+    customer_client.expect_problem(404, "not_found", "removeMyCartItem", item_path, headers={"X-Market": "intl"})
+    call_cart("intl", "emptyMyCart", expect=204)
+    assert call_cart("vn") == vietnam_cart
+
+
+@pytest.mark.parametrize("operation_id", ["getMyCart", "emptyMyCart"])
+def test_carts_need_a_known_market(customer_client, operation_id):
+    customer_client.expect_problem(400, "unknown_market", operation_id, headers={"X-Market": "fr"})

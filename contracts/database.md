@@ -51,8 +51,9 @@ Run in this order. Every backend uses these exact names.
 | 15 | `2026_12_07_000012_create_markets_table` | `markets` |
 | 16 | `2026_12_07_000013_create_product_listings_table` | `product_listings` |
 | 17 | `2026_12_07_000014_drop_market_columns_of_products` | drops `name`, `description`, `price`, `currency` and `is_active` of `products` |
+| 18 | `2026_12_07_000015_add_market_to_carts_table` | `carts.market_id` |
 
-Numbers 1–3 are Laravel's defaults with UUID user ids. Tickets #6–#10 add numbers 4–10, #69 number 11, #70 number 12, #73 number 13, #75 number 14, #79 number 15, #80 number 16 and #81 number 17.
+Numbers 1–3 are Laravel's defaults with UUID user ids. Tickets #6–#10 add numbers 4–10, #69 number 11, #70 number 12, #73 number 13, #75 number 14, #79 number 15, #80 number 16, #81 number 17 and #82 number 18.
 
 ## Tables
 
@@ -256,15 +257,20 @@ What a product is called and costs in one market. The shop, carts and new orders
 
 Whoever changes a listing locks the row of its product first (`for update`), as orders do, and sets `updated_at` of the product. Removing one sets `deleted_at`; offering the product there again uses the same row.
 
-### carts, cart_items (#9)
+### carts, cart_items (#9, #82)
 
 `carts`:
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | id | char(36) | no | |
-| user_id | char(36) | no | unique; → `users.id`, `ON DELETE CASCADE` |
+| user_id | char(36) | no | → `users.id`, `ON DELETE CASCADE` |
+| market_id | char(36) | no | → `markets.id`, `ON DELETE RESTRICT` |
 | timestamps | | | |
+
+Unique: (`user_id`, `market_id`).
+
+A user has one cart in each market. The migration puts all carts of before into `vn`.
 
 `cart_items`:
 
