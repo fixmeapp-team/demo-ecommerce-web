@@ -48,6 +48,9 @@ final class UserAccount extends BaseModel implements AuthenticatableContract, Au
      */
     public const string MORPH_ALIAS = 'user';
 
+    /** bcrypt ignores the rest of a longer password. */
+    public const int MAX_PASSWORD_BYTES = 72;
+
     protected $table = 'users';
 
     protected $fillable = ['name', 'email', 'password', 'role', 'phone'];

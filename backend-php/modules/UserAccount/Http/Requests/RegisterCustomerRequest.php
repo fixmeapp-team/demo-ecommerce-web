@@ -6,6 +6,7 @@ namespace Modules\UserAccount\Http\Requests;
 
 use App\Http\Requests\BaseRequest;
 use App\Rules\InvalidPhone;
+use App\Rules\TooLong;
 use Illuminate\Validation\Rule;
 use Modules\UserAccount\Models\UserAccount;
 
@@ -23,14 +24,16 @@ final class RegisterCustomerRequest extends BaseRequest
         return [
             'name' => ['bail', 'required', 'string', 'max:100'],
             'email' => ['bail', 'required', 'string', 'email', 'max:255', Rule::unique(UserAccount::class, 'email')],
-            // bcrypt cannot hash a NUL character.
-            'password' => ['bail', 'required', 'string', 'min:8', 'max:255', 'not_regex:/\x00/'],
+            // bcrypt ignores what follows 72 bytes, and cannot hash a NUL character.
+            'password' => ['bail', 'required', 'string', 'min:8', new TooLong(UserAccount::MAX_PASSWORD_BYTES), 'not_regex:/\x00/'],
             'phone' => ['bail', 'nullable', 'string', new InvalidPhone],
         ];
     }
 
     protected function prepareForValidation(): void
     {
+        parent::prepareForValidation();
+
         $emailInput = $this->input('email');
 
         if (is_string($emailInput)) {

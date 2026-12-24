@@ -38,6 +38,7 @@ backend-php/
 │   ├── Rules/                                   # validation rules, named after their error code
 │   │   ├── InvalidPhone.php                     # invalid_phone unless E.164
 │   │   ├── MissingDefaultLanguage.php, NotSupported.php
+│   │   ├── TooLong.php                          # too_long, counted in bytes
 │   │   └── TranslatedTextRuleSet.php            # rules of a {vi, en} field
 │   ├── Services/
 │   │   ├── CheckConstraint.php                  # CHECK constraints for migrations
