@@ -6,6 +6,13 @@ import type { TestLanguage } from "./support/shop-test.ts";
 const webFolder = fileURLToPath(new URL("..", import.meta.url));
 const isOnServer = Boolean(process.env.CI);
 
+const desktopDevice = devices["Desktop Chrome"];
+const phoneDevice = { ...devices["Pixel 7"], viewport: { width: 360, height: 740 } };
+const vietnamVisitor = { locale: "vi-VN", testLanguage: "vi" } as const;
+/** Gets the market International. Runs the journeys that differ there. */
+const worldVisitor = { locale: "en-US", testLanguage: "en" } as const;
+const WORLD_TESTS = ["buying.spec.ts", "markets.spec.ts"];
+
 /** `BASE_URL` chooses the backend. The tests know nothing about it. */
 export default defineConfig<TestLanguage>({
   testDir: "./tests",
@@ -41,29 +48,21 @@ export default defineConfig<TestLanguage>({
     {
       name: "desktop",
       testIgnore: "manage-markets.spec.ts",
-      use: { ...devices["Desktop Chrome"], locale: "vi-VN", testLanguage: "vi" },
+      use: { ...desktopDevice, ...vietnamVisitor },
     },
     {
       name: "phone",
       testIgnore: "manage-markets.spec.ts",
-      use: {
-        ...devices["Pixel 7"],
-        viewport: { width: 360, height: 740 },
-        locale: "vi-VN",
-        testLanguage: "vi",
-      },
+      use: { ...phoneDevice, ...vietnamVisitor },
     },
-    {
-      name: "english",
-      testMatch: ["buying.spec.ts", "markets.spec.ts"],
-      use: { ...devices["Desktop Chrome"], locale: "en-US", testLanguage: "en" },
-    },
+    { name: "desktop-abroad", testMatch: WORLD_TESTS, use: { ...desktopDevice, ...worldVisitor } },
+    { name: "phone-abroad", testMatch: WORLD_TESTS, use: { ...phoneDevice, ...worldVisitor } },
     {
       // Changes the markets of the whole shop, so it runs alone, after all others.
       name: "manage-markets",
       testMatch: "manage-markets.spec.ts",
-      dependencies: ["desktop", "phone", "english"],
-      use: { ...devices["Desktop Chrome"], locale: "vi-VN", testLanguage: "vi" },
+      dependencies: ["desktop", "phone", "desktop-abroad", "phone-abroad"],
+      use: { ...desktopDevice, ...vietnamVisitor },
     },
   ],
 });

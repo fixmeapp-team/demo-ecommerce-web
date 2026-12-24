@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\Market;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Modules\OrderProcessing\Enums\OrderStatus;
@@ -354,4 +355,38 @@ it('leaves the admin change log alone', function () {
     $this->actingAs($salesOrder->customerAccount, 'sanctum')->postJson("/v1/me/orders/{$salesOrder->id}/cancel")->assertOk();
 
     $this->assertDatabaseCount('admin_changes', 0);
+});
+
+/**
+ * The example of docs/architecture/markets.md: a market with a known language and currency is one more row.
+ */
+it('opens a new market without a change in the code', function () {
+    DB::table('markets')->insert([
+        'id' => (string) Str::uuid7(), 'code' => 'sg', 'name' => 'Singapore', 'locale' => 'en-SG', 'currency' => 'USD', 'country_code' => 'SG',
+        'is_default' => false, 'is_active' => false, 'position' => 3, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $productItem = ProductItem::factory()->create(['stock_quantity' => 5]);
+    $marketHeader = ['X-Market' => 'sg'];
+
+    // Prepared while it is closed, then opened.
+    useAdminSession();
+    $this->putJson("/v1/admin/products/{$productItem->id}/listings/sg", ['name' => 'Speaker', 'price' => 2999])->assertOk();
+    $this->getJson('/v1/products', $marketHeader)->assertBadRequest();
+    $this->patchJson('/v1/admin/markets/sg', ['is_active' => true])->assertOk();
+
+    app()->forgetScopedInstances();
+    $this->getJson("/v1/products/{$productItem->id}", $marketHeader)->assertOk()->assertJson(['name' => 'Speaker', 'price' => 2999, 'currency' => 'USD']);
+
+    $this->actingAs($this->currentUser, 'sanctum');
+    $this->postJson('/v1/me/cart/items', ['product_id' => $productItem->id], $marketHeader)->assertOk();
+    $shippingAddress = [
+        'recipient_name' => 'Mei Tan', 'phone' => '+6581234567', 'address_line_1' => '1 Orchard Lane',
+        'city' => 'Singapore', 'postal_code' => '238823', 'country_code' => 'SG',
+    ];
+    $placeOrder = fn (string $marketCode) => $this->postJson('/v1/me/orders', ['shipping_address' => $shippingAddress], ['X-Market' => $marketCode, 'Idempotency-Key' => (string) Str::uuid7()]);
+
+    $placeOrder('sg')->assertCreated()->assertJson(['market_code' => 'sg', 'currency' => 'USD', 'total' => 2999]);
+    app()->forgetScopedInstances();
+    // The country has its own market now.
+    $placeOrder('intl')->assertUnprocessable()->assertJsonPath('errors.0.field', 'shipping_address.country_code');
 });

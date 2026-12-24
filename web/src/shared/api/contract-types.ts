@@ -1113,7 +1113,8 @@ export interface components {
         };
         /**
          * @description Text keyed by language code (`vi`, `en`). The default language is
-         *     required. When updating, only the languages sent change.
+         *     required, which is the one of the default market. When updating, only the
+         *     languages sent change.
          */
         LocalizedTextInput: {
             vi?: string;
@@ -1474,7 +1475,7 @@ export interface components {
         };
         CreateCategoryRequest: {
             slug: string;
-            name: components["schemas"]["LocalizedTextInput"] & unknown;
+            name: components["schemas"]["LocalizedTextInput"];
             /** Format: uuid */
             parent_id?: string | null;
             /** @default 0 */

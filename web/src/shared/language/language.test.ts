@@ -36,6 +36,19 @@ it("is the language of the market in the shop, whatever was chosen", () => {
   expect(getLanguageCode()).toBe("en");
 });
 
+it.each([
+  [["en-GB"], "en"],
+  [["de-DE"], "vi"],
+])(
+  "falls back in a market whose language has no interface texts, browser %j",
+  (browserLanguages, expectedCode) => {
+    chosenLanguage.writeText(null);
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(browserLanguages);
+    setCurrentMarket({ ...WORLD_MARKET, code: "de", locale: "de-DE", country_code: "DE" });
+    expect(getLanguageCode()).toBe(expectedCode);
+  },
+);
+
 describe("the default language of the shop", () => {
   const defaultItems = (defaultCode: string) => ({
     items: ["en", "vi"].map((code) => ({ code, name: code, is_default: code === defaultCode })),

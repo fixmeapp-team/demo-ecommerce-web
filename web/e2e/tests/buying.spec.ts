@@ -4,20 +4,25 @@ import { fillAddress, fillWorldAddress } from "../support/page-steps.ts";
 import { CUSTOMER_PASSWORD, makeCustomerEmail } from "../support/shop-api.ts";
 import { expect, test } from "../support/shop-test.ts";
 
-/** Every fixed text of the interface that is different in the other language. */
-function listVietnameseTexts(): string[] {
-  const listTexts = (textGroup: object): string[] =>
-    Object.values(textGroup).flatMap((textValue: unknown) => {
-      if (typeof textValue === "string") return [textValue];
-      return typeof textValue === "object" && textValue !== null ? listTexts(textValue) : [];
-    });
-  // The market switch names each language in itself.
-  const allowedItems = new Set([
-    ...listTexts(englishTexts),
-    ...listTexts(vietnameseTexts.common.languageNames),
-  ]);
-  return listTexts(vietnameseTexts).filter((vietnameseText) => !allowedItems.has(vietnameseText));
+/** The texts of a language, without the ones that take a number or a name. */
+function listTexts(textGroup: object): string[] {
+  return Object.values(textGroup).flatMap((textValue: unknown) => {
+    if (typeof textValue === "string") return [textValue];
+    return typeof textValue === "object" && textValue !== null ? listTexts(textValue) : [];
+  });
 }
+
+/** What a page of one market never says: the texts that only the other language has, and the other currency. */
+function listForeignTexts(testLanguage: "vi" | "en"): string[] {
+  const isVietnam = testLanguage === "vi";
+  const [ownTexts, otherTexts] = isVietnam
+    ? [vietnameseTexts, englishTexts]
+    : [englishTexts, vietnameseTexts];
+  const ownItems = new Set(listTexts(ownTexts));
+  return listTexts(otherTexts).filter((otherText) => !ownItems.has(otherText));
+}
+
+const FOREIGN_CURRENCY = { vi: /\$|USD/, en: /₫|VND|đồng/i };
 
 /** Whole words only: "Bang" is a state in Vietnamese, but also the beginning of "Bangladesh". */
 function hasWords(pageText: string, searchedText: string): boolean {
@@ -29,10 +34,17 @@ test("a guest fills the cart, signs up, orders and pays", async ({ page, shopApi
   const newProduct = await shopApi.createProduct(5);
   const isVietnam = testLanguage === "vi";
   const productName = newProduct.listings[isVietnam ? 0 : 1]?.name ?? "";
+  const foreignTexts = listForeignTexts(testLanguage);
   const checkLanguage = async () => {
-    if (testLanguage !== "en") return;
-    const pageText = await page.locator("body").innerText();
-    expect(listVietnameseTexts().filter((vietnameseText) => hasWords(pageText, vietnameseText))).toEqual([]);
+    const wholeText = await page.locator("body").innerText();
+    // The market switch names the other market, its language and its currency.
+    const switchTexts = await page.locator("header option").allInnerTexts();
+    const pageText = switchTexts.reduce(
+      (keptText, switchText) => keptText.replace(switchText, ""),
+      wholeText,
+    );
+    expect(foreignTexts.filter((foreignText) => hasWords(pageText, foreignText))).toEqual([]);
+    expect(pageText).not.toMatch(FOREIGN_CURRENCY[testLanguage]);
   };
 
   await test.step("find the product", async () => {

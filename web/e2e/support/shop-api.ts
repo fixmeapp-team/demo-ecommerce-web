@@ -90,9 +90,10 @@ export class ShopApi {
     return { accessToken, email };
   }
 
-  async fillCart({ accessToken }: TestCustomer, productId: string, quantity = 1) {
+  async fillCart({ accessToken }: TestCustomer, productId: string, quantity = 1, marketCode = "vn") {
     await callApi("POST", "/v1/me/cart/items", {
       accessToken,
+      extraHeaders: { "X-Market": marketCode },
       requestBody: { product_id: productId, quantity },
     });
   }

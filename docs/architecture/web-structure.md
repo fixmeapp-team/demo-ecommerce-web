@@ -48,6 +48,8 @@ Create a folder when the first file needs it.
 
 ## Markets
 
+[`markets.md`](markets.md) explains what a market is and how to add one. In the web apps:
+
 1. **Every address of the shop begins with its market**: `/vn/products`, `/intl/products`. The router adds it, so links in the code are written without it: `to="/products"`.
 2. **`prepareMarket` finds the market before the first page.** An address without one, such as an old link, gets the visitor's: the one chosen with the switch, then one in a language of the browser, then the one for all other countries, then the default. An address with an unknown first word before a page, such as `/xx/products`, may be of a market that is closed. The shop says so and links to the others. It never opens another market by itself, because prices differ.
 3. **A market never changes while the page is open.** The switch loads a new page. So no price, no cached answer and no late answer of one market can appear in the other.

@@ -45,6 +45,21 @@
       "phone": "+84912345678",
       "phone_country_code": "VN",
       "created_minutes_ago": 43200
+    },
+    {
+      "id": "01940000-0001-7000-8000-000000000004",
+      "roles": [
+        "customer"
+      ],
+      "username": "emma.carter",
+      "first_name": "Emma",
+      "middle_name": null,
+      "last_name": "Carter",
+      "email": "emma@example.com",
+      "password": "demo-emma-password",
+      "phone": "+18015550142",
+      "phone_country_code": "US",
+      "created_minutes_ago": 40320
     }
   ],
   "categories": [
@@ -1163,13 +1178,51 @@
           "id": "01940000-0006-7000-8000-000000000075",
           "market_code": "intl",
           "name": "Vietnam Travel Guide",
-          "description": "A new edition is coming soon.",
+          "description": "With city maps and useful phrases.",
           "price": 1499,
           "currency": "USD",
-          "is_active": false
+          "is_active": true
         }
       ],
       "created_minutes_ago": 720
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000027",
+      "category_id": "01940000-0002-7000-8000-000000000005",
+      "sku": "KIT-0009",
+      "stock_quantity": 32,
+      "image_url": "https://placehold.co/800x800/png?text=Vietnamese+Coffee+Gift+Set",
+      "listings": [
+        {
+          "id": "01940000-0006-7000-8000-000000000076",
+          "market_code": "intl",
+          "name": "Vietnamese Coffee Gift Set",
+          "description": "Two filters, two glasses and a recipe card. Ships worldwide.",
+          "price": 3499,
+          "currency": "USD",
+          "is_active": true
+        }
+      ],
+      "created_minutes_ago": 480
+    },
+    {
+      "id": "01940000-0003-7000-8000-000000000028",
+      "category_id": "01940000-0002-7000-8000-000000000004",
+      "sku": "FAS-0009",
+      "stock_quantity": 60,
+      "image_url": "https://placehold.co/800x800/png?text=Hanoi+Old+Quarter+Tote+Bag",
+      "listings": [
+        {
+          "id": "01940000-0006-7000-8000-000000000077",
+          "market_code": "intl",
+          "name": "Hanoi Old Quarter Tote Bag",
+          "description": "Sturdy canvas with a hand-drawn map.",
+          "price": 1899,
+          "currency": "USD",
+          "is_active": true
+        }
+      ],
+      "created_minutes_ago": 240
     }
   ],
   "orders": [
@@ -1210,6 +1263,42 @@
       ]
     },
     {
+      "id": "01940000-0004-7000-8000-000000000008",
+      "customer_email": "emma@example.com",
+      "market_code": "intl",
+      "status": "delivered",
+      "note": null,
+      "shipping_address": {
+        "recipient_name": "Emma Carter",
+        "phone": "+18015550142",
+        "address_line_1": "742 Maple Street",
+        "address_line_2": "Apt 5",
+        "city": "Provo",
+        "region": "UT",
+        "postal_code": "84601",
+        "country_code": "US"
+      },
+      "created_minutes_ago": 25920,
+      "paid_minutes_ago": 25915,
+      "shipped_minutes_ago": 24480,
+      "delivered_minutes_ago": 14400,
+      "canceled_minutes_ago": null,
+      "items": [
+        {
+          "id": "01940000-0005-7000-8000-00000000000c",
+          "product_sku": "AUD-0001",
+          "quantity": 1,
+          "unit_price": 5999
+        },
+        {
+          "id": "01940000-0005-7000-8000-00000000000d",
+          "product_sku": "KIT-0006",
+          "quantity": 4,
+          "unit_price": 999
+        }
+      ]
+    },
+    {
       "id": "01940000-0004-7000-8000-000000000002",
       "customer_email": "binh@example.com",
       "market_code": "vn",
@@ -1236,6 +1325,72 @@
           "product_sku": "FAS-0003",
           "quantity": 1,
           "unit_price": 459000
+        }
+      ]
+    },
+    {
+      "id": "01940000-0004-7000-8000-000000000009",
+      "customer_email": "emma@example.com",
+      "market_code": "intl",
+      "status": "canceled",
+      "note": "Ordered the wrong size.",
+      "shipping_address": {
+        "recipient_name": "Emma Carter",
+        "phone": "+18015550142",
+        "address_line_1": "742 Maple Street",
+        "address_line_2": "Apt 5",
+        "city": "Provo",
+        "region": "UT",
+        "postal_code": "84601",
+        "country_code": "US"
+      },
+      "created_minutes_ago": 10080,
+      "paid_minutes_ago": null,
+      "shipped_minutes_ago": null,
+      "delivered_minutes_ago": null,
+      "canceled_minutes_ago": 10050,
+      "items": [
+        {
+          "id": "01940000-0005-7000-8000-00000000000e",
+          "product_sku": "FAS-0003",
+          "quantity": 1,
+          "unit_price": 2999
+        }
+      ]
+    },
+    {
+      "id": "01940000-0004-7000-8000-00000000000a",
+      "customer_email": "emma@example.com",
+      "market_code": "intl",
+      "status": "shipped",
+      "note": "Please leave it at the front desk.",
+      "shipping_address": {
+        "recipient_name": "Emma Carter",
+        "phone": "+18015550142",
+        "address_line_1": "742 Maple Street",
+        "address_line_2": "Apt 5",
+        "city": "Provo",
+        "region": "UT",
+        "postal_code": "84601",
+        "country_code": "US"
+      },
+      "created_minutes_ago": 5760,
+      "paid_minutes_ago": 5758,
+      "shipped_minutes_ago": 4320,
+      "delivered_minutes_ago": null,
+      "canceled_minutes_ago": null,
+      "items": [
+        {
+          "id": "01940000-0005-7000-8000-00000000000f",
+          "product_sku": "FAS-0006",
+          "quantity": 1,
+          "unit_price": 8900
+        },
+        {
+          "id": "01940000-0005-7000-8000-000000000010",
+          "product_sku": "FAS-0007",
+          "quantity": 1,
+          "unit_price": 1499
         }
       ]
     },
@@ -1302,6 +1457,42 @@
           "product_sku": "KIT-0005",
           "quantity": 1,
           "unit_price": 350000
+        }
+      ]
+    },
+    {
+      "id": "01940000-0004-7000-8000-00000000000b",
+      "customer_email": "an@example.com",
+      "market_code": "intl",
+      "status": "paid",
+      "note": "A gift. Please do not add the invoice.",
+      "shipping_address": {
+        "recipient_name": "Linh Nguyen",
+        "phone": "+61491570156",
+        "address_line_1": "15 Harbour Lane",
+        "address_line_2": null,
+        "city": "Sydney",
+        "region": "NSW",
+        "postal_code": "2000",
+        "country_code": "AU"
+      },
+      "created_minutes_ago": 1440,
+      "paid_minutes_ago": 1435,
+      "shipped_minutes_ago": null,
+      "delivered_minutes_ago": null,
+      "canceled_minutes_ago": null,
+      "items": [
+        {
+          "id": "01940000-0005-7000-8000-000000000011",
+          "product_sku": "BOK-0003",
+          "quantity": 2,
+          "unit_price": 999
+        },
+        {
+          "id": "01940000-0005-7000-8000-000000000012",
+          "product_sku": "KIT-0002",
+          "quantity": 2,
+          "unit_price": 499
         }
       ]
     },
