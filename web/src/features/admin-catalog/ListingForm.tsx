@@ -1,22 +1,24 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import type { Market, ProductListing } from "@/shared/api/contract-models";
+import type { AdminMarket, ProductListing } from "@/shared/api/contract-models";
 import { ActionButton } from "@/shared/components/ActionButton";
 import { NoticeMessage } from "@/shared/components/NoticeMessage";
+import { PagePart } from "@/shared/components/PagePart";
+import { StatusBadge } from "@/shared/components/StatusBadge";
 import { showToast } from "@/shared/components/toast-store";
+import type { PartWatcher } from "@/shared/form/changed-parts";
 import { showFormProblem } from "@/shared/form/show-form-problem";
 import { useLanguage } from "@/shared/language/use-language";
 import { removeListing, saveListing, useReloadCatalog } from "./admin-catalog-api";
 import { DeleteButton } from "./DeleteButton";
 import { ListingFields } from "./ListingFields";
 import { LISTING_FIELDS, makeListingBody, makeListingValues, type ProductValues } from "./product-form";
-import { ProductPart, type PartWatcher } from "./ProductPart";
 
 const FIELD_NAMES = LISTING_FIELDS.map((fieldName) => `listings.0.${fieldName}` as const);
 
 type ListingFormProps = {
   productId: string;
-  market: Market;
+  market: AdminMarket;
   /** `undefined` where the product is not sold. */
   savedListing: ProductListing | undefined;
   onListingChange: (marketCode: string, newListing: ProductListing | undefined) => void;
@@ -69,7 +71,12 @@ export function ListingForm({
   const isShown = savedListing !== undefined || isStarting;
   const { formProblem } = formState.errors.root ?? {};
   return (
-    <ProductPart hasChanges={isShown && formState.isDirty} title={market.name} onPartChange={onPartChange}>
+    <PagePart
+      badges={!market.is_active && <StatusBadge tone="neutral">{texts.adminMarket.isClosed}</StatusBadge>}
+      hasChanges={isShown && formState.isDirty}
+      title={market.name}
+      onPartChange={onPartChange}
+    >
       {isShown ? (
         <form className="flex flex-col gap-4" noValidate onSubmit={sendForm}>
           {formProblem && <NoticeMessage tone="danger">{formProblem.message}</NoticeMessage>}
@@ -107,6 +114,6 @@ export function ListingForm({
           </ActionButton>
         </>
       )}
-    </ProductPart>
+    </PagePart>
   );
 }

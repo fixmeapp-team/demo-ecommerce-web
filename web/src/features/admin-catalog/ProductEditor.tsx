@@ -1,8 +1,9 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import { ChangesLink } from "@/features/admin-change/ChangesLink";
-import type { AdminProduct, Market, ProductListing } from "@/shared/api/contract-models";
+import type { AdminMarket, AdminProduct, ProductListing } from "@/shared/api/contract-models";
 import { PageHeading } from "@/shared/components/PageHeading";
+import { useChangedParts } from "@/shared/form/changed-parts";
 import { LeaveGuard, SAVED_STATE } from "@/shared/form/LeaveGuard";
 import { useLanguage } from "@/shared/language/use-language";
 import { deleteProduct, useReloadCatalog } from "./admin-catalog-api";
@@ -11,7 +12,7 @@ import { DetailForm } from "./DetailForm";
 import { ListingForm } from "./ListingForm";
 import { findListing, getProductName } from "./product-form";
 
-type ProductEditorProps = { loadedProduct: AdminProduct; marketItems: Market[] };
+type ProductEditorProps = { loadedProduct: AdminProduct; marketItems: AdminMarket[] };
 
 /** A saved product: its details, and one part for each market. Each of them is saved on its own. */
 export function ProductEditor({ loadedProduct, marketItems }: ProductEditorProps) {
@@ -19,16 +20,7 @@ export function ProductEditor({ loadedProduct, marketItems }: ProductEditorProps
   const navigate = useNavigate();
   const reloadCatalog = useReloadCatalog();
   const [shownProduct, setShownProduct] = useState(loadedProduct);
-  const [changedParts, setChangedParts] = useState<string[]>([]);
-
-  const watchPart = useCallback(
-    (partTitle: string, hasChanges: boolean) =>
-      setChangedParts((oldParts) => {
-        if (oldParts.includes(partTitle) === hasChanges) return oldParts;
-        return hasChanges ? [...oldParts, partTitle] : oldParts.filter((oldTitle) => oldTitle !== partTitle);
-      }),
-    [],
-  );
+  const { changedParts, watchPart } = useChangedParts();
 
   const replaceListing = (marketCode: string, newListing: ProductListing | undefined) =>
     setShownProduct((oldProduct) => ({

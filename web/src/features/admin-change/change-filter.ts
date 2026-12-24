@@ -2,7 +2,7 @@ import { makeDayQuery, readDayRange, writeDayRange, type DayRange } from "@/feat
 import { MAX_SEARCH_LENGTH } from "@/features/catalog/product-filter";
 
 /** `target_type` values that can be chosen. */
-export const TARGET_TYPES = ["product", "category", "order", "user", "settings"] as const;
+export const TARGET_TYPES = ["product", "category", "order", "user", "market"] as const;
 export type TargetType = (typeof TARGET_TYPES)[number];
 
 /** It lives in the address: `/changes?q=SPK&type=product&admin=…&target=…&from=2026-12-01`. */

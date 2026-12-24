@@ -25,8 +25,10 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-final class Market extends BaseModel
+final class Market extends BaseModel implements RecordedModel
 {
+    public const int MAX_POSITION = 2_147_483_647;
+
     protected $fillable = ['name', 'is_default', 'is_active', 'position'];
 
     /**
@@ -42,6 +44,21 @@ final class Market extends BaseModel
     public function getLanguage(): LanguageCode
     {
         return LanguageCode::from(explode('-', $this->locale)[0]);
+    }
+
+    public function getRecordedType(): string
+    {
+        return 'market';
+    }
+
+    public function getRecordedLabel(): string
+    {
+        return $this->code;
+    }
+
+    public function getRecordedValues(): array
+    {
+        return $this->only(['name', 'position', 'is_active', 'is_default']);
     }
 
     /**

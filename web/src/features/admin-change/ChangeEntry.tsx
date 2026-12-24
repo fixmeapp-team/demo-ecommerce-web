@@ -14,7 +14,7 @@ function getTargetAddress({ action, target_type: targetType, target_id: targetId
     category: `/categories/${targetId}`,
     order: `/orders/${targetId}`,
     user: `/users/${targetId}`,
-    settings: "/settings",
+    market: "/markets",
   };
   return sectionMap[targetType];
 }
@@ -27,7 +27,10 @@ export function ChangeEntry({ adminChange, categoryItems, marketItems }: ChangeE
   const { action, admin: doneBy, target_label: targetLabel, ip_address: ipAddress } = adminChange;
   const actionLabels: Partial<Record<string, string>> = texts.adminChange.actions;
   const targetAddress = getTargetAddress(adminChange);
-  const shownLabel = adminChange.target_type === "settings" ? texts.adminSettings.title : targetLabel;
+  const shownLabel =
+    adminChange.target_type === "market"
+      ? (marketItems.find((market) => market.code === targetLabel)?.name ?? targetLabel)
+      : targetLabel;
   const changedValues = listChangedValues(adminChange.changed_fields, {
     texts,
     languageCode,

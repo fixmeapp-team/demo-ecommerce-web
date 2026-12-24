@@ -3,9 +3,10 @@ import { openAddress } from "@/shared/market/open-address";
 import { chosenMarket } from "@/shared/market/current-market";
 import { prepareMarket } from "@/shared/market/prepare-market";
 import { answerRequest, makeListPage, makeProblem } from "@/shared/testing/fake-api";
+import { findAccessibilityProblems } from "@/shared/testing/find-accessibility-problems";
 import { renderApp } from "@/shared/testing/render-app";
 import { SAMPLE_MARKETS, VIETNAM_MARKET } from "@/shared/testing/sample-shop";
-import { shopRoutes } from "./shop-routes";
+import { hasShopPage, shopRoutes } from "./shop-routes";
 import { startApp } from "./start-app";
 
 vi.mock("@/shared/market/open-address", () => ({ openAddress: vi.fn<(newAddress: string) => void>() }));
@@ -37,25 +38,50 @@ it("tells browsers and search engines the language, also of the other markets", 
   ]);
 });
 
-it("offers to try again when the markets cannot be read", async () => {
-  answerRequest("get", "/v1/markets", () => makeProblem(500, "internal_error"));
+/** Starts the real shop at an address, outside of any test helper. */
+async function openRealShop(fullAddress: string) {
   vi.spyOn(navigator, "languages", "get").mockReturnValue(["en"]);
-  window.history.replaceState(null, "", "/xx/products");
+  window.history.replaceState(null, "", fullAddress);
   const rootElement = document.body.appendChild(document.createElement("div"));
   const appRoot = await act(async () =>
     startApp(
       rootElement,
       { VITE_API_URL: "http://api.test" },
-      { appRoutes: shopRoutes, prepareApp: prepareMarket },
+      { appRoutes: shopRoutes, prepareApp: () => prepareMarket(hasShopPage) },
     ),
   );
+  onTestFinished(() => {
+    act(() => appRoot.unmount());
+    rootElement.remove();
+    window.history.replaceState(null, "", "/");
+  });
+  return rootElement;
+}
+
+it("offers to try again when the markets cannot be read", async () => {
+  answerRequest("get", "/v1/markets", () => makeProblem(500, "internal_error"));
+  await openRealShop("/xx/nothing");
   const retryButton = screen.getByRole("button", { name: "Try again" });
   answerRequest("get", "/v1/markets", { items: SAMPLE_MARKETS });
   act(() => retryButton.click());
-  // No market is called "xx", so it is an unknown page of the visitor's market.
   expect(await screen.findByRole("heading", { name: "Page not found" })).toBeVisible();
   expect(screen.getByRole("link", { name: "Go to the home page" })).toHaveAttribute("href", "/intl");
-  act(() => appRoot.unmount());
-  rootElement.remove();
-  window.history.replaceState(null, "", "/");
+});
+
+it("explains the address of a closed market, and leads to the same page in the others", async () => {
+  answerRequest("get", "/v1/markets", { items: [VIETNAM_MARKET] });
+  const rootElement = await openRealShop("/intl/products/product-1?min_price=5");
+  expect(screen.getByRole("heading", { name: "This shop is not open" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Go to the shop “Việt Nam”" })).toHaveAttribute(
+    "href",
+    "/vn/products/product-1",
+  );
+  expect(document.title).toBe("This shop is not open");
+  expect(await findAccessibilityProblems(rootElement)).toEqual([]);
+});
+
+it("says what to do when the market is closed while the shop is open", async () => {
+  answerRequest("get", "/v1/products", () => makeProblem(400, "unknown_market"));
+  renderApp("/products");
+  expect(await screen.findByText(/This shop has just been closed\. Reload the page/)).toBeVisible();
 });

@@ -1,4 +1,4 @@
-import type { RouteObject } from "react-router";
+import { matchRoutes, type RouteObject } from "react-router";
 import { RequireSignIn } from "@/features/account/RequireSignIn";
 import { CartPage } from "@/features/cart/CartPage";
 import { CategoryPage } from "@/features/catalog/CategoryPage";
@@ -78,3 +78,7 @@ export const shopRoutes: RouteObject[] = [
     ],
   },
 ];
+
+/** Whether this is the address of a page, without a market before it. */
+export const hasShopPage = (pagePath: string): boolean =>
+  matchRoutes(shopRoutes, pagePath)?.at(-1)?.route.path !== "*";

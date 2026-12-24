@@ -121,7 +121,7 @@ The key is saved in the same transaction as the request's changes. Failed reques
 
 ### Language
 
-`Accept-Language` picks `vi` or `en` for every request, or the default language that admins set (`shop_settings`, read by `App\Services\DefaultLanguage`), and the response says which in `Content-Language`. Titles and messages come from `lang/{vi,en}/` (`problem.php`, `validation.php`). `GET /v1/languages` lists the supported languages; `App\Enums\LanguageCode` is the one list to change.
+`Accept-Language` picks `vi` or `en` for every request, or the language of the default market (`App\Services\DefaultLanguage`), and the response says which in `Content-Language`. Titles and messages come from `lang/{vi,en}/` (`problem.php`, `validation.php`). `GET /v1/languages` lists the supported languages; `App\Enums\LanguageCode` is the one list to change.
 
 ### Lists
 

@@ -67,5 +67,7 @@ export function describeProblem(thrownError: unknown, texts: InterfaceTexts): st
     return texts.problem.waitSeconds(thrownError.waitSeconds);
   }
   if (thrownError.isTemporary()) return texts.problem.serverFailure;
+  // The market was closed while the page was open. After reloading, the shop explains it.
+  if (thrownError.problemCode === "unknown_market") return texts.problem.closedMarket;
   return thrownError.userMessage ?? texts.problem.unexpected;
 }

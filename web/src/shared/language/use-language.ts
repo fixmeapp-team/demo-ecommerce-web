@@ -29,7 +29,7 @@ export function useLanguage() {
   };
 }
 
-/** The language that every name must have. Admins can change it. */
+/** The language of the default market, which the name of every category must have. */
 export function useDefaultLanguage(): LanguageCode {
   return useSyncExternalStore(watchLanguage, getDefaultLanguage);
 }

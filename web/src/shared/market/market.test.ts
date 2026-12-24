@@ -32,9 +32,10 @@ describe("prepareMarket", () => {
   });
   afterEach(() => window.history.replaceState(null, "", "/"));
 
+  const hasPage = (pagePath: string) => ["/", "/cart"].includes(pagePath) || pagePath.startsWith("/products");
   const openShop = async (fullAddress: string) => {
     window.history.replaceState(null, "", fullAddress);
-    const basePath = await prepareMarket();
+    const basePath = await prepareMarket(hasPage);
     return [basePath, window.location.pathname + window.location.search + window.location.hash];
   };
 
@@ -44,9 +45,18 @@ describe("prepareMarket", () => {
     ["/vn/products?min_price=5", "/vn", "/vn/products?min_price=5"],
     ["/products/product-1", "/intl", "/intl/products/product-1"],
     ["/products?q=loa&min_price=1000000#a", "/intl", "/intl/products?q=loa#a"],
-    ["/xx/products", "/intl", "/intl/xx/products"],
+    ["/xx/nothing", "/intl", "/intl/xx/nothing"],
   ])("opens %s", async (fullAddress, expectedBase, expectedAddress) => {
     expect(await openShop(fullAddress)).toEqual([expectedBase, expectedAddress]);
+  });
+
+  it.each([
+    ["/xx", "/"],
+    ["/xx/products?q=loa&min_price=5#a", "/products?q=loa#a"],
+  ])("does not open another market instead of the one in %s", async (fullAddress, pagePath) => {
+    await expect(openShop(fullAddress)).rejects.toMatchObject({ pagePath, openMarkets: SAMPLE_MARKETS });
+    expect(findCurrentMarket()).toBeUndefined();
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe(fullAddress);
   });
 
   it("uses the choice only where the address names no market", async () => {

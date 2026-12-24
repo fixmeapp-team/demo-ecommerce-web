@@ -11,13 +11,12 @@ import { showToast } from "@/shared/components/toast-store";
 import { makeTextRules } from "@/shared/form/form-rules";
 import { LeaveGuard, SAVED_STATE } from "@/shared/form/LeaveGuard";
 import { showFormProblem } from "@/shared/form/show-form-problem";
-import { readWholeNumber } from "@/shared/form/whole-number";
+import { LARGEST_NUMBER, readWholeNumber } from "@/shared/form/whole-number";
 import { formatNumber } from "@/shared/format/format-value";
 import { useDefaultLanguage, useLanguage } from "@/shared/language/use-language";
 import { createCategory, deleteCategory, updateCategory, useReloadCatalog } from "./admin-catalog-api";
 import {
   CATEGORY_FIELDS,
-  LARGEST_POSITION,
   makeCategoryValues,
   makeChangeBody,
   makeCreateBody,
@@ -139,8 +138,8 @@ export function CategoryForm({ loadedCategory, categoryItems }: CategoryFormProp
           label={texts.adminCatalog.position}
           {...register("position", {
             validate: (numberText) =>
-              readWholeNumber(numberText, LARGEST_POSITION) !== undefined ||
-              texts.adminCatalog.wrongNumber(formatNumber(LARGEST_POSITION, languageCode)),
+              readWholeNumber(numberText, LARGEST_NUMBER) !== undefined ||
+              texts.adminCatalog.wrongNumber(formatNumber(LARGEST_NUMBER, languageCode)),
           })}
         />
         <ActionButton className="self-start" isBusy={formState.isSubmitting} type="submit">

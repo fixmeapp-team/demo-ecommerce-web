@@ -45,6 +45,7 @@ return [
         'invalid_code' => 'Mã không đúng hoặc đã được dùng. Hãy chờ mã tiếp theo.',
         'invalid_recovery_code' => 'Mã khôi phục không đúng hoặc đã được dùng.',
         'invalid_phone' => ':attribute phải là số điện thoại theo định dạng quốc tế, ví dụ +84901234567.',
+        'not_changeable' => 'Không thể đổi :attribute của thị trường.',
         'missing_default_language' => ':attribute cần có nội dung ở ngôn ngữ mặc định của cửa hàng.',
         'country_not_supported' => 'Cửa hàng này không giao hàng đến quốc gia đó.',
         'not_supported' => ':attribute chỉ hỗ trợ: :values.',
@@ -64,6 +65,7 @@ return [
         'categories' => ':count danh mục chưa có tên :language.',
     ],
     'language_names' => ['vi' => 'tiếng Việt', 'en' => 'tiếng Anh'],
+    'market_state' => ['default_closed' => 'Thị trường mặc định phải đang mở. Hãy chọn thị trường mặc định khác trước.'],
     'user_state' => [
         'own_account' => 'Bạn không thể khóa tài khoản của chính mình.',
         'already_blocked' => 'Người dùng này đã bị khóa.',

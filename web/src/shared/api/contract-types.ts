@@ -60,7 +60,7 @@ export interface paths {
          * List supported languages
          * @description The languages that `Accept-Language` and multi-language text support, so
          *     clients never hard-code the list. Always one page: `has_more` is `false`.
-         *     Sorted with the default language first.
+         *     Sorted with the default language first, which is the language of the default market.
          */
         get: operations["listLanguages"];
         put?: never;
@@ -722,7 +722,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/settings": {
+    "/v1/admin/markets": {
         parameters: {
             query?: never;
             header?: never;
@@ -730,26 +730,51 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get the settings of the shop
-         * @description For now only the default language.
+         * List all markets
+         * @description Also those that are switched off. Always one page: `has_more` is `false`. Sorted by
+         *     `position`.
          */
-        get: operations["adminGetSettings"];
+        get: operations["adminListMarkets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/markets/{market_code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Code of a market, open or not. */
+                market_code: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         /**
-         * Change the settings of the shop
-         * @description `default_language` is for visitors whose language the shop does not have, for texts
-         *     that are missing in the visitor's language, and it is the language that every name
-         *     must have.
+         * Change a market
+         * @description Only the fields sent change. All backends follow within 60 seconds.
          *
-         *     It cannot change while an active product or a category has no name in the new
-         *     language. `filter[missing_language]` of the admin lists finds them. All backends
-         *     follow within 60 seconds.
+         *     `is_default: true` makes it the default, and ends the old default in the same step. The
+         *     default market is for requests without `X-Market`. Its language is for visitors whose
+         *     language the shop does not have, and every category must have a name in it.
+         *
+         *     `is_active: false` switches the market off: `X-Market` with its code is
+         *     `400 unknown_market`. Its carts wait until it is open again, and its orders can still be
+         *     paid, shipped, delivered and canceled. While it is off, its country belongs to the market
+         *     without a `country_code`.
+         *
+         *     Code, locale, currency and country never change. A new market is added by a migration.
          */
-        patch: operations["adminUpdateSettings"];
+        patch: operations["adminUpdateMarket"];
         trace?: never;
     };
     "/v1/admin/changes": {
@@ -1213,6 +1238,27 @@ export interface components {
         MarketList: components["schemas"]["ListPage"] & {
             items: components["schemas"]["Market"][];
         };
+        /** @description A market as admins see it. */
+        AdminMarket: components["schemas"]["Market"] & {
+            /** @description Whether it is open. The default market always is. */
+            is_active: boolean;
+            /** @description Display order, lowest first. */
+            position: number;
+            updated_at: components["schemas"]["Timestamp"];
+        };
+        AdminMarketList: components["schemas"]["ListPage"] & {
+            items: components["schemas"]["AdminMarket"][];
+        };
+        UpdateMarketRequest: {
+            name?: string;
+            position?: number;
+            is_active?: boolean;
+            /**
+             * @description Only `true`. The old default ends by itself.
+             * @enum {boolean}
+             */
+            is_default?: true;
+        };
         /**
          * @description `customer` signs up publicly; `admin` is only created by the seeder.
          * @enum {string}
@@ -1238,15 +1284,6 @@ export interface components {
             roles: components["schemas"]["Role"][];
             created_at: components["schemas"]["Timestamp"];
             updated_at: components["schemas"]["Timestamp"];
-        };
-        ShopSettings: {
-            /** @description One of `GET /v1/languages`. */
-            default_language: string;
-            updated_at: components["schemas"]["Timestamp"];
-        };
-        UpdateShopSettingsRequest: {
-            /** @enum {string} */
-            default_language: "vi" | "en";
         };
         /** @description A user as admins see them. */
         AdminUser: components["schemas"]["User"] & {
@@ -1347,7 +1384,7 @@ export interface components {
             /**
              * @description `product.created`, `product.updated`, `product.deleted`, the same for `category`,
              *     `order.shipped`, `order.delivered`, `order.canceled`, `user.blocked`,
-             *     `user.unblocked`, `user.roles_changed`, `settings.updated`. About an admin's sign-in:
+             *     `user.unblocked`, `user.roles_changed`, `market.updated`. About an admin's sign-in:
              *     `admin.signed_in`, `admin.signed_out`, `admin.sign_in_failed`,
              *     `admin.recovery_code_used` (signed in with it), `admin.second_step_set_up` (the
              *     first sign-in), `admin.second_step_reset`, `admin.password_refused` (wrong when
@@ -1987,7 +2024,7 @@ export interface components {
         /**
          * @description Code `validation_failed`. Field error codes: `required`, `too_long`,
          *     `slug`: `invalid_format`, `already_taken`;
-         *     `name`: `missing_default_language` (no text in the default language);
+         *     `name`: `missing_default_language` (no text in the language of the default market);
          *     `parent_id`: `not_found`, `too_deep` (the parent is itself a child, or the
          *     category has children of its own).
          */
@@ -3588,7 +3625,7 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    adminGetSettings: {
+    adminListMarkets: {
         parameters: {
             query?: never;
             header?: never;
@@ -3597,13 +3634,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The settings. */
+            /** @description The markets. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ShopSettings"];
+                    "application/json": components["schemas"]["AdminMarketList"];
                 };
             };
             401: components["responses"]["Unauthenticated"];
@@ -3611,39 +3648,45 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    adminUpdateSettings: {
+    adminUpdateMarket: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                /** @description Code of a market, open or not. */
+                market_code: string;
+            };
             cookie?: never;
         };
         requestBody: {
             content: {
                 /**
                  * @example {
-                 *       "default_language": "en"
+                 *       "is_default": true
                  *     }
                  */
-                "application/json": components["schemas"]["UpdateShopSettingsRequest"];
+                "application/json": components["schemas"]["UpdateMarketRequest"];
             };
         };
         responses: {
-            /** @description The settings after the change. */
+            /** @description The market after the change. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ShopSettings"];
+                    "application/json": components["schemas"]["AdminMarket"];
                 };
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             /**
-             * @description Code `names_missing`. `errors` has the item `categories`. Its `code` is
-             *     `missing_name`, and its message says how many have no name in the language.
+             * @description Code `invalid_state`: the default market must be open. The last open market is always
+             *     the default. Code `names_missing`: the market cannot be the default yet. `errors` has
+             *     the item `categories`. Its `code` is `missing_name`, and its message says how many have
+             *     no name in the language. `filter[missing_language]` of the admin list finds them.
              */
             409: {
                 headers: {
@@ -3653,7 +3696,11 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
-            /** @description Code `validation_failed`. Field error codes: `required`, `not_supported`. */
+            /**
+             * @description Code `validation_failed`. Field error codes: `required`, `invalid_type`, `too_long`,
+             *     `out_of_range` (`position`), `invalid_value` (`is_default: false`: make another market
+             *     the default instead), `not_changeable` (`code`, `locale`, `currency`, `country_code`).
+             */
             422: {
                 headers: {
                     [name: string]: unknown;

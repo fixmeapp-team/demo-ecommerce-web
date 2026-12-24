@@ -137,7 +137,8 @@ test("the sign-in and the setup are usable by everyone", async ({ page, texts })
 
 test("the shop's token of an admin opens nothing", async ({ page, texts }) => {
   await page.goto(`${siteAddress}/admin`);
-  await expect(page.getByRole("link", { name: texts.common.backHome })).toBeVisible();
+  // An unknown first word could be the address of a market that is closed.
+  await expect(page.getByRole("heading", { name: texts.page.closedTitle })).toBeVisible();
   const { email, password } = readDemoAdmin();
   const loginAnswer = await page.request.post(`${apiAddress}/v1/auth/login`, {
     data: { login: email, password },

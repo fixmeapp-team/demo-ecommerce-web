@@ -47,6 +47,7 @@ return [
         'invalid_code' => 'The code is wrong or was already used. Wait for the next one.',
         'invalid_recovery_code' => 'The recovery code is wrong or was already used.',
         'invalid_phone' => 'The :attribute must be a phone number in international format, such as +84901234567.',
+        'not_changeable' => 'The :attribute of a market cannot be changed.',
         'missing_default_language' => 'The :attribute needs a text in the default language of the shop.',
         'country_not_supported' => 'This shop does not deliver to that country.',
         'not_supported' => 'The :attribute must be one of: :values.',
@@ -65,6 +66,7 @@ return [
         'categories' => '{1} 1 category has no :language name.|[2,*] :count categories have no :language name.',
     ],
     'language_names' => ['vi' => 'Vietnamese', 'en' => 'English'],
+    'market_state' => ['default_closed' => 'The default market must be open. Make another market the default first.'],
     'user_state' => [
         'own_account' => 'You cannot block your own account.',
         'already_blocked' => 'The user is already blocked.',

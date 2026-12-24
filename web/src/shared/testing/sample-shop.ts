@@ -1,4 +1,5 @@
 import type {
+  AdminMarket,
   AdminProduct,
   AdminSession,
   AdminUser,
@@ -33,6 +34,14 @@ export const WORLD_MARKET: Market = {
 };
 
 export const SAMPLE_MARKETS = [VIETNAM_MARKET, WORLD_MARKET];
+
+/** The same markets as admins see them. */
+export const ADMIN_MARKETS: AdminMarket[] = SAMPLE_MARKETS.map((market, marketIndex) => ({
+  ...market,
+  is_active: true,
+  position: marketIndex + 1,
+  updated_at: SAMPLE_TIME,
+}));
 
 /** Sample answers of the API. Pass what matters for the test. */
 export function makeCategory(changedPart: Partial<Category> = {}): Category {

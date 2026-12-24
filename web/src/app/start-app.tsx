@@ -3,8 +3,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider, type RouteObject } from "react-router";
 import { createQueryClient } from "@/shared/api/query-client";
+import { ClosedMarketError } from "@/shared/market/closed-market";
 import { MissingSettingError, readAppSettings } from "@/shared/settings/app-settings";
 import { AppProviders } from "./AppProviders";
+import { ClosedMarketPage } from "./pages/ClosedMarketPage";
 import { StartProblemPage } from "./pages/StartProblemPage";
 import { WrongSettingPage } from "./pages/WrongSettingPage";
 
@@ -35,7 +37,13 @@ export async function startApp(
     try {
       basePath = await prepareApp();
     } catch (thrownError) {
-      appRoot.render(<StartProblemPage problem={thrownError} onRetry={() => void openApp()} />);
+      appRoot.render(
+        thrownError instanceof ClosedMarketError ? (
+          <ClosedMarketPage closedMarket={thrownError} />
+        ) : (
+          <StartProblemPage problem={thrownError} onRetry={() => void openApp()} />
+        ),
+      );
       return;
     }
     appRoot.render(

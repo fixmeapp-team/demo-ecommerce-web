@@ -16,7 +16,7 @@ type NamePairFieldsProps = {
   pairErrors: FieldErrors<TextPair> | undefined;
 };
 
-/** A name for each language of the markets. The shop's default language comes first, and is the one that is always needed. */
+/** A name for each language of the markets. The language of the default market comes first, and is the one that is always needed. */
 export function NamePairFields({ savedPair, register, control, pairErrors }: NamePairFieldsProps) {
   const { texts } = useLanguage();
   const { data: marketItems = [] } = useMarketList();
@@ -50,7 +50,7 @@ export function NamePairFields({ savedPair, register, control, pairErrors }: Nam
           error={pairErrors?.[languageCode]?.message}
           hint={makeHint(languageCode)}
           isOptional={languageCode !== defaultCode}
-          label={`${texts.adminCatalog.name} (${texts.adminSettings.languageNames[languageCode]})`}
+          label={`${texts.adminCatalog.name} (${texts.common.languageNames[languageCode]})`}
           lang={languageCode}
           {...register(`name.${languageCode}`, {
             ...makeTextRules(texts, PRODUCT_LIMITS.textLength, { isRequired: false }),
