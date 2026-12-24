@@ -26,6 +26,9 @@
     <php>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <!-- .env.example turns this off for local development. -->
+        <env name="ADMIN_COOKIE_SECURE" value="true" force="true"/>
+        <server name="ADMIN_COOKIE_SECURE" value="true" force="true"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
