@@ -1,4 +1,4 @@
-import type { Category, Product } from "@/shared/api/contract-models";
+import type { Category, Product, User } from "@/shared/api/contract-models";
 
 const SAMPLE_TIME = "2026-12-05T08:30:00Z";
 
@@ -27,6 +27,23 @@ export function makeProduct(changedPart: Partial<Product> = {}): Product {
     currency: "VND",
     is_in_stock: true,
     image_url: null,
+    created_at: SAMPLE_TIME,
+    updated_at: SAMPLE_TIME,
+    ...changedPart,
+  };
+}
+
+export function makeUser(changedPart: Partial<User> = {}): User {
+  return {
+    id: "user-1",
+    username: null,
+    first_name: "An",
+    middle_name: "Văn",
+    last_name: "Nguyễn",
+    email: "an@example.com",
+    phone: null,
+    phone_country_code: null,
+    roles: ["customer"],
     created_at: SAMPLE_TIME,
     updated_at: SAMPLE_TIME,
     ...changedPart,

@@ -1,4 +1,5 @@
 import { Link, Outlet } from "react-router";
+import { AccountLinks } from "@/features/account/AccountLinks";
 import { CategoryNavigation } from "@/features/catalog/CategoryNavigation";
 import { ProductSearchForm } from "@/features/catalog/ProductSearchForm";
 import { LanguageSwitch } from "@/shared/components/LanguageSwitch";
@@ -17,6 +18,7 @@ export function StorefrontLayout() {
           <ProductSearchForm />
         </div>
         <div className="ml-auto flex items-center gap-2">
+          <AccountLinks />
           <LanguageSwitch />
         </div>
       </div>

@@ -1,4 +1,6 @@
 import { Link, NavLink, Outlet } from "react-router";
+import { useCurrentUser } from "@/features/account/account-api";
+import { RequireSignIn } from "@/features/account/RequireSignIn";
 import { joinClasses } from "@/shared/components/join-classes";
 import { LanguageSwitch } from "@/shared/components/LanguageSwitch";
 import type { InterfaceTexts } from "@/shared/language/text-en";
@@ -14,6 +16,8 @@ const ADMIN_SECTIONS: AdminSection[] = [
 
 export function AdminLayout() {
   const { texts } = useLanguage();
+  const { currentUser } = useCurrentUser();
+  const visibleSections = currentUser?.roles.includes("admin") ? ADMIN_SECTIONS : [];
   const pageHeader = (
     <header className="bg-brand-strong text-white">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
@@ -21,7 +25,7 @@ export function AdminLayout() {
           {texts.shopName} · {texts.admin.areaName}
         </span>
         <nav aria-label={texts.admin.areaName} className="flex flex-wrap gap-1">
-          {ADMIN_SECTIONS.map(({ sectionPath, getLabel }) => (
+          {visibleSections.map(({ sectionPath, getLabel }) => (
             <NavLink
               key={sectionPath}
               className={({ isActive }) =>
@@ -45,7 +49,9 @@ export function AdminLayout() {
   );
   return (
     <PageFrame header={pageHeader}>
-      <Outlet />
+      <RequireSignIn requiredRole="admin">
+        <Outlet />
+      </RequireSignIn>
     </PageFrame>
   );
 }

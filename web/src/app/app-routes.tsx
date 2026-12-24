@@ -1,4 +1,5 @@
 import type { RouteObject } from "react-router";
+import { RequireSignIn } from "@/features/account/RequireSignIn";
 import { CategoryPage } from "@/features/catalog/CategoryPage";
 import { HomePage } from "@/features/catalog/HomePage";
 import { ProductListPage } from "@/features/catalog/ProductListPage";
@@ -39,6 +40,25 @@ export const appRoutes: RouteObject[] = [
           { path: "/products", Component: ProductListPage },
           { path: "/products/:productId", Component: ProductPage },
           { path: "/categories/:categorySlug", Component: CategoryPage },
+          {
+            path: "/sign-in",
+            lazy: async () => ({ Component: (await import("@/features/account/SignInPage")).SignInPage }),
+          },
+          {
+            path: "/sign-up",
+            lazy: async () => ({ Component: (await import("@/features/account/SignUpPage")).SignUpPage }),
+          },
+          {
+            Component: RequireSignIn,
+            children: [
+              {
+                path: "/account",
+                lazy: async () => ({
+                  Component: (await import("@/features/account/ProfilePage")).ProfilePage,
+                }),
+              },
+            ],
+          },
           ...developerRoutes,
           { path: "*", Component: NotFoundMessage },
         ],
