@@ -7,3 +7,7 @@ export type FieldError = ContractSchemas["FieldError"];
 export type ProblemDetail = ContractSchemas["ProblemDetail"];
 export type Category = ContractSchemas["Category"];
 export type Product = ContractSchemas["Product"];
+export type User = ContractSchemas["User"];
+export type Role = ContractSchemas["Role"];
+export type RegisterRequest = ContractSchemas["RegisterRequest"];
+export type UpdateMeRequest = ContractSchemas["UpdateMeRequest"];

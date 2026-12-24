@@ -1,5 +1,6 @@
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, type ReactNode } from "react";
+import { usePrivateDataCleanup } from "@/shared/api/private-data";
 import { useDocumentLanguage, useLanguage } from "@/shared/language/use-language";
 
 type AppProvidersProps = { queryClient: QueryClient; children: ReactNode };
@@ -7,7 +8,17 @@ type AppProvidersProps = { queryClient: QueryClient; children: ReactNode };
 export function AppProviders({ queryClient, children }: AppProvidersProps) {
   useDocumentLanguage();
   useLanguageReload(queryClient);
-  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <PrivateDataCleanup />
+      {children}
+    </QueryClientProvider>
+  );
+}
+
+function PrivateDataCleanup() {
+  usePrivateDataCleanup();
+  return null;
 }
 
 /** Sorting by name and the texts of errors depend on the language, so lists are read again. */
