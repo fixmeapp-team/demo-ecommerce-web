@@ -17,11 +17,28 @@ final class InvalidFieldException extends BaseException
     /** @var list<FieldError> */
     private readonly array $fieldErrorItems;
 
+    private ?string $problemTitle = null;
+
     public function __construct(FieldError ...$fieldErrorItems)
     {
         $this->fieldErrorItems = array_values($fieldErrorItems);
 
         parent::__construct(trans_choice('problem.invalid_field_count', count($this->fieldErrorItems)));
+    }
+
+    /**
+     * Replaces the general title, "Some fields are invalid", for this case.
+     */
+    public function setProblemTitle(string $problemTitle): self
+    {
+        $this->problemTitle = $problemTitle;
+
+        return $this;
+    }
+
+    public function getProblemTitle(): ?string
+    {
+        return $this->problemTitle;
     }
 
     public function getErrorCode(): string

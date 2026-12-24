@@ -89,6 +89,16 @@ Validation rule names become the contract's field codes: `unique` → `already_t
 
 When an Action refuses a field after validation passed, it throws `InvalidFieldException` with the `FieldError` items, which looks the same to the client. `UniqueFieldGuard` does that when two requests save the same unique value at once.
 
+### Repeated requests
+
+Add `idempotency` (the key is optional) or `idempotency:required` after `auth:sanctum` to make a `POST` safe to repeat: with the same `Idempotency-Key` header, the first successful response comes back and nothing runs again.
+
+```php
+Route::post('orders', ...)->middleware('idempotency:required');
+```
+
+The key is saved in the same transaction as the request's changes. Failed requests save nothing, so their key can be used again.
+
 ### Language
 
 `Accept-Language` picks `vi` or `en` (default `vi`) for every request, and the response says which in `Content-Language`. Titles and messages come from `lang/{vi,en}/` (`problem.php`, `validation.php`). `GET /v1/languages` lists the supported languages; `App\Enums\LanguageCode` is the one list to change.
@@ -133,6 +143,15 @@ public function listProducts(ListProductRequest $listRequest, CursorPaginator $c
 - Sort columns are plain columns. For a multi-language column, use `TranslatedText::forRequestLanguage('name')` to sort by the request language (falling back to `vi`), and `...TranslatedText::forEveryLanguage('name')` to search it. A cursor of a name sort only works in the language it was made for.
 - Rows with `NULL` come first ascending and last descending.
 - A detail endpoint that accepts `include` takes a `DetailRequest` subclass, which gives `getIncludeRelationItems()`.
+
+## Scheduled work
+
+| When | What |
+|---|---|
+| Every minute | `CancelUnpaidOrders` cancels orders unpaid for 30 minutes (`ORDER_UNPAID_TIMEOUT_MINUTES`) and puts their stock back |
+| Every hour | Idempotency keys older than 24 hours are deleted |
+
+The scheduler does not start by itself. Run it with `./dev artisan schedule:work`; it needs no queue worker.
 
 ## Develop
 

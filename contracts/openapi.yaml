@@ -644,10 +644,13 @@ paths:
       description: |
         Turns the whole cart into an order in one step: checks that every product is
         active and in stock, takes the stock, snapshots each item's name, SKU and
-        price, and empties the cart. The order starts as `pending_payment`.
+        price, and empties the cart. The order starts as `pending_payment`. An order
+        that is not paid within 30 minutes may be canceled automatically, which puts
+        the stock back.
 
         Requires `Idempotency-Key`. Repeating the request with the same key returns
-        the first order with `200` instead of placing a second one.
+        the first order with `200` instead of placing a second one. A failed request
+        does not use up its key.
       security:
         - bearerAuth: []
       parameters:
@@ -1457,7 +1460,8 @@ components:
       required: true
       description: |
         A unique value per attempt, for example a UUID. Repeating the request with
-        the same key returns the first result. Keys are kept for at least 24 hours.
+        the same key returns the first successful result, as it was then. Keys are
+        kept for at least 24 hours.
       schema:
         type: string
         minLength: 1

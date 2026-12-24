@@ -4,6 +4,7 @@ use App\Exceptions\BaseException;
 use App\Http\Controllers\BaseController;
 use App\Http\Requests\BaseRequest;
 use App\Http\Resources\BaseResource;
+use App\Jobs\BaseJob;
 use App\Models\BaseModel;
 use App\Providers\BaseServiceProvider;
 
@@ -64,6 +65,7 @@ $baseClassRules = [
     'controllers extend BaseController' => ['*/Http/Controllers', 'Modules\*\Http\Controllers', BaseController::class],
     'form requests extend BaseRequest' => ['*/Http/Requests', 'Modules\*\Http\Requests', BaseRequest::class],
     'resources extend BaseResource' => ['*/Http/Resources', 'Modules\*\Http\Resources', BaseResource::class],
+    'jobs extend BaseJob' => ['*/Jobs', 'Modules\*\Jobs', BaseJob::class],
     'exceptions extend BaseException' => ['*/Exceptions', 'Modules\*\Exceptions', BaseException::class],
     'service providers extend BaseServiceProvider' => ['*/Providers', 'Modules\*\Providers', BaseServiceProvider::class],
 ];
@@ -80,12 +82,12 @@ foreach ($baseClassRules as $ruleName => [$folderPattern, $namespacePattern, $ba
     }
 }
 
-// Dependencies go one way: app ← UserAccount ← ProductCatalog ← ShoppingCart.
+// Dependencies go one way: app ← UserAccount ← ProductCatalog ← ShoppingCart ← OrderProcessing.
 arch('shared code does not depend on a module')
     ->expect('App')
     ->not->toUse('Modules');
 
-const MODULE_ORDER_ITEMS = ['UserAccount', 'ProductCatalog', 'ShoppingCart'];
+const MODULE_ORDER_ITEMS = ['UserAccount', 'ProductCatalog', 'ShoppingCart', 'OrderProcessing'];
 
 foreach (MODULE_ORDER_ITEMS as $modulePosition => $moduleName) {
     $laterModuleItems = array_slice(MODULE_ORDER_ITEMS, $modulePosition + 1);

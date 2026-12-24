@@ -24,7 +24,9 @@ Later features become new modules (for example `MarketPricing`) or additions to 
 ```
 backend-php/
 ├── app/                                         # shared code, namespace App\
-│   ├── Models/BaseModel.php                     # parent of every model
+│   ├── Models/
+│   │   ├── BaseModel.php                        # parent of every model
+│   │   └── IdempotencyKey.php                   # deleted after 24 hours by model:prune
 │   ├── Enums/
 │   │   ├── HealthStatus.php
 │   │   ├── CurrencyCode.php                     # VND, the only currency of v1
@@ -33,6 +35,7 @@ backend-php/
 │   ├── Exceptions/
 │   │   ├── BaseException.php                    # parent of every business exception
 │   │   ├── InvalidFieldException.php            # 422 from a business rule, naming the field
+│   │   ├── IdempotencyKeyReusedException.php    # 409 idempotency_key_reused
 │   │   ├── InvalidListQueryException.php        # 400 bad_request for list parameters
 │   │   └── InvalidCursorException.php           # 400 invalid_cursor
 │   ├── Rules/                                   # validation rules, named after their error code
@@ -65,8 +68,8 @@ backend-php/
 │   │       ├── AssignTraceId.php                # trace_id for logs and 500 answers
 │   │       ├── SetRequestLanguage.php           # Accept-Language → locale, with fallback
 │   │       ├── RejectMalformedJson.php          # 400 bad_request instead of an empty body
-│   │       └── HandleIdempotencyKey.php         # with the first order endpoint (#10)
-│   ├── Jobs/BaseJob.php                         # added with the first job
+│   │       └── HandleIdempotencyKey.php         # "idempotency" on a route: a repeated request runs once
+│   ├── Jobs/BaseJob.php                         # retries, timeout, logs the last failure
 │   ├── Events/BaseEvent.php                     # added with the first event
 │   ├── Listeners/BaseListener.php               # added with the first queued listener
 │   └── Providers/
@@ -110,8 +113,9 @@ backend-php/
     │   ├── Actions/
     │   │   ├── SaveProductCategory.php          # keeps categories one level deep
     │   │   ├── DeleteProductCategory.php        # refuses while products or child categories use it
-    │   │   └── SaveProductItem.php
-    │   ├── Exceptions/CategoryInUseException.php  # → 409 invalid_state
+    │   │   ├── SaveProductItem.php
+    │   │   └── ReserveItemStock.php, RestoreItemStock.php  # used by OrderProcessing
+    │   ├── Exceptions/CategoryInUseException.php, ItemShortageException.php
     │   ├── Models/ProductCategory.php           # table categories
     │   │   └── ProductItem.php                  # table products; queryVisible() is what shoppers see
     │   ├── Http/
@@ -127,7 +131,8 @@ backend-php/
     │   └── Tests/Feature/, Tests/Unit/
     │
     ├── ShoppingCart/
-    │   ├── Actions/AddCartItem.php, ChangeCartItemQuantity.php, RemoveCartItem.php, EmptyCart.php
+    │   ├── Actions/AddCartItem.php, ChangeCartItemQuantity.php, RemoveCartItem.php, EmptyCart.php,
+    │   │           CheckOutCart.php            # hands the items to PlaceOrder
     │   ├── Services/CartLock.php                # one change of a cart at a time
     │   ├── Models/CustomerCart.php, CartItem.php  # tables carts, cart_items
     │   ├── Http/
@@ -141,29 +146,26 @@ backend-php/
     │
     └── OrderProcessing/
         ├── Actions/
-        │   ├── PlaceOrder.php                   # transaction, locks product rows, copies item data
+        │   ├── PlaceOrder.php                   # one transaction: stock, order, cart
         │   ├── PayOrder.php
-        │   ├── CancelOrder.php                  # restores stock
-        │   ├── ShipOrder.php
-        │   └── DeliverOrder.php
+        │   └── CancelOrder.php                  # restores stock
         ├── Jobs/CancelUnpaidOrders.php          # scheduled; calls CancelOrder
         ├── Services/
         │   ├── OrderStatusTransition.php        # the only place status rules live
         │   ├── OrderCodeGenerator.php           # ORD-YYMM-NNNN
         │   └── FakePaymentGateway.php
-        ├── Exceptions/InvalidOrderStateException.php
-        ├── Enums/OrderStatus.php
+        ├── Exceptions/InvalidOrderStateException.php, PaymentFailedException.php
+        ├── Enums/OrderStatus.php, CancelSource.php, PaymentMethod.php, PaymentOutcome.php
         ├── Models/SalesOrder.php, OrderLineItem.php
-        ├── Policies/SalesOrderPolicy.php
         ├── Http/
-        │   ├── Controllers/CustomerOrderController.php, AdminOrderController.php
-        │   ├── Requests/PlaceOrderRequest.php, ListSalesOrderRequest.php, …
+        │   ├── Controllers/CustomerOrderController.php
+        │   ├── Requests/PlaceOrderRequest.php, PayOrderRequest.php, ListSalesOrderRequest.php
         │   └── Resources/SalesOrderResource.php, OrderLineItemResource.php
         ├── Database/
         │   ├── Migrations/
         │   └── Factories/SalesOrderFactory.php
         ├── Providers/OrderProcessingServiceProvider.php
-        ├── Routes/api_v1.php                    # /v1/me/orders, /v1/admin/orders
+        ├── Routes/api_v1.php                    # /v1/me/orders
         └── Tests/Feature/, Tests/Unit/
 ```
 
@@ -206,8 +208,8 @@ A test file sits in the same relative folder as the code it tests, with `Test` a
 |---|---|
 | `app/Http/Controllers/HealthCheckController.php` | `tests/Feature/Http/Controllers/HealthCheckControllerTest.php` |
 | `app/Models/BaseModel.php` | `tests/Feature/Models/BaseModelTest.php` |
-| `modules/OrderProcessing/Actions/PlaceOrder.php` | `modules/OrderProcessing/Tests/Feature/Actions/PlaceOrderTest.php` |
-| `modules/OrderProcessing/Services/OrderCodeGenerator.php` | `modules/OrderProcessing/Tests/Unit/Services/OrderCodeGeneratorTest.php` |
+| `modules/OrderProcessing/Jobs/CancelUnpaidOrders.php` | `modules/OrderProcessing/Tests/Feature/Jobs/CancelUnpaidOrdersTest.php` |
+| `modules/OrderProcessing/Services/OrderCodeGenerator.php` | `modules/OrderProcessing/Tests/Feature/Services/OrderCodeGeneratorTest.php` |
 
 - `Feature/` holds tests that boot Laravel (HTTP calls, database, config, translations); `Unit/` holds plain PHP tests. One class may have a test in each.
 - Only tests of code with no class of its own sit at the root of a suite: `tests/Unit/ArchitectureTest.php` (rules for the whole code base) and `tests/Feature/ApiRoutingTest.php` (routing in `bootstrap/app.php`). A new one is added to the list in `ArchitectureTest.php`.

@@ -22,7 +22,7 @@ This file is part of the contract, like `openapi.yaml`. A schema change updates 
    - cache keys start with the backend name (`php:`, `rust:`, `go:`);
    - queue names are the backend name (`php`, `rust`, `go`), so a worker never picks up another backend's job.
 8. **Storage settings**: InnoDB tables, `utf8mb4` with the `utf8mb4_unicode_ci` collation (Laravel's MySQL default). The collation compares text case-insensitively, so unique emails, usernames and slugs are case-insensitive too; emails and usernames are still stored lowercase. It also ignores accents, so code that looks a user up by email or username must compare the found value exactly before it checks the password. Column names avoid MySQL reserved words (no `key`, `year_month`, `order`).
-9. **Concurrency is handled in the database**, not in one backend's memory. Stock changes lock product rows (`SELECT … FOR UPDATE`), order codes come from `order_code_sequences` under a row lock, and idempotency keys rely on a unique index.
+9. **Concurrency is handled in the database**, not in one backend's memory. Stock changes lock product rows (`SELECT … FOR UPDATE`), stock that is put back stops at 2147483647 instead of failing, order codes come from `order_code_sequences` under a row lock, and idempotency keys rely on a unique index.
 
 ## Migrations
 
@@ -217,10 +217,12 @@ To get the next code, inside the order's transaction: `INSERT INTO order_code_se
 |---|---|---|---|
 | id | char(36) | no | |
 | user_id | char(36) | no | → `users.id`, `ON DELETE CASCADE` |
-| idempotency_key | varchar(255) | no | the `Idempotency-Key` header |
-| request_hash | char(64) | no | SHA-256 hex of method, path and body |
+| idempotency_key | varchar(255) | no | the `Idempotency-Key` header. Collation `utf8mb4_bin`: keys are case-sensitive |
+| request_hash | char(64) | no | SHA-256 hex of the method, the path (`/v1/me/orders`) and the raw body, joined with `\n` |
 | response_status | smallint | no | |
 | response_body | json | no | |
 | created_at | timestamp | no | rows older than 24 hours may be deleted |
 
 Unique: (`user_id`, `idempotency_key`).
+
+The row is inserted in the same transaction as the request's own changes, so a repeated request waits for the first one on the unique index. Only successful responses are kept.
