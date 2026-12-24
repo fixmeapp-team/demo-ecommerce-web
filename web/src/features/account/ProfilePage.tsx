@@ -1,7 +1,7 @@
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router";
 import type { User } from "@/shared/api/contract-models";
-import { ActionButton } from "@/shared/components/ActionButton";
+import { ActionButton, ButtonLink } from "@/shared/components/ActionButton";
 import { NoticeMessage } from "@/shared/components/NoticeMessage";
 import { PageHeading } from "@/shared/components/PageHeading";
 import { showToast } from "@/shared/components/toast-store";
@@ -20,16 +20,21 @@ export function ProfilePage() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeading title={texts.account.profile}>
-        <ActionButton
-          look="secondary"
-          onClick={async () => {
-            // Leave first: this page would ask to sign in again.
-            await navigate("/");
-            signOut();
-          }}
-        >
-          {texts.account.signOut}
-        </ActionButton>
+        <div className="flex flex-wrap gap-3">
+          <ButtonLink look="secondary" to="/orders">
+            {texts.order.listTitle}
+          </ButtonLink>
+          <ActionButton
+            look="secondary"
+            onClick={async () => {
+              // Leave first: this page would ask to sign in again.
+              await navigate("/");
+              signOut();
+            }}
+          >
+            {texts.account.signOut}
+          </ActionButton>
+        </div>
       </PageHeading>
       <p className="mb-4">
         <span className="font-medium">{texts.account.email}:</span> {currentUser.email}

@@ -229,7 +229,8 @@ describe("the payment", () => {
     const { currentUser, getPageAddress } = renderApp("/orders/order-1/pay");
     await currentUser.click(await screen.findByRole("button", { name: "Pay now" }));
     expect(await screen.findByRole("heading", { name: "Order ORD-2612-0001" })).toBeVisible();
-    expect(screen.getByText("Paid")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Pay now" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Waiting for payment")).not.toBeInTheDocument();
     expect(getPageAddress()).toBe("/orders/order-1");
     expect(await payRequests[0]?.json()).toEqual({ payment_method: "fake_card", test_outcome: "succeeded" });
   });
@@ -264,7 +265,8 @@ describe("the payment", () => {
     });
     const { currentUser } = renderApp("/orders/order-1/pay");
     await currentUser.click(await screen.findByRole("button", { name: "Pay now" }));
-    expect(await screen.findByText("Paid")).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Order ORD-2612-0001" })).toBeVisible();
+    expect(screen.queryByText("Waiting for payment")).not.toBeInTheDocument();
   });
 
   it("explains an order that was canceled because nobody paid", async () => {

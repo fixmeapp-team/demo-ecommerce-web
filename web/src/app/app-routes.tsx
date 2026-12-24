@@ -60,6 +60,12 @@ export const appRoutes: RouteObject[] = [
                 }),
               },
               {
+                path: "/orders",
+                lazy: async () => ({
+                  Component: (await import("@/features/order/OrderListPage")).OrderListPage,
+                }),
+              },
+              {
                 path: "/orders/:orderId",
                 lazy: async () => ({ Component: (await import("@/features/order/OrderPage")).OrderPage }),
               },

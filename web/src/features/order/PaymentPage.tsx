@@ -8,6 +8,7 @@ import { NoticeMessage } from "@/shared/components/NoticeMessage";
 import { PageHeading } from "@/shared/components/PageHeading";
 import { useLanguage } from "@/shared/language/use-language";
 import { usePayOrder } from "./order-api";
+import { makeOrderLine } from "./order-line";
 import { OrderLines } from "./OrderLines";
 import { OrderLoader } from "./OrderLoader";
 import { PaymentDeadline } from "./PaymentDeadline";
@@ -34,15 +35,7 @@ function PaymentForm({ shownOrder }: PaymentFormProps) {
       <NoticeMessage>{texts.payment.demoNotice}</NoticeMessage>
       <PaymentDeadline createdAt={shownOrder.created_at} />
       <section className="rounded-panel border border-line bg-surface p-4 sm:p-6">
-        <OrderLines
-          orderLines={(shownOrder.items ?? []).map((orderItem) => ({
-            lineId: orderItem.id,
-            productName: orderItem.name,
-            quantity: orderItem.quantity,
-            lineTotal: orderItem.line_total,
-          }))}
-          totalPrice={shownOrder.total}
-        />
+        <OrderLines orderLines={(shownOrder.items ?? []).map(makeOrderLine)} totalPrice={shownOrder.total} />
       </section>
       <CheckboxField
         checked={isDeclined}

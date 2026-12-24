@@ -132,6 +132,7 @@ export function CheckoutForm({ currentUser, cartLines, totalPrice, onOrderPlaced
             lineId: cartLine.lineId,
             productName: cartLine.productName,
             quantity: cartLine.quantity,
+            unitPrice: cartLine.unitPrice,
             lineTotal: cartLine.unitPrice * cartLine.quantity,
           }))}
           totalPrice={totalPrice}

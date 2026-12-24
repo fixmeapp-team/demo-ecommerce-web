@@ -4,10 +4,11 @@ import { NoticeMessage } from "@/shared/components/NoticeMessage";
 import { PageHeading } from "@/shared/components/PageHeading";
 import { formatDateTime } from "@/shared/format/format-value";
 import { useLanguage } from "@/shared/language/use-language";
-import { OrderLines } from "./OrderLines";
+import { useCancelOrder } from "./order-api";
+import { OrderActionButton } from "./OrderActionButton";
 import { OrderLoader } from "./OrderLoader";
+import { OrderSections } from "./OrderSections";
 import { OrderStatusBadge } from "./OrderStatusBadge";
-import { ShippingAddressBlock } from "./ShippingAddressBlock";
 
 export function OrderPage() {
   return <OrderLoader renderOrder={(shownOrder) => <OrderDetails shownOrder={shownOrder} />} />;
@@ -17,6 +18,10 @@ type OrderDetailsProps = { shownOrder: Order };
 
 function OrderDetails({ shownOrder }: OrderDetailsProps) {
   const { texts, languageCode } = useLanguage();
+  const cancelOrder = useCancelOrder(shownOrder.id);
+  const isUnpaid = shownOrder.status === "pending_payment";
+  const isPaid = shownOrder.status === "paid";
+  const isCanceled = shownOrder.status === "canceled";
   return (
     <>
       <PageHeading title={texts.order.title(shownOrder.code)}>
@@ -25,31 +30,25 @@ function OrderDetails({ shownOrder }: OrderDetailsProps) {
       <p className="mb-4 text-ink-soft">
         {texts.order.placedAt(formatDateTime(shownOrder.created_at, languageCode))}
       </p>
-      {shownOrder.status === "pending_payment" && (
-        <div className="mb-6 flex flex-wrap items-center gap-4">
-          <ButtonLink to={`/orders/${shownOrder.id}/pay`}>{texts.payment.payNow}</ButtonLink>
+      {(isUnpaid || isPaid) && (
+        <div className="mb-6 flex flex-wrap items-center gap-3">
+          {isUnpaid && <ButtonLink to={`/orders/${shownOrder.id}/pay`}>{texts.payment.payNow}</ButtonLink>}
+          <OrderActionButton
+            doneText={texts.order.cancelDone}
+            explanation={isPaid ? texts.order.cancelPaidText : texts.order.cancelUnpaidText}
+            isDangerous
+            label={texts.order.cancelLabel}
+            orderAction={cancelOrder}
+            question={texts.order.cancelQuestion}
+          />
         </div>
       )}
-      {shownOrder.status === "canceled" && shownOrder.paid_at === null && (
+      {isCanceled && (
         <NoticeMessage className="mb-6" tone="warning">
-          {texts.order.canceledUnpaid}
+          {shownOrder.paid_at === null ? texts.order.canceledUnpaid : texts.order.canceledPaid}
         </NoticeMessage>
       )}
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
-        <section className="rounded-panel border border-line bg-surface p-4 sm:p-6">
-          <h2 className="mb-2 text-xl font-semibold">{texts.checkout.summaryTitle}</h2>
-          <OrderLines
-            orderLines={(shownOrder.items ?? []).map((orderItem) => ({
-              lineId: orderItem.id,
-              productName: orderItem.name,
-              quantity: orderItem.quantity,
-              lineTotal: orderItem.line_total,
-            }))}
-            totalPrice={shownOrder.total}
-          />
-        </section>
-        <ShippingAddressBlock orderNote={shownOrder.note} shippingAddress={shownOrder.shipping_address} />
-      </div>
+      <OrderSections shownOrder={shownOrder} />
     </>
   );
 }
