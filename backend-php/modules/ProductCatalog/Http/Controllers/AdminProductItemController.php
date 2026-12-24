@@ -49,7 +49,7 @@ final class AdminProductItemController extends BaseController
     public function updateProduct(UpdateProductItemRequest $updateRequest, SaveProductItem $saveProductItem): AdminProductItemResource
     {
         return new AdminProductItemResource(
-            $saveProductItem->execute($updateRequest->getProductItem(), $updateRequest->getAttributeMap()),
+            $saveProductItem->execute($updateRequest->getProductItem(), $updateRequest->validated()),
         );
     }
 

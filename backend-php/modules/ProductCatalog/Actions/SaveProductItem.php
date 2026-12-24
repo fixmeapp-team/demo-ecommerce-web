@@ -12,28 +12,46 @@ use Modules\ProductCatalog\Models\ProductCategory;
 use Modules\ProductCatalog\Models\ProductItem;
 
 /**
- * Creates or updates a product. Only the fields that changed are written, so
- * an admin editing the price does not undo a sale's stock change.
+ * Creates or updates a product. An update works on the row as it is now, not
+ * as it was when the request was validated, so it neither undoes nor misses
+ * what a sale or another admin changed in between.
  */
 final class SaveProductItem
 {
     /**
-     * @param  array<string, mixed>  $attributeMap  Validated fields; those left out do not change.
+     * @param  array<string, mixed>  $attributeMap  Validated fields; those left out do not change, nor do
+     *                                              the languages left out of "name" and "description".
      */
     public function execute(ProductItem $productItem, array $attributeMap): ProductItem
     {
         return UniqueFieldGuard::run('sku', fn (): ProductItem => DB::transaction(function () use ($productItem, $attributeMap): ProductItem {
-            $productItem->fill($attributeMap);
-
-            // The category may have been deleted since the request was validated.
-            if ($productItem->isDirty('category_id')
-                && ProductCategory::query()->sharedLock()->find($productItem->category_id) === null) {
-                throw new InvalidFieldException(new FieldError('category_id', 'not_found', (string) __('validation.exists', ['attribute' => 'category_id'])));
+            // The category first, then the product: DeleteProductCategory locks in the same order.
+            if (isset($attributeMap['category_id'])) {
+                $attributeMap['category_id'] = $this->lockCategory($attributeMap['category_id'])->id;
             }
 
-            $productItem->save();
+            if ($productItem->exists) {
+                $productItem = ProductItem::query()->lockForUpdate()->findOrFail($productItem->id);
+            }
+
+            foreach (['name', 'description'] as $fieldName) {
+                if (isset($attributeMap[$fieldName])) {
+                    $attributeMap[$fieldName] = [...$productItem->getAttribute($fieldName) ?? [], ...$attributeMap[$fieldName]];
+                }
+            }
+
+            $productItem->fill($attributeMap)->save();
 
             return $productItem;
         }));
+    }
+
+    /**
+     * The category may have been deleted since the request was validated.
+     */
+    private function lockCategory(string $categoryId): ProductCategory
+    {
+        return ProductCategory::query()->sharedLock()->find($categoryId)
+            ?? throw new InvalidFieldException(new FieldError('category_id', 'not_found', (string) __('validation.exists', ['attribute' => 'category_id'])));
     }
 }

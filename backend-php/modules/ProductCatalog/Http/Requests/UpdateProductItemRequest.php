@@ -29,25 +29,6 @@ final class UpdateProductItemRequest extends BaseRequest
     }
 
     /**
-     * @return array<string, mixed>
-     */
-    public function getAttributeMap(): array
-    {
-        $attributeMap = $this->validated();
-        $productItem = $this->getProductItem();
-
-        if (isset($attributeMap['name'])) {
-            $attributeMap['name'] = [...$productItem->name, ...$attributeMap['name']];
-        }
-
-        if (isset($attributeMap['description'])) {
-            $attributeMap['description'] = [...$productItem->description ?? [], ...$attributeMap['description']];
-        }
-
-        return $attributeMap;
-    }
-
-    /**
      * @return array<string, list<mixed>>
      */
     public function rules(): array
