@@ -13,3 +13,7 @@ export type RegisterRequest = ContractSchemas["RegisterRequest"];
 export type UpdateMeRequest = ContractSchemas["UpdateMeRequest"];
 export type Cart = ContractSchemas["Cart"];
 export type CartItem = ContractSchemas["CartItem"];
+export type Order = ContractSchemas["Order"];
+export type OrderItem = ContractSchemas["OrderItem"];
+export type OrderStatus = ContractSchemas["OrderStatus"];
+export type PlaceOrderRequest = ContractSchemas["PlaceOrderRequest"];

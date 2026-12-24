@@ -9,10 +9,12 @@ export type StoredText = {
 };
 
 /**
- * One text kept in `localStorage`. When the browser refuses to store it (blocked
- * or full), it lasts until the page is closed.
+ * One text kept in the browser: in `localStorage`, for every tab and until it is
+ * removed, or with `isPerTab` in `sessionStorage`, until the tab is closed. When
+ * the browser refuses to store it (blocked or full), it lasts until the page is closed.
  */
-export function createStoredText(shortKey: string): StoredText {
+export function createStoredText(shortKey: string, { isPerTab = false } = {}): StoredText {
+  const getStorage = () => (isPerTab ? sessionStorage : localStorage);
   const storageKey = `demo-shop.${shortKey}`;
   const changeListeners = new Set<() => void>();
   let isStorageRefused = false;
@@ -21,7 +23,7 @@ export function createStoredText(shortKey: string): StoredText {
   const readText = () => {
     if (isStorageRefused) return memoryText;
     try {
-      return localStorage.getItem(storageKey);
+      return getStorage().getItem(storageKey);
     } catch {
       return memoryText;
     }
@@ -30,8 +32,8 @@ export function createStoredText(shortKey: string): StoredText {
   const writeText = (storedText: string | null) => {
     memoryText = storedText;
     try {
-      if (storedText === null) localStorage.removeItem(storageKey);
-      else localStorage.setItem(storageKey, storedText);
+      if (storedText === null) getStorage().removeItem(storageKey);
+      else getStorage().setItem(storageKey, storedText);
       isStorageRefused = false;
     } catch {
       isStorageRefused = true;

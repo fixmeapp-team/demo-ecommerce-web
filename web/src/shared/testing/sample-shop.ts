@@ -1,4 +1,4 @@
-import type { Cart, CartItem, Category, Product, User } from "@/shared/api/contract-models";
+import type { Cart, CartItem, Category, Order, Product, User } from "@/shared/api/contract-models";
 
 const SAMPLE_TIME = "2026-12-05T08:30:00Z";
 
@@ -76,5 +76,46 @@ export function makeCart(...cartItems: CartItem[]): Cart {
     currency: "VND",
     subtotal: totalPrice,
     total: totalPrice,
+  };
+}
+
+/** An order of one speaker, waiting for payment. */
+export function makeOrder(changedPart: Partial<Order> = {}): Order {
+  const { name, sku } = makeProduct();
+  return {
+    id: "order-1",
+    code: "ORD-2612-0001",
+    user_id: "user-1",
+    status: "pending_payment",
+    currency: "VND",
+    subtotal: 200_000,
+    shipping_fee: 0,
+    total: 200_000,
+    shipping_address: {
+      recipient_name: "Nguyễn Văn An",
+      phone: "+84901234567",
+      address_line_1: "12 Lý Tự Trọng",
+      address_line_2: null,
+      city: "Hồ Chí Minh",
+    },
+    note: null,
+    paid_at: null,
+    shipped_at: null,
+    delivered_at: null,
+    canceled_at: null,
+    items: [
+      {
+        id: "item-1",
+        product_id: "product-1",
+        sku,
+        name,
+        unit_price: 100_000,
+        quantity: 2,
+        line_total: 200_000,
+      },
+    ],
+    created_at: SAMPLE_TIME,
+    updated_at: SAMPLE_TIME,
+    ...changedPart,
   };
 }

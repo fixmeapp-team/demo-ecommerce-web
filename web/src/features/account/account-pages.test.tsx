@@ -137,7 +137,7 @@ describe("signing in", () => {
     const { getPageAddress } = await trySignIn(" an@example.com ");
     await waitFor(() => expect(getPageAddress()).toBe("/"));
     expect(await loginRequests[0]?.json()).toEqual({ login: "an@example.com", password: "secret-123" });
-    expect(await screen.findByRole("link", { name: "My account" })).toBeVisible();
+    expect(await screen.findByRole("link", { name: /^My account/ })).toBeVisible();
   });
 
   it("says one thing for a wrong name or password, and clears the password", async () => {
