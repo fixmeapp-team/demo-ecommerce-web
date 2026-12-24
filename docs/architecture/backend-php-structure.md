@@ -34,7 +34,8 @@ backend-php/
 │   │   ├── InvalidListQueryException.php        # 400 bad_request for list parameters
 │   │   └── InvalidCursorException.php           # 400 invalid_cursor
 │   ├── Rules/                                   # validation rules, named after their error code
-│   │   └── InvalidPhone.php                     # invalid_phone unless E.164
+│   │   ├── InvalidPhone.php                     # invalid_phone unless E.164
+│   │   └── TooLong.php                          # too_long, counted in bytes
 │   ├── Services/
 │   │   ├── CheckConstraint.php                  # CHECK constraints for migrations
 │   │   ├── UniqueFieldGuard.php                 # lost race on a unique column → already_taken

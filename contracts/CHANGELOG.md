@@ -14,3 +14,6 @@ All changes to `openapi.yaml`. Within `/v1`, only additive changes are allowed.
 - `GET /v1/health`: readiness check with the `database` check (#16).
 - Shared schemas: `ProblemDetail`, `FieldError`, `HealthReport`, `HealthCheck`, `HealthStatus`.
 - `NoStore` header: `Cache-Control` must include `no-store`; other directives may follow.
+- A request body that is not `application/json` is `400 bad_request` (#6).
+- Passwords are at most 72 bytes, the most that bcrypt uses (#6).
+- Signing in needs the exact email apart from its case: `ádmin@` is not `admin@`, although the collation finds it (#6).
