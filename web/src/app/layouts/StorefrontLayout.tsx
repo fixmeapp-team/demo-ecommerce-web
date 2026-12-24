@@ -1,4 +1,6 @@
 import { Link, Outlet } from "react-router";
+import { CategoryNavigation } from "@/features/catalog/CategoryNavigation";
+import { ProductSearchForm } from "@/features/catalog/ProductSearchForm";
 import { LanguageSwitch } from "@/shared/components/LanguageSwitch";
 import { useLanguage } from "@/shared/language/use-language";
 import { PageFrame } from "./PageFrame";
@@ -11,10 +13,14 @@ export function StorefrontLayout() {
         <Link className="text-xl font-bold text-brand" to="/">
           {texts.shopName}
         </Link>
+        <div className="order-last w-full sm:order-none sm:w-auto">
+          <ProductSearchForm />
+        </div>
         <div className="ml-auto flex items-center gap-2">
           <LanguageSwitch />
         </div>
       </div>
+      <CategoryNavigation />
     </header>
   );
   const pageFooter = (
