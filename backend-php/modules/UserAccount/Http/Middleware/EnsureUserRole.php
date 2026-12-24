@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The one check for admin-only endpoints. Every module uses it as "role:admin",
- * after "auth:sanctum": 401 without a valid token, 403 with another role.
+ * after "auth:sanctum": 401 without a valid token, 403 without the role.
  */
 final class EnsureUserRole
 {
@@ -26,7 +26,7 @@ final class EnsureUserRole
             throw new AuthenticationException;
         }
 
-        if ($currentUser->role !== RoleCode::from($roleName)) {
+        if (! $currentUser->hasRole(RoleCode::from($roleName))) {
             throw new AuthorizationException;
         }
 
