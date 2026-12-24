@@ -19,7 +19,7 @@ use Modules\ProductCatalog\Database\Factories\ProductItemFactory;
  * and carts point to it.
  *
  * @property string $id
- * @property string $category_id
+ * @property string|null $category_id Null only on a deleted product whose category was deleted later.
  * @property string $sku
  * @property array<string, string> $name Text by language code.
  * @property array<string, string>|null $description Text by language code.
@@ -39,6 +39,15 @@ final class ProductItem extends BaseModel
     use HasFactory;
 
     use SoftDeletes;
+
+    /**
+     * One trillion đồng. A full cart (50 products, 99 of each) then stays below
+     * the largest integer that JavaScript clients read exactly.
+     */
+    public const int MAX_PRICE = 1_000_000_000_000;
+
+    /** The largest value of a MySQL integer column. */
+    public const int MAX_STOCK_QUANTITY = 2_147_483_647;
 
     protected $table = 'products';
 

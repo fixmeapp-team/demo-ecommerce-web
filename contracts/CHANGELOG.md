@@ -13,7 +13,13 @@ All changes to `openapi.yaml`. Within `/v1`, only additive changes are allowed.
 - `GET /up`: liveness check (#16).
 - `GET /v1/health`: readiness check with the `database` check (#16).
 - Shared schemas: `ProblemDetail`, `FieldError`, `HealthReport`, `HealthCheck`, `HealthStatus`.
+- Upper limits for `price`, `stock_quantity` and `position` in the admin catalog requests (#8).
 - `NoStore` header: `Cache-Control` must include `no-store`; other directives may follow.
+
+### Changed
+- `PATCH` on categories and products changes only the languages sent inside `name` and `description` (#8).
+- `DELETE /v1/admin/products/{product_id}`: cart items of the product are kept and flagged, as `CartItem` already said (#8).
+- `products.category_id` may be null, only on deleted products, so a category with no other products can be deleted (#8).
 - A request body that is not `application/json` is `400 bad_request` (#6).
 - Passwords are at most 72 bytes, the most that bcrypt uses (#6).
 - Users have `first_name`, `middle_name` and `last_name` instead of `name`, an optional unique `username`, and `phone_country_code` next to `phone` (#6).

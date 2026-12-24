@@ -36,7 +36,9 @@ backend-php/
 │   │   └── InvalidCursorException.php           # 400 invalid_cursor
 │   ├── Rules/                                   # validation rules, named after their error code
 │   │   ├── InvalidPhone.php                     # invalid_phone unless E.164
-│   │   └── TooLong.php                          # too_long, counted in bytes
+│   │   ├── MissingDefaultLanguage.php, NotSupported.php
+│   │   ├── TooLong.php                          # too_long, counted in bytes
+│   │   └── TranslatedTextRuleSet.php            # rules of a {vi, en} field
 │   ├── Services/
 │   │   ├── CheckConstraint.php                  # CHECK constraints for migrations
 │   │   ├── UniqueFieldGuard.php                 # lost race on a unique column → already_taken
@@ -104,17 +106,23 @@ backend-php/
     │   └── Tests/Feature/, Tests/Unit/
     │
     ├── ProductCatalog/
+    │   ├── Actions/
+    │   │   ├── SaveProductCategory.php          # keeps categories one level deep
+    │   │   ├── DeleteProductCategory.php        # refuses while products or child categories use it
+    │   │   └── SaveProductItem.php
+    │   ├── Exceptions/CategoryInUseException.php  # → 409 invalid_state
     │   ├── Models/ProductCategory.php           # table categories
     │   │   └── ProductItem.php                  # table products; queryVisible() is what shoppers see
     │   ├── Http/
-    │   │   ├── Controllers/ProductCategoryController.php, ProductItemController.php
-    │   │   ├── Requests/ListProductCategoryRequest.php, ListProductItemRequest.php, ShowProductItemRequest.php
-    │   │   └── Resources/ProductCategoryResource.php, ProductItemResource.php
+    │   │   ├── Controllers/ProductCategoryController.php, ProductItemController.php,
+    │   │   │               AdminProductCategoryController.php, AdminProductItemController.php
+    │   │   ├── Requests/ListProductItemRequest.php, CreateProductItemRequest.php, …
+    │   │   └── Resources/ProductCategoryResource.php, ProductItemResource.php, AdminProductItemResource.php
     │   ├── Database/
     │   │   ├── Migrations/
     │   │   └── Factories/ProductCategoryFactory.php, ProductItemFactory.php
     │   ├── Providers/ProductCatalogServiceProvider.php
-    │   ├── Routes/api_v1.php                    # /v1/categories, /v1/products
+    │   ├── Routes/api_v1.php                    # /v1/categories, /v1/products, /v1/admin/categories, /v1/admin/products
     │   └── Tests/Feature/, Tests/Unit/
     │
     └── OrderProcessing/
@@ -159,7 +167,7 @@ Inside a module, folders copy Laravel's own `app/` layout, so anyone who knows L
 | `Exceptions/` | Business errors, each mapped to an error `code` | `…Exception` |
 | `Enums/` | Backed enums for status and type values | Noun: `OrderStatus` |
 | `Models/` | Eloquent models | Noun: `SalesOrder` |
-| `Policies/` | Who may do what with a model | `…Policy` |
+| `Policies/` | Who may do what with a model, when `role:admin` and queries limited to the user's own rows are not enough (none yet) | `…Policy` |
 | `Http/Controllers/` | Thin: validate, authorize, call one Action or read, return a Resource | `…Controller` |
 | `Http/Requests/` | Validation; `List…Request` also defines the allowed `sort`, `filter` and `include` fields | `…Request` |
 | `Http/Resources/` | The JSON shape; translates table names to contract names | `…Resource` |
@@ -199,7 +207,7 @@ A base class is a place to change framework behaviour once for every class of a 
 |---|---|---|---|
 | Models | `BaseModel` | `Model` | UUID v7 primary keys (`HasUuids`); dates serialized as RFC 3339 UTC with `Z`. `UserAccount` extends it too and adds Laravel's auth traits and interfaces itself. |
 | Controllers | `BaseController` | — | `AuthorizesRequests`, so `$this->authorize()` works. Replaces the skeleton's empty `app/Http/Controllers/Controller`. |
-| Form requests | `BaseRequest` | `FormRequest` | `authorize()` returns `true`, because Policies run in controllers. Validation errors become `422` problem details. |
+| Form requests | `BaseRequest` | `FormRequest` | `authorize()` returns `true`, because access is checked outside: `role:admin` on admin routes, and queries limited to the user's own rows. Validation errors become `422` problem details. |
 | List requests | `ListRequest` | `BaseRequest` | Shared `limit`, `cursor`, `sort`, `filter`, `q`, `include`, `include_total` rules, answered with `400 bad_request`; each `List…Request` declares only its allowed fields. |
 | Detail requests | `DetailRequest` | `BaseRequest` | `include` for detail endpoints, answered with `400 bad_request`; each subclass declares its relations. |
 | API resources | `BaseResource` | `JsonResource` | No `{"data": …}` wrapper, as the contract requires. |
@@ -219,7 +227,7 @@ Pest architecture tests (`tests/Unit/ArchitectureTest.php`) enforce the shape: A
 ## Request flow
 
 ```
-Route → Controller → FormRequest (validate) → Policy (authorize) → Action → Model → Resource
+Route (auth:sanctum, role:admin) → Controller → FormRequest (validate) → Action → Model → Resource
 ```
 
 Reads skip the Action: `Controller → List…Request → query → Resource`.

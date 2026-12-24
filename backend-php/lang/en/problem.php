@@ -29,10 +29,14 @@ return [
     'invalid_field_count' => ':count field is invalid|:count fields are invalid',
     'failed_health_check_count' => ':count health check failed|:count health checks failed',
     'invalid_cursor' => 'Start again from the first page.',
+    'category_in_use' => 'The category still has products or child categories.',
     'json_expected' => 'Send the request body as JSON, with Content-Type: application/json.',
     'malformed_json' => 'The request body is not valid JSON.',
     'field_errors' => [
         'invalid_phone' => 'The :attribute must be a phone number in international format, such as +84901234567.',
+        'missing_default_language' => 'The :attribute needs a Vietnamese (vi) text.',
+        'not_supported' => 'The :attribute must be one of: :values.',
+        'too_deep' => 'Categories can only be one level deep.',
         'too_long' => 'The :attribute must not be longer than :max bytes. Accented letters take 2 or 3 bytes.',
     ],
     'list_query' => [

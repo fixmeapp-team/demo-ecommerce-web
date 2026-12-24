@@ -128,7 +128,7 @@ Index: (`parent_id`, `position`).
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | id | char(36) | no | |
-| category_id | char(36) | no | → `categories.id`, `ON DELETE RESTRICT` |
+| category_id | char(36) | yes | → `categories.id`, `ON DELETE RESTRICT`; null only on a deleted product whose category was deleted later |
 | sku | varchar(64) | no | unique, deleted products included |
 | name | json | no | `vi` required |
 | description | json | yes | |
