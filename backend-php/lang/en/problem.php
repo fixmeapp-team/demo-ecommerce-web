@@ -33,6 +33,7 @@ return [
     'category_in_use' => 'The category still has products or child categories.',
     'idempotency_key_invalid' => 'Idempotency-Key must be 1 to 255 plain characters.',
     'idempotency_key_required' => 'Send an Idempotency-Key header with a new value for each order.',
+    'json_expected' => 'Send the request body as JSON, with Content-Type: application/json.',
     'malformed_json' => 'The request body is not valid JSON.',
     'field_errors' => [
         'invalid_phone' => 'The :attribute must be a phone number in international format, such as +84901234567.',
@@ -44,6 +45,7 @@ return [
         'low_stock' => 'Only :count left in stock.',
         'too_many_items' => 'A cart can hold at most :max different products.',
         'too_deep' => 'Categories can only be one level deep.',
+        'too_long' => 'The :attribute must not be longer than :max bytes. Accented letters take 2 or 3 bytes.',
     ],
     'order_state' => [
         'current' => [

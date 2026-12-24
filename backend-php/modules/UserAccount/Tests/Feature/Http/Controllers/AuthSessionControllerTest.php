@@ -74,7 +74,8 @@ describe('POST /v1/auth/register', function () {
         'invalid email' => [['email' => 'an.nguyen'], 'email', 'invalid_email'],
         'email of another type' => [['email' => ['a@example.com']], 'email', 'invalid_type'],
         'password of 7 characters' => [['password' => '1234567'], 'password', 'too_short'],
-        'long password' => [['password' => str_repeat('p', 256)], 'password', 'too_long'],
+        'password of 73 bytes' => [['password' => str_repeat('p', 73)], 'password', 'too_long'],
+        'password of 25 three-byte letters' => [['password' => str_repeat('ậ', 25)], 'password', 'too_long'],
         'password with a NUL character' => [['password' => "12345678\0"], 'password', 'invalid_format'],
         'local phone' => [['phone' => '0901234567'], 'phone', 'invalid_phone'],
         'phone as a number' => [['phone' => 84901234567], 'phone', 'invalid_type'],
@@ -163,6 +164,22 @@ describe('POST /v1/auth/login', function () {
             ->assertHeader('Retry-After')
             ->assertJsonPath('code', 'rate_limited');
         $this->postJson('/v1/auth/login', ['email' => 'other@example.com', 'password' => 'wrong-password'])->assertUnauthorized();
+    });
+
+    it('needs the exact email, although MySQL ignores accents', function () {
+        UserAccount::factory()->create(['email' => 'admin@example.com']);
+
+        $this->postJson('/v1/auth/login', ['email' => 'ádmin@example.com', 'password' => UserAccountFactory::DEFAULT_PASSWORD])
+            ->assertUnauthorized()
+            ->assertJsonPath('code', 'invalid_credentials');
+    });
+
+    it('uses every character of the longest password', function () {
+        $longestPassword = str_repeat('ậ', 24);
+        $this->postJson('/v1/auth/register', makeRegisterBody(['password' => $longestPassword]))->assertCreated();
+
+        $this->postJson('/v1/auth/login', ['email' => 'an.nguyen@example.com', 'password' => $longestPassword])->assertOk();
+        $this->postJson('/v1/auth/login', ['email' => 'an.nguyen@example.com', 'password' => "{$longestPassword}x"])->assertUnauthorized();
     });
 
     it('does not count successful sign-ins', function () {

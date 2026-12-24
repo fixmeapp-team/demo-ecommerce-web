@@ -22,3 +22,6 @@ All changes to `openapi.yaml`. Within `/v1`, only additive changes are allowed.
 - `products.category_id` may be null, only on deleted products, so a category with no other products can be deleted (#8).
 - Cart: a `quantity` above the stock is accepted and flagged; only a product with no stock is refused. `subtotal` includes unavailable items (#9).
 - Orders: only successful responses are kept for an `Idempotency-Key`, `request_hash` is defined exactly, and unpaid orders may be canceled after 30 minutes (#10).
+- A request body that is not `application/json` is `400 bad_request` (#6).
+- Passwords are at most 72 bytes, the most that bcrypt uses (#6).
+- Signing in needs the exact email apart from its case: `ádmin@` is not `admin@`, although the collation finds it (#6).
