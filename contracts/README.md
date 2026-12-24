@@ -8,6 +8,7 @@ The three backends also share one MySQL 8.4 database, `demo_ecommerce` by defaul
 |---|---|
 | `openapi.yaml` | The HTTP API |
 | `database.md` | The shared database schema and migrations |
+| `fixtures/` | The demo shop that every backend's seeder loads |
 
 ## Rules
 
@@ -51,6 +52,10 @@ Canceling puts the stock back. Any other transition answers `409 invalid_state`.
 
 `/up` is built into Laravel, Laravel for Rust and Laravel for Go. Only its status code is part of the contract; each framework returns its own HTML page. `/v1/health` returns JSON that is identical in all three backends. It is the only endpoint besides `/up` that needs no authentication.
 
+## Testing
+
+[`contract-tests/`](../contract-tests/README.md) checks a running backend, and the database it migrated, against these files. A new endpoint, error code or table needs a test there; the suite fails until it has one.
+
 ## Linting
 
 The contract is checked with [Spectral](https://github.com/stoplightio/spectral) and the rules in `.spectral.yaml`: the standard OpenAPI rules plus snake_case field names, the `/v1` path prefix, and problem details for every error response.
@@ -79,7 +84,7 @@ Details the tickets left open, chosen in the contract (#3). Change them in revie
 | Shipping fee (#10) | `shipping_fee` field, always `0` in v1. |
 | How to force a failed fake payment (#10) | `test_outcome: failed` in the pay request. |
 | Admin cancel of a `shipped` order (#11) | Allowed, and puts the stock back. |
-| Auto-cancel of unpaid orders after 30 minutes (#10) | Not in the contract: it does not change any endpoint. |
+| Auto-cancel of unpaid orders after 30 minutes (#10) | Kept. `POST /v1/me/orders` mentions it; no endpoint changes. |
 | Wrong username, email or password | `401 invalid_credentials`, never saying which one was wrong. |
 | Password length | At least 8 characters. |
 | Reusing an `Idempotency-Key` with a different body | `409 idempotency_key_reused`. |

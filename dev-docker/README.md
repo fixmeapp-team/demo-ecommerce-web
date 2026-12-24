@@ -48,6 +48,7 @@ Packages and builds run in the right container:
 ./dev install / ./dev update [php|rust|go|web]   # install or update dependencies
 ./dev test / ./dev lint [php|rust|go|web]        # tests and linters
 ./dev build-web                             # production build of the web app (web/dist)
+./dev contract-test php                     # check a running backend against the contract (contract-tests/)
 ```
 
 Services are named `php`, `rust`, `go`, `web` and `db` on the command line. A command that takes services acts on all of them when none is given; `install`, `update`, `test` and `lint` skip projects that have not been scaffolded yet.

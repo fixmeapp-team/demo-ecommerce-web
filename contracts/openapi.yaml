@@ -20,6 +20,8 @@ info:
       not supported.
     - Text that admins write (`name`, `description`) is an object keyed by language:
       `{"vi": "...", "en": "..."}`. A missing language is left out, never empty.
+    - Text in a request body is trimmed, except passwords. Text that is then empty
+      counts as `null`: it clears an optional field, and is `required` in a required one.
     - Ids are UUID v7 strings. Timestamps are RFC 3339 in UTC with `Z`.
     - Money is an integer number of đồng with one `currency` field per resource.
       v1 only accepts `VND`.
@@ -494,6 +496,8 @@ paths:
       description: |
         Adding a product that is already in the cart adds to its quantity.
         Limits: `quantity` 1–99 per item, at most 50 different products per cart.
+        A product with no stock is refused. A `quantity` above the stock is accepted:
+        the item then shows a lower `available_quantity`.
       security:
         - bearerAuth: []
       requestBody:
@@ -520,7 +524,7 @@ paths:
           description: |
             Code `validation_failed`. Field error codes:
             `product_id`: `required`, `not_found` (unknown or inactive product),
-            `out_of_stock`; `quantity`: `out_of_range` (outside 1–99, also after adding
+            `out_of_stock` (none left); `quantity`: `out_of_range` (outside 1–99, also after adding
             to an existing item); `items`: `too_many_items` (a 51st product).
           content:
             application/problem+json:
@@ -642,10 +646,13 @@ paths:
       description: |
         Turns the whole cart into an order in one step: checks that every product is
         active and in stock, takes the stock, snapshots each item's name, SKU and
-        price, and empties the cart. The order starts as `pending_payment`.
+        price, and empties the cart. The order starts as `pending_payment`. An order
+        that is not paid within 30 minutes may be canceled automatically, which puts
+        the stock back.
 
         Requires `Idempotency-Key`. Repeating the request with the same key returns
-        the first order with `200` instead of placing a second one.
+        the first order with `200` instead of placing a second one. A failed request
+        does not use up its key.
       security:
         - bearerAuth: []
       parameters:
@@ -1455,7 +1462,8 @@ components:
       required: true
       description: |
         A unique value per attempt, for example a UUID. Repeating the request with
-        the same key returns the first result. Keys are kept for at least 24 hours.
+        the same key returns the first successful result, as it was then. Keys are
+        kept for at least 24 hours.
       schema:
         type: string
         minLength: 1
@@ -1471,7 +1479,7 @@ components:
 
   responses:
     BadRequest:
-      description: "Code `bad_request`: malformed JSON, a body that is not `application/json`, or an unknown or invalid parameter."
+      description: "Code `bad_request`: malformed JSON, a body that is not a JSON object sent as `application/json`, or an unknown or invalid parameter."
       content:
         application/problem+json:
           schema:
@@ -2208,6 +2216,7 @@ components:
           $ref: "#/components/schemas/Currency"
         subtotal:
           $ref: "#/components/schemas/Amount"
+          description: Sum of every `line_total`, unavailable items included.
         total:
           $ref: "#/components/schemas/Amount"
           description: Equal to `subtotal` in v1 (no shipping fee, discounts or tax).

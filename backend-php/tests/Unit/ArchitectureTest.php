@@ -4,6 +4,7 @@ use App\Exceptions\BaseException;
 use App\Http\Controllers\BaseController;
 use App\Http\Requests\BaseRequest;
 use App\Http\Resources\BaseResource;
+use App\Jobs\BaseJob;
 use App\Models\BaseModel;
 use App\Providers\BaseServiceProvider;
 
@@ -64,6 +65,7 @@ $baseClassRules = [
     'controllers extend BaseController' => ['*/Http/Controllers', 'Modules\*\Http\Controllers', BaseController::class],
     'form requests extend BaseRequest' => ['*/Http/Requests', 'Modules\*\Http\Requests', BaseRequest::class],
     'resources extend BaseResource' => ['*/Http/Resources', 'Modules\*\Http\Resources', BaseResource::class],
+    'jobs extend BaseJob' => ['*/Jobs', 'Modules\*\Jobs', BaseJob::class],
     'exceptions extend BaseException' => ['*/Exceptions', 'Modules\*\Exceptions', BaseException::class],
     'service providers extend BaseServiceProvider' => ['*/Providers', 'Modules\*\Providers', BaseServiceProvider::class],
 ];
@@ -80,14 +82,27 @@ foreach ($baseClassRules as $ruleName => [$folderPattern, $namespacePattern, $ba
     }
 }
 
-// Dependencies go one way: app ← UserAccount ← later modules.
+// Dependencies go one way: app ← UserAccount ← ProductCatalog ← ShoppingCart ← OrderProcessing.
 arch('shared code does not depend on a module')
     ->expect('App')
     ->not->toUse('Modules');
 
-arch('accounts do not depend on later modules')
-    ->expect('Modules\UserAccount')
-    ->not->toUse('Modules\ProductCatalog');
+const MODULE_ORDER_ITEMS = ['UserAccount', 'ProductCatalog', 'ShoppingCart', 'OrderProcessing'];
+
+foreach (MODULE_ORDER_ITEMS as $modulePosition => $moduleName) {
+    $laterModuleItems = array_slice(MODULE_ORDER_ITEMS, $modulePosition + 1);
+
+    if ($laterModuleItems !== []) {
+        arch("{$moduleName} does not depend on later modules")
+            ->expect("Modules\\{$moduleName}")
+            ->not->toUse(array_map(fn (string $laterModule): string => "Modules\\{$laterModule}", $laterModuleItems));
+    }
+}
+
+test('every module has its place in the dependency order', function () {
+    expect(array_map(basename(...), glob(dirname(__DIR__, 2).'/modules/*', GLOB_ONLYDIR)))
+        ->toEqualCanonicalizing(MODULE_ORDER_ITEMS);
+});
 
 // A module's business Services are called by its Actions only. The app-wide
 // services in app/Services (health checks, paginator, translated text) have no
@@ -111,6 +126,7 @@ if (hasModuleFolder('*/Services', '*/Http/Controllers')) {
 const ROOT_TEST_FILE_ITEMS = [
     'tests/Unit/ArchitectureTest.php',      // rules for the whole code base
     'tests/Feature/ApiRoutingTest.php',     // routing in bootstrap/app.php
+    'tests/Feature/DatabaseSeederTest.php', // database/seeders
 ];
 
 /**

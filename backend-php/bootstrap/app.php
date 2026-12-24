@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AssignTraceId;
+use App\Http\Middleware\HandleIdempotencyKey;
 use App\Http\Middleware\RejectMalformedJson;
 use App\Http\Middleware\SetRequestLanguage;
 use App\Services\ProblemDetailRenderer;
@@ -28,6 +29,8 @@ return Application::configure(basePath: dirname(__DIR__))
             SetRequestLanguage::class,
             RejectMalformedJson::class,
         ]);
+
+        $middleware->alias(['idempotency' => HandleIdempotencyKey::class]);
 
         // There is no sign-in page: without this, a caller that does not ask
         // for JSON would be sent to a route "login" that does not exist (500).

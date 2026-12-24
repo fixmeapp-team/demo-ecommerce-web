@@ -13,10 +13,22 @@ Everything runs through Docker; PHP does not need to be installed on your machin
 ```sh
 ./dev build
 ./dev up php       # starts MySQL and backend-php; the first start runs composer install and creates .env with an app key
-./dev migrate
+./dev fresh        # drops every table, migrates and loads the demo data
 ```
 
 The API is served at http://localhost:8001.
+
+## Demo data
+
+`./dev fresh` (or `make seed-php` in `dev-docker/`) resets the database and loads the demo shop from [`contracts/fixtures/demo-shop.json`](../contracts/fixtures/README.md): 6 categories, 38 products and 7 orders. The database is shared, so this resets the data of all three backends. `./dev seed` loads the demo data without deleting anything: demo rows go back to their original values, other rows stay.
+
+| Role | Email | Username | Password |
+|---|---|---|---|
+| Admin | `admin@example.com` | `admin` | `demo-admin-password` |
+| Customer | `an@example.com` | `an.nguyen` | `demo-an-password` |
+| Customer | `binh@example.com` | `binh.tran` | `demo-binh-password` |
+
+Sign in with the email or the username. These passwords are public, so the seeder refuses to run when `APP_ENV=production`.
 
 ## Health checks
 
@@ -89,6 +101,16 @@ Validation rule names become the contract's field codes: `unique` → `already_t
 
 When an Action refuses a field after validation passed, it throws `InvalidFieldException` with the `FieldError` items, which looks the same to the client. `UniqueFieldGuard` does that when two requests save the same unique value at once.
 
+### Repeated requests
+
+Add `idempotency` (the key is optional) or `idempotency:required` after `auth:sanctum` to make a `POST` safe to repeat: with the same `Idempotency-Key` header, the first successful response comes back and nothing runs again.
+
+```php
+Route::post('orders', ...)->middleware('idempotency:required');
+```
+
+The key is saved in the same transaction as the request's changes. Failed requests save nothing, so their key can be used again.
+
 ### Language
 
 `Accept-Language` picks `vi` or `en` (default `vi`) for every request, and the response says which in `Content-Language`. Titles and messages come from `lang/{vi,en}/` (`problem.php`, `validation.php`). `GET /v1/languages` lists the supported languages; `App\Enums\LanguageCode` is the one list to change.
@@ -134,6 +156,15 @@ public function listProducts(ListProductRequest $listRequest, CursorPaginator $c
 - Rows with `NULL` come first ascending and last descending.
 - A detail endpoint that accepts `include` takes a `DetailRequest` subclass, which gives `getIncludeRelationItems()`.
 
+## Scheduled work
+
+| When | What |
+|---|---|
+| Every minute | `CancelUnpaidOrders` cancels orders unpaid for 30 minutes (`ORDER_UNPAID_TIMEOUT_MINUTES`) and puts their stock back |
+| Every hour | Idempotency keys older than 24 hours are deleted |
+
+The scheduler does not start by itself. Run it with `./dev artisan schedule:work`; it needs no queue worker.
+
 ## Develop
 
 | Command (from the repository root) | What it does |
@@ -154,7 +185,7 @@ Tests use an in-memory SQLite database (see `phpunit.xml`); the app itself uses 
 ```
 app/             shared code with no business meaning: base classes, health checks, services
 routes/api.php   app-wide /v1 routes (GET /v1/health, GET /v1/languages)
-modules/         one folder per business module: UserAccount, ProductCatalog, OrderProcessing
+modules/         one folder per business module: UserAccount, ProductCatalog, ShoppingCart, OrderProcessing
 tests/           tests of app/, mirroring its folders (app/Models/BaseModel.php → tests/Feature/Models/BaseModelTest.php);
                  module tests mirror the module in modules/<Module>/Tests
 ```

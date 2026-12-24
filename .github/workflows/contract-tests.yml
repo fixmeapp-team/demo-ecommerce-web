@@ -1,0 +1,52 @@
+# Checks backend-php against contracts/openapi.yaml and contracts/database.md, with
+# the same ./dev commands as on a developer's machine.
+name: contract-tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: contract-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend-php:
+    name: Contract tests (backend-php)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the images
+        run: ./dev build php
+
+      - name: Start MySQL and backend-php
+        run: |
+          ./dev up php
+          for _ in $(seq 60); do
+            curl -fsS -o /dev/null http://localhost:8001/v1/health 2>/dev/null && exit 0
+            sleep 3
+          done
+          echo "backend-php is not healthy after 3 minutes" >&2
+          exit 1
+
+      - name: Migrate and load the demo data
+        run: ./dev fresh
+
+      - name: A second migration finds nothing to do
+        run: ./dev migrate php | tee /dev/stderr | grep -q "Nothing to migrate"
+
+      - name: Run the contract tests
+        run: ./dev contract-test php
+
+      - name: Show the backend's logs
+        if: failure()
+        run: |
+          docker compose --project-directory dev-docker -f dev-docker/compose.yaml logs --tail 100
+          tail -n 100 backend-php/storage/logs/laravel.log || true
