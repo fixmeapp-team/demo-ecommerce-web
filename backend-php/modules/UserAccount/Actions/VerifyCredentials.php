@@ -25,8 +25,18 @@ final class VerifyCredentials
      */
     public function execute(string $emailAddress, string $plainPassword): UserAccount
     {
-        $userAccount = UserAccount::query()->where('email', mb_strtolower($emailAddress))->first();
-        $isPasswordCorrect = Hash::check($plainPassword, $userAccount->password ?? self::UNKNOWN_ACCOUNT_HASH);
+        $emailText = mb_strtolower($emailAddress);
+        $userAccount = UserAccount::query()->where('email', $emailText)->first();
+
+        // MySQL ignores accents, so "ádmin@" finds "admin@". Each spelling has its
+        // own sign-in limit, so only the exact email may try the password.
+        if ($userAccount?->email !== $emailText) {
+            $userAccount = null;
+        }
+
+        // bcrypt would ignore what follows the longest password.
+        $isPasswordCorrect = Hash::check($plainPassword, $userAccount->password ?? self::UNKNOWN_ACCOUNT_HASH)
+            && strlen($plainPassword) <= UserAccount::MAX_PASSWORD_BYTES;
 
         if ($userAccount === null || ! $isPasswordCorrect) {
             throw new InvalidCredentialsException;

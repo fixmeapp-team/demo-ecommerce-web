@@ -72,6 +72,8 @@ VALID_SIGN_UP = {"name": "A", "email": "a@example.com", "password": CUSTOMER_PAS
         ({"email": "admin@example.com"}, {"email": "already_taken"}),
         ({"email": "ADMIN@example.com"}, {"email": "already_taken"}),
         ({"password": "short"}, {"password": "too_short"}),
+        ({"password": "a" * 73}, {"password": "too_long"}),
+        ({"password": "ậ" * 25}, {"password": "too_long"}),
         ({"phone": "0901234567"}, {"phone": "invalid_phone"}),
     ],
 )
@@ -168,6 +170,28 @@ def test_checkout_fields(shop_data, customer_client):
             "note": "too_long",
         },
     )
+
+
+def test_sign_in_needs_the_exact_email(anonymous_client, customer_client):
+    """The database ignores accents. Each spelling would otherwise get its own sign-in limit."""
+    email = customer_client.user["email"]
+    anonymous_client.call_operation("login", body={"email": email.upper(), "password": CUSTOMER_PASSWORD})
+    accented_body = {"email": email.replace("contract", "cóntract", 1), "password": CUSTOMER_PASSWORD}
+    problem_response = anonymous_client.send_request("login", body=accented_body)
+    assert problem_response.status_code in (401, 422)
+
+
+@pytest.mark.parametrize("content_type", ["application/x-www-form-urlencoded", "text/plain"])
+def test_only_json_bodies_are_accepted(anonymous_client, content_type):
+    anonymous_client.expect_problem(400, "bad_request", "register", raw_body=b"name=%FF", headers={"Content-Type": content_type})
+
+
+def test_ids_are_stored_in_lowercase(shop_data, admin_client):
+    category_id = shop_data.create_category()["id"]
+    product = shop_data.create_product(category_id=category_id.upper())
+    assert product["category_id"] == category_id
+    product_path = {"product_id": product["id"]}
+    assert admin_client.call_operation("adminGetProduct", product_path, query={"include": "category"})["category"]["id"] == category_id
 
 
 def test_text_is_trimmed_and_empty_text_is_null(customer_client):

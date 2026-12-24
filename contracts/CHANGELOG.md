@@ -26,3 +26,6 @@ All changes to `openapi.yaml`. Within `/v1`, only additive changes are allowed.
 - `personal_access_tokens.id` is `bigint unsigned`, as Laravel creates it (#13).
 - A request body that is not a JSON object is `400 bad_request` (#13).
 - Text in a request body is trimmed, and empty text counts as `null` (#13).
+- A request body that is not `application/json` is `400 bad_request` (#6).
+- Passwords are at most 72 bytes, the most that bcrypt uses (#6).
+- Signing in needs the exact email apart from its case: `ádmin@` is not `admin@`, although the collation finds it (#6).

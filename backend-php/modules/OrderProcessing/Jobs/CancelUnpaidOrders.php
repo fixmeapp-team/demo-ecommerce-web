@@ -10,6 +10,7 @@ use Modules\OrderProcessing\Enums\CancelSource;
 use Modules\OrderProcessing\Enums\OrderStatus;
 use Modules\OrderProcessing\Exceptions\InvalidOrderStateException;
 use Modules\OrderProcessing\Models\SalesOrder;
+use Throwable;
 
 /**
  * Cancels the orders that were not paid in time (config/orders.php), so their
@@ -31,6 +32,9 @@ final class CancelUnpaidOrders extends BaseJob
                 $cancelOrder->execute($overdueOrder->id, CancelSource::PaymentTimeout);
             } catch (InvalidOrderStateException) {
                 // Paid or canceled since the query: leave it.
+            } catch (Throwable $thrownError) {
+                // One broken order must not keep the others from being canceled.
+                report($thrownError);
             }
         }
     }

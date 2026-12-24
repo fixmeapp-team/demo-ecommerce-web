@@ -112,6 +112,15 @@ def test_failed_payment_can_be_tried_again(shop_data, customer_client):
     assert customer_client.call_operation("payMyOrder", order_path, body={"payment_method": "fake_card"})["status"] == "paid"
 
 
+def test_a_full_stock_does_not_stop_a_cancellation(shop_data, admin_client, customer_client):
+    product = shop_data.create_product()
+    order = shop_data.place_order(customer_client, product, quantity=2)
+    largest_stock = 2**31 - 1
+    admin_client.call_operation("adminUpdateProduct", {"product_id": product["id"]}, body={"stock_quantity": largest_stock})
+    customer_client.call_operation("cancelMyOrder", {"order_id": order["id"]})
+    assert shop_data.read_stock(product) == largest_stock
+
+
 def test_customers_never_reach_each_other(shop_data, customer_client):
     product = shop_data.create_product()
     order = shop_data.place_order(customer_client, product)

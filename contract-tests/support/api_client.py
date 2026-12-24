@@ -42,7 +42,7 @@ class ApiClient:
         operation = self.shop_contract.operation_map[operation_id]
         header_map = {**self.make_headers(language), **(headers or {})}
         if raw_body is not None:
-            header_map["Content-Type"] = "application/json"
+            header_map.setdefault("Content-Type", "application/json")
 
         response = requests.request(
             operation.http_method,

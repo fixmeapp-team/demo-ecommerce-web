@@ -26,20 +26,6 @@ final class UpdateProductCategoryRequest extends BaseRequest
     }
 
     /**
-     * @return array<string, mixed>
-     */
-    public function getAttributeMap(): array
-    {
-        $attributeMap = $this->validated();
-
-        if (isset($attributeMap['name'])) {
-            $attributeMap['name'] = [...$this->getProductCategory()->name, ...$attributeMap['name']];
-        }
-
-        return $attributeMap;
-    }
-
-    /**
      * @return array<string, list<mixed>>
      */
     public function rules(): array

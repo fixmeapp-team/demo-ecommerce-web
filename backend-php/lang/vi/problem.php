@@ -32,6 +32,7 @@ return [
     'idempotency_key_invalid' => 'Idempotency-Key phải có từ 1 đến 255 ký tự thông thường.',
     'idempotency_key_required' => 'Hãy gửi header Idempotency-Key với một giá trị mới cho mỗi đơn hàng.',
     'json_not_object' => 'Nội dung yêu cầu phải là một đối tượng JSON.',
+    'json_expected' => 'Hãy gửi nội dung yêu cầu dưới dạng JSON, với Content-Type: application/json.',
     'malformed_json' => 'Nội dung yêu cầu không phải là JSON hợp lệ.',
     'field_errors' => [
         'invalid_phone' => ':attribute phải là số điện thoại theo định dạng quốc tế, ví dụ +84901234567.',
@@ -43,6 +44,7 @@ return [
         'low_stock' => 'Chỉ còn :count sản phẩm.',
         'too_many_items' => 'Giỏ hàng chỉ chứa tối đa :max sản phẩm khác nhau.',
         'too_deep' => 'Danh mục chỉ được lồng nhau một cấp.',
+        'too_long' => ':attribute không được dài quá :max byte. Chữ có dấu chiếm 2 hoặc 3 byte.',
     ],
     'order_state' => [
         'current' => [
