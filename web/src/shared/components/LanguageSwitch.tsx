@@ -13,8 +13,8 @@ export function LanguageSwitch() {
       onChange={(changeEvent) => chosenLanguage.writeText(changeEvent.target.value)}
     >
       {LANGUAGE_CODES.map((optionCode) => (
-        <option key={optionCode} lang={optionCode} value={optionCode}>
-          {LANGUAGE_NAME_MAP[optionCode]}
+        <option key={optionCode} title={LANGUAGE_NAME_MAP[optionCode]} lang={optionCode} value={optionCode}>
+          {optionCode.toUpperCase()}
         </option>
       ))}
     </select>

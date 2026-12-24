@@ -20,7 +20,7 @@ describe("the app", () => {
 
   it("changes the language, and keeps it", async () => {
     const { currentUser, unmount } = renderApp("/nope");
-    await currentUser.selectOptions(await screen.findByLabelText("Language"), "Tiếng Việt");
+    await currentUser.selectOptions(await screen.findByLabelText("Language"), "vi");
     expect(screen.getByRole("heading", { name: "Không tìm thấy trang" })).toBeVisible();
     expect(document.documentElement).toHaveAttribute("lang", "vi");
     unmount();

@@ -1,4 +1,4 @@
-import type { Category, Product, User } from "@/shared/api/contract-models";
+import type { Cart, CartItem, Category, Product, User } from "@/shared/api/contract-models";
 
 const SAMPLE_TIME = "2026-12-05T08:30:00Z";
 
@@ -47,5 +47,34 @@ export function makeUser(changedPart: Partial<User> = {}): User {
     created_at: SAMPLE_TIME,
     updated_at: SAMPLE_TIME,
     ...changedPart,
+  };
+}
+
+/** A line for a product with the id `product-1`, unless the test says otherwise. */
+export function makeCartItem(changedPart: Partial<CartItem> = {}): CartItem {
+  const { quantity = 1, unit_price: unitPrice = 100_000, product_id: productId = "product-1" } = changedPart;
+  const { id, sku, name, image_url } = makeProduct({ id: productId });
+  return {
+    id: `line-of-${productId}`,
+    product_id: productId,
+    product: { id, sku, name, image_url },
+    quantity,
+    unit_price: unitPrice,
+    line_total: unitPrice * quantity,
+    is_available: true,
+    available_quantity: quantity,
+    created_at: SAMPLE_TIME,
+    ...changedPart,
+  };
+}
+
+export function makeCart(...cartItems: CartItem[]): Cart {
+  const totalPrice = cartItems.reduce((runningTotal, cartItem) => runningTotal + cartItem.line_total, 0);
+  return {
+    items: cartItems,
+    item_count: cartItems.reduce((runningCount, cartItem) => runningCount + cartItem.quantity, 0),
+    currency: "VND",
+    subtotal: totalPrice,
+    total: totalPrice,
   };
 }

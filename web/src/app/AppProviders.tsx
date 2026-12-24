@@ -1,5 +1,6 @@
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, type ReactNode } from "react";
+import { GuestCartMerge } from "@/features/cart/GuestCartMerge";
 import { usePrivateDataCleanup } from "@/shared/api/private-data";
 import { useDocumentLanguage, useLanguage } from "@/shared/language/use-language";
 
@@ -11,6 +12,7 @@ export function AppProviders({ queryClient, children }: AppProvidersProps) {
   return (
     <QueryClientProvider client={queryClient}>
       <PrivateDataCleanup />
+      <GuestCartMerge />
       {children}
     </QueryClientProvider>
   );
