@@ -1,8 +1,8 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { delay, HttpResponse } from "msw";
 import { answerRequest, makeListPage, makeProblem } from "@/shared/testing/fake-api";
 import { renderApp } from "@/shared/testing/render-app";
-import { makeCategory, makeProduct } from "@/shared/testing/sample-shop";
+import { makeCategory, makeProduct, VIETNAM_MARKET } from "@/shared/testing/sample-shop";
 
 const parentCategory = makeCategory({
   id: "parent",
@@ -119,30 +119,30 @@ describe("prices and sorting", () => {
   it("can be combined, and stay in the address", async () => {
     const productRequests = answerRequest("get", "/v1/products", makeListPage(makeProduct()));
     const { currentUser, getPageAddress } = renderApp("/products?q=loa");
-    await currentUser.type(await screen.findByLabelText("Price from (₫)"), "1.000.000");
-    await currentUser.type(screen.getByLabelText("Price to (₫)"), "2000000");
+    await currentUser.type(await screen.findByLabelText("Price from ($)"), "1,000.50");
+    await currentUser.type(screen.getByLabelText("Price to ($)"), "2000");
     await currentUser.click(screen.getByRole("button", { name: "Apply" }));
     await currentUser.selectOptions(screen.getByLabelText("Sort by"), "Price: low to high");
-    expect(getPageAddress()).toBe("/products?q=loa&sort=price&min_price=1000000&max_price=2000000");
+    expect(getPageAddress()).toBe("/products?q=loa&sort=price&min_price=100050&max_price=200000");
     await waitFor(() =>
       expect(readQuery(productRequests.at(-1))).toEqual({
         limit: "24",
         q: "loa",
         sort: "price",
-        "filter[price][gte]": "1000000",
-        "filter[price][lte]": "2000000",
+        "filter[price][gte]": "100050",
+        "filter[price][lte]": "200000",
       }),
     );
   });
 
   it.each([
     ["500", "400", "Must not be lower than the first price"],
-    ["abc", "400", "Write a whole number"],
+    ["19.999", "400", "Write an amount such as 19.99"],
   ])("explains a wrong range from %s to %s", async (minText, maxText, expectedError) => {
     answerRequest("get", "/v1/products", makeListPage());
     const { currentUser, getPageAddress } = renderApp("/products");
-    await currentUser.type(await screen.findByLabelText("Price from (₫)"), minText);
-    await currentUser.type(screen.getByLabelText("Price to (₫)"), maxText);
+    await currentUser.type(await screen.findByLabelText("Price from ($)"), minText);
+    await currentUser.type(screen.getByLabelText("Price to ($)"), maxText);
     await currentUser.click(screen.getByRole("button", { name: "Apply" }));
     expect(screen.getByText(expectedError)).toBeVisible();
     expect(getPageAddress()).toBe("/products");
@@ -165,24 +165,43 @@ describe("prices and sorting", () => {
 });
 
 describe("a product page", () => {
-  it("shows the texts of the market, and the interface in the chosen language", async () => {
-    answerRequest(
+  it("shows the texts and the price of the market", async () => {
+    const productRequests = answerRequest(
       "get",
       "/v1/products/:productId",
-      makeProduct({ name: "Loa", description: "Loa nhỏ.", category: childCategory }),
+      makeProduct({ name: "Loa", description: "Loa nhỏ.", price: 125_000, currency: "VND" }),
     );
-    const { currentUser } = renderApp("/products/product-1");
+    renderApp("/products/product-1", VIETNAM_MARKET);
     expect(await screen.findByRole("heading", { name: "Loa" })).toBeVisible();
-    expect(screen.getByText("In stock")).toBeVisible();
-    await currentUser.selectOptions(screen.getByLabelText("Language"), "vi");
     expect(screen.getByText("Loa nhỏ.")).toBeVisible();
     expect(screen.getByText("Còn hàng")).toBeVisible();
+    expect(screen.getByText(/^125\.000\s₫$/)).toBeVisible();
+    expect(productRequests[0]?.headers.get("X-Market")).toBe("vn");
   });
 
   it("shows a product without description that is out of stock", async () => {
     answerRequest("get", "/v1/products/:productId", makeProduct({ description: null, is_in_stock: false }));
     renderApp("/products/product-1");
     expect(await screen.findByText("Out of stock")).toBeVisible();
+  });
+
+  it("explains that only another market offers it", async () => {
+    answerRequest("get", "/v1/products/:productId", ({ request: apiRequest }) =>
+      apiRequest.headers.get("X-Market") === "vn"
+        ? HttpResponse.json(makeProduct({ name: "Loa", price: 125_000, currency: "VND" }))
+        : makeProblem(404, "not_found"),
+    );
+    renderApp("/products/product-1");
+    expect(await screen.findByRole("heading", { name: "Not offered here" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "See it in the shop “Việt Nam”" })).toHaveAttribute(
+      "href",
+      "/vn/products/product-1",
+    );
+    expect(within(screen.getByRole("main")).getByRole("link", { name: "All products" })).toHaveAttribute(
+      "href",
+      "/products",
+    );
+    expect(screen.queryByText(/125/)).not.toBeInTheDocument();
   });
 
   it("says when there is no such product", async () => {

@@ -43,6 +43,7 @@ export class ShopApi {
   readonly #adminHeaders = makeAdminHeaders(process.env.E2E_ADMIN_COOKIE ?? "");
   readonly #productIds: string[] = [];
 
+  /** 125.000 ₫ in Vietnam and $19.99 abroad. */
   async createProduct(stockQuantity: number): Promise<AdminProduct> {
     const uniqueCode = makeUniqueCode();
     const { items: categoryItems } = (await callApi("GET", "/v1/categories")) as { items: { id: string }[] };
@@ -53,7 +54,10 @@ export class ShopApi {
         sku: `E2E-${uniqueCode}`,
         stock_quantity: stockQuantity,
         image_url: "https://placehold.co/600x600",
-        listings: [{ market_code: "vn", name: `Hàng thử ${uniqueCode}`, price: 125_000 }],
+        listings: [
+          { market_code: "vn", name: `Hàng thử ${uniqueCode}`, price: 125_000 },
+          { market_code: "intl", name: `Test item ${uniqueCode}`, price: 1999 },
+        ],
       },
     })) as AdminProduct;
     this.forgetLater(newProduct.id);

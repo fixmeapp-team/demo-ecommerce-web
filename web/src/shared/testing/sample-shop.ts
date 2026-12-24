@@ -5,6 +5,7 @@ import type {
   Cart,
   CartItem,
   Category,
+  Market,
   Order,
   Product,
   ProductListing,
@@ -12,6 +13,26 @@ import type {
 } from "@/shared/api/contract-models";
 
 const SAMPLE_TIME = "2026-12-05T08:30:00Z";
+
+export const VIETNAM_MARKET: Market = {
+  code: "vn",
+  name: "Việt Nam",
+  locale: "vi-VN",
+  currency: "VND",
+  country_code: "VN",
+  is_default: true,
+};
+
+export const WORLD_MARKET: Market = {
+  code: "intl",
+  name: "International",
+  locale: "en-US",
+  currency: "USD",
+  country_code: null,
+  is_default: false,
+};
+
+export const SAMPLE_MARKETS = [VIETNAM_MARKET, WORLD_MARKET];
 
 /** Sample answers of the API. Pass what matters for the test. */
 export function makeCategory(changedPart: Partial<Category> = {}): Category {
@@ -34,8 +55,8 @@ export function makeProduct(changedPart: Partial<Product> = {}): Product {
     sku: "SPK-0001",
     name: "Speaker",
     description: "A small speaker.",
-    price: 1_990_000,
-    currency: "VND",
+    price: 1999,
+    currency: "USD",
     is_in_stock: true,
     image_url: null,
     created_at: SAMPLE_TIME,
@@ -63,7 +84,7 @@ export function makeUser(changedPart: Partial<User> = {}): User {
 
 /** A line for a product with the id `product-1`, unless the test says otherwise. */
 export function makeCartItem(changedPart: Partial<CartItem> = {}): CartItem {
-  const { quantity = 1, unit_price: unitPrice = 100_000, product_id: productId = "product-1" } = changedPart;
+  const { quantity = 1, unit_price: unitPrice = 1000, product_id: productId = "product-1" } = changedPart;
   const { id, sku, name, image_url } = makeProduct({ id: productId });
   return {
     id: `line-of-${productId}`,
@@ -84,10 +105,10 @@ export function makeCart(...cartItems: CartItem[]): Cart {
     .filter((cartItem) => cartItem.is_available)
     .reduce((runningTotal, cartItem) => runningTotal + cartItem.line_total, 0);
   return {
-    market_code: "vn",
+    market_code: "intl",
     items: cartItems,
     item_count: cartItems.reduce((runningCount, cartItem) => runningCount + cartItem.quantity, 0),
-    currency: "VND",
+    currency: "USD",
     subtotal: totalPrice,
     total: totalPrice,
   };

@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { hideAllToasts } from "@/shared/components/toast-store";
 import { chosenLanguage } from "@/shared/language/language-code";
+import { setCurrentMarket } from "@/shared/market/current-market";
 import { fakeApi } from "./fake-api";
 
 // jsdom does not open dialogs. Whether the focus stays inside is tested in a real browser.
@@ -18,6 +19,7 @@ beforeEach(() => chosenLanguage.writeText("en"));
 afterEach(() => {
   cleanup();
   hideAllToasts();
+  setCurrentMarket(undefined);
   fakeApi.resetHandlers();
   localStorage.clear();
   sessionStorage.clear();

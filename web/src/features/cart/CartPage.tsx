@@ -11,7 +11,7 @@ import { canOrderLine, useCart, useCartActions } from "./use-cart";
 
 export function CartPage() {
   const { texts } = useLanguage();
-  const { cartLines, totalPrice, cartError, reloadCart } = useCart();
+  const { cartLines, totalPrice, currencyCode, cartError, reloadCart } = useCart();
   const { emptyCart } = useCartActions();
   const [isAskingEmpty, setIsAskingEmpty] = useState(false);
 
@@ -45,7 +45,7 @@ export function CartPage() {
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
         <ul className="divide-y divide-line rounded-panel border border-line bg-surface">
           {cartLines.map((cartLine) => (
-            <CartLineItem key={cartLine.lineId} cartLine={cartLine} />
+            <CartLineItem key={cartLine.lineId} cartLine={cartLine} currencyCode={currencyCode} />
           ))}
         </ul>
         <section
@@ -54,7 +54,11 @@ export function CartPage() {
         >
           <p className="flex flex-wrap items-baseline justify-between gap-2 font-semibold">
             {texts.cart.total}
-            <MoneyText className="text-2xl font-bold text-brand" dongAmount={totalPrice} />
+            <MoneyText
+              className="text-2xl font-bold text-brand"
+              currencyCode={currencyCode}
+              exactAmount={totalPrice}
+            />
           </p>
           {canCheckOut ? (
             <ButtonLink to="/checkout">{texts.cart.checkOut}</ButtonLink>

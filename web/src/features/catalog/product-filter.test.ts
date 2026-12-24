@@ -1,4 +1,4 @@
-import { readAmount, readProductFilter, writeProductFilter } from "./product-filter";
+import { readProductFilter, writeProductFilter } from "./product-filter";
 
 describe("the filter in the address", () => {
   it.each(["", "q=loa&sort=-price&min_price=100&max_price=200", "min_price=0"])(
@@ -14,7 +14,7 @@ describe("the filter in the address", () => {
       q: ` ${"a".repeat(101)}`,
       sort: "colour",
       min_price: "-5",
-      max_price: "x",
+      max_price: "19.99",
     });
     expect(readProductFilter(wrongParams)).toEqual({
       searchText: "a".repeat(100),
@@ -23,15 +23,4 @@ describe("the filter in the address", () => {
       maxPrice: undefined,
     });
   });
-});
-
-it.each([
-  ["1.500.000", 1_500_000],
-  ["1,500,000 ₫", 1_500_000],
-  ["0", 0],
-  ["-1", undefined],
-  ["12a", undefined],
-  ["", undefined],
-])("reads the amount %j as %j", (amountText, expectedAmount) => {
-  expect(readAmount(amountText)).toBe(expectedAmount);
 });

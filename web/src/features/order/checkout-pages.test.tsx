@@ -285,7 +285,7 @@ describe("the payment", () => {
     vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-05T08:47:30Z"));
     answerRequest("get", "/v1/me/orders/:orderId", makeOrder());
     renderApp("/orders/order-1/pay");
-    expect(await screen.findByText(/Pay before 16:00 \(13 minutes left\)/)).toBeVisible();
+    expect(await screen.findByText(/Pay before 4:00\sPM \(13 minutes left\)/)).toBeVisible();
   });
 
   it("does not show the order of somebody else", async () => {

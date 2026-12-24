@@ -118,7 +118,7 @@ function OrderRow({ shownOrder }: OrderRowProps) {
         )}
       </td>
       <td className="text-right whitespace-nowrap">
-        <MoneyText dongAmount={shownOrder.total} />
+        <MoneyText currencyCode={shownOrder.currency} exactAmount={shownOrder.total} />
       </td>
       <td>
         <OrderStatusBadge orderStatus={shownOrder.status} />

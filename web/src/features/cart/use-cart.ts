@@ -6,6 +6,7 @@ import type { Cart, Product } from "@/shared/api/contract-models";
 import { useAccessToken } from "@/shared/api/private-data";
 import { showToast } from "@/shared/components/toast-store";
 import { useLanguage } from "@/shared/language/use-language";
+import { getCurrentMarket } from "@/shared/market/current-market";
 import { sendCartItem, sumCart, useCartChange, useCustomerCart, useIsCartIncomplete } from "./customer-cart";
 import {
   addGuestItem,
@@ -35,6 +36,7 @@ export type CartView = {
   cartLines: CartLine[] | undefined;
   itemCount: number;
   totalPrice: number;
+  currencyCode: string;
   cartError: unknown;
   reloadCart: () => void;
 };
@@ -92,6 +94,7 @@ function useGuestCartView(): CartView {
     totalPrice: cartLines
       .filter((cartLine) => cartLine.availableQuantity > 0)
       .reduce((runningTotal, cartLine) => runningTotal + cartLine.unitPrice * cartLine.quantity, 0),
+    currencyCode: getCurrentMarket().currency,
     cartError: failedQuery?.error,
     reloadCart: () => {
       for (const productQuery of productQueries) void productQuery.refetch();
@@ -110,6 +113,7 @@ export function useCart(): CartView {
     cartLines: customerCart && !isIncomplete ? listCustomerLines(customerCart) : undefined,
     itemCount: customerCart?.item_count ?? 0,
     totalPrice: customerCart?.total ?? 0,
+    currencyCode: customerCart?.currency ?? guestView.currencyCode,
     cartError,
     reloadCart: () => void reloadCart(),
   };

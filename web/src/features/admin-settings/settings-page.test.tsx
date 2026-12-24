@@ -30,7 +30,7 @@ it("explains who sees a difference before it changes the language", async () => 
   expect(await findAccessibilityProblems(container)).toEqual([]);
 
   const languageDialog = await askForEnglish(currentUser);
-  expect(languageDialog.getByText(/neither Vietnamese nor English/)).toBeVisible();
+  expect(languageDialog.getByText(/language belongs to the market/)).toBeVisible();
   expect(changeRequests).toHaveLength(0);
   await currentUser.click(languageDialog.getByRole("button", { name: "Change the language" }));
   expect(await screen.findByText("The default language is changed")).toBeVisible();

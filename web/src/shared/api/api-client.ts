@@ -1,17 +1,23 @@
 import createClient, { type Middleware } from "openapi-fetch";
 import { getLanguageCode } from "@/shared/language/language-code";
+import { findCurrentMarket } from "@/shared/market/current-market";
 import { normalizeAddress } from "@/shared/settings/app-settings";
 import { accessToken } from "./access-token";
 import { ApiProblem, readProblemResponse } from "./api-problem";
 import type { paths } from "./contract-types";
 
 const BEARER_PREFIX = "Bearer ";
+const MARKET_HEADER = "X-Market";
 
 const shopMiddleware: Middleware = {
   onRequest({ request: apiRequest }) {
     const currentToken = accessToken.readText();
+    const currentMarket = findCurrentMarket();
     apiRequest.headers.set("Accept", "application/json");
     apiRequest.headers.set("Accept-Language", getLanguageCode());
+    if (currentMarket && !apiRequest.headers.has(MARKET_HEADER)) {
+      apiRequest.headers.set(MARKET_HEADER, currentMarket.code);
+    }
     if (currentToken !== null) apiRequest.headers.set("Authorization", BEARER_PREFIX + currentToken);
   },
 

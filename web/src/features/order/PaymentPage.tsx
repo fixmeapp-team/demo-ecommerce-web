@@ -42,7 +42,11 @@ function PaymentForm({ shownOrder }: PaymentFormProps) {
       <NoticeMessage>{texts.payment.demoNotice}</NoticeMessage>
       <PaymentDeadline createdAt={shownOrder.created_at} />
       <section className="rounded-panel border border-line bg-surface p-4 sm:p-6">
-        <OrderLines orderLines={(shownOrder.items ?? []).map(makeOrderLine)} totalPrice={shownOrder.total} />
+        <OrderLines
+          currencyCode={shownOrder.currency}
+          orderLines={(shownOrder.items ?? []).map(makeOrderLine)}
+          totalPrice={shownOrder.total}
+        />
       </section>
       <CheckboxField
         checked={isDeclined}

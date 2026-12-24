@@ -55,7 +55,7 @@ export default defineConfig<TestLanguage>({
     },
     {
       name: "english",
-      testMatch: "buying.spec.ts",
+      testMatch: "markets.spec.ts",
       use: { ...devices["Desktop Chrome"], locale: "en-US", testLanguage: "en" },
     },
     {

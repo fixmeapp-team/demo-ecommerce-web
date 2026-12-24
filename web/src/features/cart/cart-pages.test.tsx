@@ -26,7 +26,7 @@ describe("adding to the cart", () => {
     renderApp("/cart");
     expect(await screen.findByRole("link", { name: "Speaker" })).toBeVisible();
     expect(screen.getByRole("textbox", { name: "Quantity of Speaker" })).toHaveValue("2");
-    expect(screen.getAllByText(/3,980,000/)).toHaveLength(2);
+    expect(screen.getAllByText(/39\.98/)).toHaveLength(2);
   });
 
   it("explains the limits to a guest", async () => {
@@ -125,9 +125,9 @@ describe("the cart page", () => {
     );
     const { currentUser } = renderApp("/cart");
     const totalPart = within(await screen.findByRole("region", { name: "Total" }));
-    expect(totalPart.getByText(/^100,000/)).toBeVisible();
+    expect(totalPart.getByText(/^\$10\.00/)).toBeVisible();
     await currentUser.click(screen.getAllByRole("button", { name: "One more" })[0] as HTMLElement);
-    expect(await totalPart.findByText(/^200,000/)).toBeVisible();
+    expect(await totalPart.findByText(/^\$20\.00/)).toBeVisible();
   });
 
   it("shows a guest which product is no longer sold", async () => {

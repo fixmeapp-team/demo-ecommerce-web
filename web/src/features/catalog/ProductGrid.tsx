@@ -33,7 +33,11 @@ function ProductCard({ productItem }: ProductCardProps) {
       <ProductImage imageUrl={productItem.image_url} productName="" />
       <span className="line-clamp-3 font-medium wrap-anywhere">{productItem.name}</span>
       <span className="mt-auto flex flex-wrap items-center gap-2">
-        <MoneyText className="font-bold text-brand" dongAmount={productItem.price} />
+        <MoneyText
+          className="font-bold text-brand"
+          currencyCode={productItem.currency}
+          exactAmount={productItem.price}
+        />
         {!productItem.is_in_stock && <StatusBadge tone="neutral">{texts.catalog.outOfStock}</StatusBadge>}
       </span>
     </Link>

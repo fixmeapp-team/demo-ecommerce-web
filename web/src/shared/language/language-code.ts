@@ -1,3 +1,4 @@
+import { findCurrentMarket } from "@/shared/market/current-market";
 import { createStoredText } from "@/shared/storage/stored-text";
 
 export const LANGUAGE_CODES = ["vi", "en"] as const;
@@ -5,7 +6,7 @@ export type LanguageCode = (typeof LANGUAGE_CODES)[number];
 
 const FIRST_DEFAULT: LanguageCode = "vi";
 
-/** What the user chose with the language switch. */
+/** What the user of the admin app chose with the language switch. */
 export const chosenLanguage = createStoredText("language");
 /** The shop's default language as this browser last heard of it. */
 export const defaultLanguage = createStoredText("default-language");
@@ -30,8 +31,14 @@ export function getDefaultLanguage(): LanguageCode {
   return isLanguageCode(defaultCode) ? defaultCode : FIRST_DEFAULT;
 }
 
+/** Every market has one language. `undefined` without a market, and for a language without interface texts. */
+function findMarketLanguage(): LanguageCode | undefined {
+  const marketLanguage = findCurrentMarket()?.locale.split("-")[0];
+  return isLanguageCode(marketLanguage) ? marketLanguage : undefined;
+}
+
 export function getLanguageCode(): LanguageCode {
-  return findOwnLanguage() ?? getDefaultLanguage();
+  return findMarketLanguage() ?? findOwnLanguage() ?? getDefaultLanguage();
 }
 
 /** Tells when either of the two may have changed. Returns the function that stops it. */

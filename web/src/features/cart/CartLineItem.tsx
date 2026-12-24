@@ -6,9 +6,9 @@ import { QuantityField } from "@/shared/components/QuantityField";
 import { useLanguage } from "@/shared/language/use-language";
 import { canOrderLine, useCartActions, type CartLine } from "./use-cart";
 
-type CartLineItemProps = { cartLine: CartLine };
+type CartLineItemProps = { cartLine: CartLine; currencyCode: string };
 
-export function CartLineItem({ cartLine }: CartLineItemProps) {
+export function CartLineItem({ cartLine, currencyCode }: CartLineItemProps) {
   const { texts } = useLanguage();
   const { changeQuantity, removeLine } = useCartActions();
   const { productId, productName, imageUrl, quantity, unitPrice, availableQuantity } = cartLine;
@@ -29,7 +29,9 @@ export function CartLineItem({ cartLine }: CartLineItemProps) {
         ) : (
           <span className="font-medium wrap-anywhere text-ink-soft">{shownName}</span>
         )}
-        {productName !== null && <MoneyText className="text-sm text-ink-soft" dongAmount={unitPrice} />}
+        {productName !== null && (
+          <MoneyText className="text-sm text-ink-soft" currencyCode={currencyCode} exactAmount={unitPrice} />
+        )}
         {!canOrderLine(cartLine) && (
           <p className="font-medium text-danger">
             {isAvailable ? texts.cart.onlyLeft(availableQuantity) : texts.cart.unavailable}
@@ -57,7 +59,11 @@ export function CartLineItem({ cartLine }: CartLineItemProps) {
             {texts.cart.remove}
           </button>
           {productName !== null && (
-            <MoneyText className="ml-auto font-bold" dongAmount={unitPrice * quantity} />
+            <MoneyText
+              className="ml-auto font-bold"
+              currencyCode={currencyCode}
+              exactAmount={unitPrice * quantity}
+            />
           )}
         </div>
       </div>

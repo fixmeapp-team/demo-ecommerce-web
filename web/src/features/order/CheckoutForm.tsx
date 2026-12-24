@@ -33,6 +33,7 @@ type CheckoutFormProps = {
   currentUser: User;
   cartLines: CartLine[];
   totalPrice: number;
+  currencyCode: string;
   onOrderPlaced: (placedOrder: Order) => void;
 };
 
@@ -44,7 +45,13 @@ function listCartMessages(thrownError: unknown): string[] {
     .map(({ message: errorMessage }) => errorMessage);
 }
 
-export function CheckoutForm({ currentUser, cartLines, totalPrice, onOrderPlaced }: CheckoutFormProps) {
+export function CheckoutForm({
+  currentUser,
+  cartLines,
+  totalPrice,
+  currencyCode,
+  onOrderPlaced,
+}: CheckoutFormProps) {
   const { texts, languageCode } = useLanguage();
   const navigate = useNavigate();
   const reloadCart = useReloadCart();
@@ -128,6 +135,7 @@ export function CheckoutForm({ currentUser, cartLines, totalPrice, onOrderPlaced
       <section className="flex flex-col gap-4 rounded-panel border border-line bg-surface p-4 sm:p-6">
         <h2 className="text-xl font-semibold">{texts.checkout.summaryTitle}</h2>
         <OrderLines
+          currencyCode={currencyCode}
           orderLines={cartLines.map((cartLine) => ({
             lineId: cartLine.lineId,
             productName: cartLine.productName,

@@ -120,7 +120,9 @@ function ProductRow({ productItem }: ProductRowProps) {
       <td className="whitespace-nowrap">{productItem.sku}</td>
       <td>{productItem.category && translate(productItem.category.name)}</td>
       <td className="text-right whitespace-nowrap">
-        {productListing && <MoneyText dongAmount={productListing.price} />}
+        {productListing && (
+          <MoneyText currencyCode={productListing.currency} exactAmount={productListing.price} />
+        )}
       </td>
       <td className="text-right">{formatNumber(productItem.stock_quantity, languageCode)}</td>
       <td>
