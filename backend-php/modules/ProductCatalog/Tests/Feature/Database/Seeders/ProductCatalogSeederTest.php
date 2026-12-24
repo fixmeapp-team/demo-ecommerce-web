@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Services\DemoFixture;
 use App\Services\CurrentMarket;
+use App\Services\DemoFixture;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\ProductCatalog\Database\Seeders\ProductCatalogSeeder;
 use Modules\ProductCatalog\Models\ProductItem;
