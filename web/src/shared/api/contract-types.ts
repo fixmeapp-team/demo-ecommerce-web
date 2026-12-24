@@ -442,7 +442,11 @@ export interface paths {
         put?: never;
         /**
          * Sign in to the admin area
-         * @description Only for accounts with the `admin` role. The session is a cookie that scripts
+         * @description The first step: `next_step` in the answer says what comes next, a code from the
+         *     authenticator app or, the first time, its setup. Until then the session opens
+         *     nothing else.
+         *
+         *     Only for accounts with the `admin` role. The session is a cookie that scripts
          *     cannot read; its secret is in no response body. The cookie is `HttpOnly`,
          *     `Secure` (except in local development), `SameSite=Strict` and has the path
          *     `/v1/admin`.
@@ -459,6 +463,94 @@ export interface paths {
          * @description Ends this session and removes the cookie. Other sessions keep running.
          */
         delete: operations["adminEndSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/session/two-factor-setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start setting up the authenticator app
+         * @description Makes the secret for the authenticator app. It is shown in this answer only.
+         *     Starting again replaces it. Only while `next_step` is `two_factor_setup`.
+         */
+        post: operations["adminStartTwoFactorSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/session/two-factor-setup/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish setting up the authenticator app
+         * @description A code from the app proves that the setup worked, and completes the session. The
+         *     answer has ten recovery codes, which are not shown again.
+         */
+        post: operations["adminConfirmTwoFactorSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/session/two-factor-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enter the code of the authenticator app
+         * @description Completes the session. Only while `next_step` is `two_factor_code`.
+         *
+         *     Codes change every 30 seconds; the ones just before and after work too. Each code
+         *     works once. After five wrong codes the next attempt answers `429` and ends the
+         *     session, and the account has to wait up to 15 minutes, in every session.
+         */
+        post: operations["adminVerifyTwoFactorCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/session/recovery-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Use a recovery code
+         * @description Completes the session without the authenticator app. Each recovery code works once.
+         *     Capitals, spaces and dashes do not matter. Shares its limit with the codes of the
+         *     app.
+         */
+        post: operations["adminUseRecoveryCode"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -911,6 +1003,11 @@ export interface components {
         AdminSession: {
             user: components["schemas"]["User"];
             /**
+             * @description What is left to do before the session opens the admin area. `null` when signing in is complete.
+             * @enum {string|null}
+             */
+            next_step: "two_factor_setup" | "two_factor_code" | null;
+            /**
              * Format: date-time
              * @description When the session ends without another request.
              */
@@ -920,6 +1017,26 @@ export interface components {
              * @description When the session ends in any case.
              */
             latest_end_at: string;
+        };
+        TwoFactorSetup: {
+            /**
+             * @description The secret in base32, for typing it into the app.
+             * @example JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
+             */
+            secret: string;
+            /** @description The same as an `otpauth://` address, for a QR code. */
+            otpauth_uri: string;
+        };
+        TwoFactorConfirmation: {
+            session: components["schemas"]["AdminSession"];
+            /** @description Each works once instead of a code from the app. Never shown again. */
+            recovery_codes: string[];
+        };
+        TwoFactorCodeRequest: {
+            code: string;
+        };
+        RecoveryCodeRequest: {
+            recovery_code: string;
         };
         Category: {
             id: components["schemas"]["Id"];
@@ -1203,7 +1320,11 @@ export interface components {
                 "application/problem+json": components["schemas"]["ProblemDetail"];
             };
         };
-        /** @description Code `forbidden`: signed in, but not an admin; or a change that was not requested by a page of the admin app. */
+        /**
+         * @description Code `forbidden`: signed in, but not an admin; or a change that was not requested by
+         *     a page of the admin app. Code `second_step_required`: signing in is not complete, see
+         *     `next_step` of the session.
+         */
         Forbidden: {
             headers: {
                 [name: string]: unknown;
@@ -1215,6 +1336,53 @@ export interface components {
                  *       "title": "You are not allowed to do this",
                  *       "status": 403,
                  *       "code": "forbidden"
+                 *     }
+                 */
+                "application/problem+json": components["schemas"]["ProblemDetail"];
+            };
+        };
+        /** @description Code `forbidden`: not an admin any more, or the request does not come from a page of the admin app. */
+        AdminSessionForbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetail"];
+            };
+        };
+        /** @description Code `invalid_state`: signing in is at another step. See `next_step` of the session. */
+        WrongSignInStep: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetail"];
+            };
+        };
+        /**
+         * @description Code `validation_failed`. Field error codes: `required`, `invalid_type`,
+         *     `invalid_format` (`code` is not six digits), `too_long` (`recovery_code`),
+         *     `invalid_code` (wrong or already used).
+         */
+        InvalidSignInCode: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "type": "/problems/validation_failed",
+                 *       "title": "Some fields are invalid",
+                 *       "status": 422,
+                 *       "code": "validation_failed",
+                 *       "detail": "1 field is invalid",
+                 *       "errors": [
+                 *         {
+                 *           "field": "code",
+                 *           "code": "invalid_code",
+                 *           "message": "The code is wrong or was already used. Wait for the next one."
+                 *         }
+                 *       ]
                  *     }
                  */
                 "application/problem+json": components["schemas"]["ProblemDetail"];
@@ -2289,7 +2457,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["AdminSessionForbidden"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -2312,7 +2480,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Signed in. */
+            /** @description The password is right. See `next_step`. */
             201: {
                 headers: {
                     /** @description The session cookie, `admin_session`. */
@@ -2375,7 +2543,141 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["AdminSessionForbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    adminStartTwoFactorSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorSetup"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AdminSessionForbidden"];
+            409: components["responses"]["WrongSignInStep"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    adminConfirmTwoFactorSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "code": "492039"
+                 *     }
+                 */
+                "application/json": components["schemas"]["TwoFactorCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorConfirmation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AdminSessionForbidden"];
+            409: components["responses"]["WrongSignInStep"];
+            422: components["responses"]["InvalidSignInCode"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    adminVerifyTwoFactorCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "code": "492039"
+                 *     }
+                 */
+                "application/json": components["schemas"]["TwoFactorCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSession"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AdminSessionForbidden"];
+            409: components["responses"]["WrongSignInStep"];
+            422: components["responses"]["InvalidSignInCode"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    adminUseRecoveryCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "recovery_code": "k3q7-ab2x-m5pd-z6ty"
+                 *     }
+                 */
+                "application/json": components["schemas"]["RecoveryCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSession"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AdminSessionForbidden"];
+            409: components["responses"]["WrongSignInStep"];
+            422: components["responses"]["InvalidSignInCode"];
+            429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
         };
     };
