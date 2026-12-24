@@ -23,7 +23,7 @@ final class SaveProductCategory
      */
     public function execute(ProductCategory $productCategory, array $attributeMap): ProductCategory
     {
-        return UniqueFieldGuard::run('slug', fn (): ProductCategory => DB::transaction(function () use ($productCategory, $attributeMap): ProductCategory {
+        return UniqueFieldGuard::run(['slug'], fn (): ProductCategory => DB::transaction(function () use ($productCategory, $attributeMap): ProductCategory {
             // Both rows at once and in id order, so two requests can neither make each
             // a child of the other nor wait for each other forever.
             $lockedCategoryItems = ProductCategory::query()

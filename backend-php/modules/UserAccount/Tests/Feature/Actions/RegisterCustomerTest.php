@@ -11,9 +11,10 @@ uses(RefreshDatabase::class);
 // Two sign-ups at once can both pass the request's "unique" rule.
 it('refuses an email that was registered after the request was validated', function () {
     $registerCustomer = app(RegisterCustomer::class);
-    $registerCustomer->execute('First', 'user@example.com', 'correct-horse-battery');
+    $attributeMap = ['first_name' => 'An', 'last_name' => 'Nguyễn', 'email' => 'user@example.com', 'password' => 'correct-horse-battery'];
+    $registerCustomer->execute($attributeMap);
 
-    expect(fn () => $registerCustomer->execute('Second', 'USER@example.com', 'correct-horse-battery'))
+    expect(fn () => $registerCustomer->execute($attributeMap))
         ->toThrow(function (InvalidFieldException $fieldException) {
             expect($fieldException->getHttpStatus())->toBe(422)
                 ->and($fieldException->getFieldErrorItems()[0]->fieldPath)->toBe('email')

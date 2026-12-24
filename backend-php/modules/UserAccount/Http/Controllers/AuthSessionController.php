@@ -25,12 +25,7 @@ final class AuthSessionController extends BaseController
         RegisterCustomer $registerCustomer,
         IssueAccessToken $issueAccessToken,
     ): JsonResponse {
-        $userAccount = $registerCustomer->execute(
-            $registerRequest->validated('name'),
-            $registerRequest->validated('email'),
-            $registerRequest->validated('password'),
-            $registerRequest->validated('phone'),
-        );
+        $userAccount = $registerCustomer->execute($registerRequest->getAttributeMap());
 
         return (new AccessTokenResource($issueAccessToken->execute($userAccount), $userAccount))
             ->toResponse($registerRequest)
@@ -43,7 +38,7 @@ final class AuthSessionController extends BaseController
         IssueAccessToken $issueAccessToken,
     ): AccessTokenResource {
         $userAccount = $verifyCredentials->execute(
-            $loginRequest->validated('email'),
+            $loginRequest->validated('login'),
             $loginRequest->validated('password'),
         );
 

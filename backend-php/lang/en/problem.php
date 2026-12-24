@@ -14,7 +14,7 @@ return [
         'forbidden' => 'You are not allowed to do this',
         'idempotency_key_reused' => 'This key was already used for another request',
         'internal_error' => 'Something went wrong',
-        'invalid_credentials' => 'Wrong email or password',
+        'invalid_credentials' => 'Wrong username, email or password',
         'invalid_cursor' => 'This page link is no longer valid',
         'invalid_query' => 'Invalid query parameter',
         'invalid_state' => 'This action is not allowed now',

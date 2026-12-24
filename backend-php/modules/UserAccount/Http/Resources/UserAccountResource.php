@@ -22,10 +22,14 @@ final class UserAccountResource extends BaseResource
     {
         return [
             'id' => $this->resource->id,
-            'name' => $this->resource->name,
+            'username' => $this->resource->username,
+            'first_name' => $this->resource->first_name,
+            'middle_name' => $this->resource->middle_name,
+            'last_name' => $this->resource->last_name,
             'email' => $this->resource->email,
             'phone' => $this->resource->phone,
-            'role' => $this->resource->role->value,
+            'phone_country_code' => $this->resource->phone_country_code,
+            'roles' => $this->resource->accountRoles->pluck('code')->all(),
             'created_at' => $this->formatTimestamp($this->resource->created_at),
             'updated_at' => $this->formatTimestamp($this->resource->updated_at),
         ];
