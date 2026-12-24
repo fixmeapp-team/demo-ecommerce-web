@@ -12,11 +12,15 @@ export function formatMoney(dongAmount: number, languageCode: LanguageCode): str
   return `${formatNumber(dongAmount, languageCode)}${NON_BREAKING_SPACE}₫`;
 }
 
-/** Date and time in the browser's time zone. */
+/**
+ * Date and time in the browser's time zone, such as `10:04, 24 tháng 12, 2026`. Joined
+ * here, because the browser's own Vietnamese text begins with "lúc", which fits no sentence.
+ */
 export function formatDateTime(utcTimestamp: string, languageCode: LanguageCode): string {
-  return new Intl.DateTimeFormat(LOCALE_MAP[languageCode], { dateStyle: "long", timeStyle: "short" }).format(
-    new Date(utcTimestamp),
-  );
+  const timeStamp = Date.parse(utcTimestamp);
+  const dateText = new Intl.DateTimeFormat(LOCALE_MAP[languageCode], { dateStyle: "long" }).format(timeStamp);
+  const timeText = formatTime(timeStamp, languageCode);
+  return languageCode === "vi" ? `${timeText}, ${dateText}` : `${dateText}, ${timeText}`;
 }
 
 /** The time of day in the browser's time zone, such as `14:05`. */

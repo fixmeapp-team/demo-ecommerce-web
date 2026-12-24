@@ -17,8 +17,8 @@ describe("formatMoney", () => {
 describe("formatDateTime", () => {
   // The tests run in Asia/Ho_Chi_Minh (vite.config.ts), 7 hours ahead of UTC.
   it("uses the browser's time zone", () => {
-    expect(formatDateTime("2026-12-31T18:00:00Z", "en")).toMatch(/1 January 2027.*01:00/);
-    expect(formatDateTime("2026-12-31T18:00:00Z", "vi")).toMatch(/01:00.*1 tháng 1.*2027/);
+    expect(formatDateTime("2026-12-31T18:00:00Z", "en")).toBe("1 January 2027, 01:00");
+    expect(formatDateTime("2026-12-31T18:00:00Z", "vi")).toBe("01:00, 1 tháng 1, 2027");
   });
 });
 
