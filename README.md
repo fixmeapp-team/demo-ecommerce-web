@@ -5,7 +5,7 @@ A small online shop built three times, with one API and one database: the same R
 | Part | Folder | Stack | Status |
 |---|---|---|---|
 | API contract | [`contracts/`](contracts/) | OpenAPI 3.1 + database schema | Written |
-| PHP backend (reference) | [`backend-php/`](backend-php/) | Laravel 13, PHP 8.4 | Scaffolded; endpoints in progress |
+| PHP backend (reference) | [`backend-php/`](backend-php/) | Laravel 13, PHP 8.4 | Every v1 endpoint |
 | Rust backend | [`backend-rust/`](backend-rust/) | Laravel for Rust (beta) | Not started |
 | Go backend | [`backend-go/`](backend-go/) | Laravel for Go (beta) | Not started |
 | Web app | [`web/`](web/) | React + Vite | Not started |
@@ -27,7 +27,7 @@ git clone https://github.com/fixmeapp-team/demo-ecommerce-web.git
 cd demo-ecommerce-web
 ./dev build php        # build the PHP image (first time: a few minutes)
 ./dev up php           # start MySQL and the PHP backend
-./dev migrate          # create the tables in the shared database
+./dev fresh            # create the tables and load the demo shop (deletes existing data)
 ```
 
 On its first start the PHP backend runs `composer install` and creates `backend-php/.env` with an app key. Check that it works:
@@ -36,6 +36,8 @@ On its first start the PHP backend runs `composer install` and creates `backend-
 curl http://localhost:8001/v1/health
 # {"status":"ok","checks":[{"name":"database","status":"ok"}]}
 ```
+
+The demo shop has an admin and two customers; their passwords are in [`backend-php/README.md`](backend-php/README.md#demo-data).
 
 The first `./dev` command also creates `dev-docker/.env` from [`dev-docker/.env.example`](dev-docker/.env.example). Edit that file to change ports, versions or database settings.
 
@@ -105,6 +107,7 @@ All three backends use the same MySQL database, and any of them can run the migr
 ./dev test php               # Pest (in-memory SQLite, never the shared database)
 ./dev lint php               # Pint and Larastan
 ./dev lint-contract          # Spectral on contracts/openapi.yaml
+./dev contract-test php      # check a running backend against the contract (contract-tests/README.md)
 ./dev build-web              # production build of the web app (web/dist)
 ```
 
@@ -112,10 +115,12 @@ All three backends use the same MySQL database, and any of them can run the migr
 
 - **The contract comes first.** [`contracts/openapi.yaml`](contracts/openapi.yaml) defines every endpoint, field and error. [`contracts/database.md`](contracts/database.md) defines every table and migration. All three backends implement exactly these, and a change updates the contract before the code. See [`contracts/README.md`](contracts/README.md).
 - **`backend-php` is the reference implementation.** Its structure is described in [`docs/architecture/backend-php-structure.md`](docs/architecture/backend-php-structure.md).
+- **The contract tests** in [`contract-tests/`](contract-tests/README.md) call a backend over HTTP and check every answer against the contract, whichever backend it is.
 - **The dev environment** is described in [`dev-docker/README.md`](dev-docker/README.md).
 
 ```
-contracts/      API contract (OpenAPI) and database contract
+contracts/      API contract (OpenAPI), database contract and demo data
+contract-tests/ one test suite for all three backends, over HTTP
 backend-php/    Laravel (PHP) backend
 backend-rust/   Laravel for Rust backend
 backend-go/     Laravel for Go backend

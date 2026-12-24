@@ -12,33 +12,48 @@ Code with no business meaning that every module uses (base classes, error format
 
 | Module | Owns | Tables |
 |---|---|---|
-| `UserAccount` | Users, roles, sign-in, profile | `user_accounts`, `user_roles`, `user_account_roles` |
-| `ProductCatalog` | Product items and their terms (categories, tags) | `product_items`, `product_terms`, `product_item_terms` |
-| `OrderProcessing` | Orders and order line items | `sales_orders`, `order_line_items` |
+| `UserAccount` | Users, roles, sign-in, profile | `users`, `roles`, `user_roles`, `personal_access_tokens` |
+| `ProductCatalog` | Products and their categories | `categories`, `products` |
+| `ShoppingCart` | Each customer's cart | `carts`, `cart_items` |
+| `OrderProcessing` | Orders and order line items | `orders`, `order_items`, `order_code_sequences` |
 
-Later features become new modules (for example `ShoppingCart`, `MarketPricing`) or additions to an existing one, without changing this layout.
+Later features become new modules (for example `MarketPricing`) or additions to an existing one, without changing this layout.
 
 ## Folder tree
 
 ```
 backend-php/
 ├── app/                                         # shared code, namespace App\
-│   ├── Models/BaseModel.php                     # parent of every model
+│   ├── Models/
+│   │   ├── BaseModel.php                        # parent of every model
+│   │   └── IdempotencyKey.php                   # deleted after 24 hours by model:prune
 │   ├── Enums/
 │   │   ├── HealthStatus.php
+│   │   ├── CurrencyCode.php                     # VND, the only currency of v1
 │   │   ├── LanguageCode.php                     # vi (default), en; reads Accept-Language
 │   │   └── FilterValueType.php                  # how a list filter's value is checked
 │   ├── Exceptions/
 │   │   ├── BaseException.php                    # parent of every business exception
+│   │   ├── InvalidFieldException.php            # 422 from a business rule, naming the field
+│   │   ├── IdempotencyKeyReusedException.php    # 409 idempotency_key_reused
 │   │   ├── InvalidListQueryException.php        # 400 bad_request for list parameters
 │   │   └── InvalidCursorException.php           # 400 invalid_cursor
+│   ├── Rules/                                   # validation rules, named after their error code
+│   │   ├── InvalidPhone.php                     # invalid_phone unless E.164
+│   │   ├── MissingDefaultLanguage.php, NotSupported.php
+│   │   ├── TooLong.php                          # too_long, counted in bytes
+│   │   └── TranslatedTextRuleSet.php            # rules of a {vi, en} field
 │   ├── Services/
+│   │   ├── DemoFixture.php                      # reads contracts/fixtures/demo-shop.json for the seeders
+│   │   ├── CheckConstraint.php                  # CHECK constraints for migrations
+│   │   ├── UniqueFieldGuard.php                 # lost race on a unique column → already_taken
 │   │   ├── ProblemDetailRenderer.php            # every error as RFC 9457 problem+json
 │   │   ├── FieldError.php                       # one item of a problem's "errors"
 │   │   ├── CursorPaginator.php                  # one page of a ListQuery, keyset pagination
 │   │   ├── CursorPage.php, CursorTokenCodec.php
 │   │   ├── ListQuery.php, ListFilterField.php, SortTerm.php, FilterCondition.php
-│   │   ├── TranslatedText.php                   # {vi, en} → text in the request locale (with the catalog)
+│   │   ├── TranslatedText.php                   # sorts and searches {vi, en} columns by language
+│   │   ├── IncludeParameter.php                 # reads "include" for lists and details
 │   │   └── HealthCheck.php, HealthCheckRunner.php, DatabaseHealthCheck.php
 │   ├── Http/
 │   │   ├── Controllers/
@@ -47,14 +62,15 @@ backend-php/
 │   │   │   └── LanguageController.php           # GET /v1/languages
 │   │   ├── Requests/
 │   │   │   ├── BaseRequest.php                  # parent of every form request
-│   │   │   └── ListRequest.php                  # parent of every List…Request
+│   │   │   ├── ListRequest.php                  # parent of every List…Request
+│   │   │   └── DetailRequest.php                # parent of detail requests that accept "include"
 │   │   ├── Resources/BaseResource.php           # parent of every API resource
 │   │   └── Middleware/                          # global, in bootstrap/app.php
 │   │       ├── AssignTraceId.php                # trace_id for logs and 500 answers
 │   │       ├── SetRequestLanguage.php           # Accept-Language → locale, with fallback
 │   │       ├── RejectMalformedJson.php          # 400 bad_request instead of an empty body
-│   │       └── HandleIdempotencyKey.php         # with the first order endpoint (#10)
-│   ├── Jobs/BaseJob.php                         # added with the first job
+│   │       └── HandleIdempotencyKey.php         # "idempotency" on a route: a repeated request runs once
+│   ├── Jobs/BaseJob.php                         # retries, timeout, logs the last failure
 │   ├── Events/BaseEvent.php                     # added with the first event
 │   ├── Listeners/BaseListener.php               # added with the first queued listener
 │   └── Providers/
@@ -73,71 +89,86 @@ backend-php/
 └── modules/                                     # business modules, namespace Modules\
     ├── UserAccount/
     │   ├── Actions/
-    │   │   ├── RegisterCustomer.php             # creates the account and assigns the customer role
-    │   │   └── AssignUserRole.php
+    │   │   ├── RegisterCustomer.php             # creates the account, always as a customer
+    │   │   ├── UpdateProfile.php                # changes the own account
+    │   │   ├── VerifyCredentials.php            # username or email, and password → account, or 401
+    │   │   └── IssueAccessToken.php             # signs in: a token for all three backends
     │   ├── Enums/RoleCode.php                   # customer, admin
+    │   ├── Exceptions/InvalidCredentialsException.php
     │   ├── Models/
-    │   │   ├── UserAccount.php                  # the auth model (config/auth.php)
-    │   │   └── UserRole.php
-    │   ├── Policies/UserAccountPolicy.php
+    │   │   ├── UserAccount.php                  # the auth model (config/auth.php), table users
+    │   │   └── AccountRole.php                  # table roles; an account has any number of them
     │   ├── Http/
     │   │   ├── Middleware/EnsureUserRole.php    # role:admin, used by other modules
-    │   │   ├── Controllers/AuthSessionController.php, ProfileController.php, AdminUserController.php
-    │   │   ├── Requests/RegisterCustomerRequest.php, LoginUserRequest.php, UpdateProfileRequest.php
-    │   │   └── Resources/UserAccountResource.php, AdminUserAccountResource.php
+    │   │   ├── Controllers/AuthSessionController.php, ProfileController.php
+    │   │   ├── Requests/BaseProfileRequest.php, RegisterCustomerRequest.php, LoginUserRequest.php, UpdateProfileRequest.php
+    │   │   └── Resources/UserAccountResource.php, AccessTokenResource.php
     │   ├── Database/
-    │   │   ├── Migrations/
+    │   │   ├── Migrations/                      # personal_access_tokens, roles; users is in database/migrations
     │   │   ├── Factories/UserAccountFactory.php
-    │   │   └── Seeders/UserRoleSeeder.php, DemoUserSeeder.php
+    │   │   └── Seeders/UserAccountSeeder.php
     │   ├── Providers/UserAccountServiceProvider.php
-    │   ├── Routes/api_v1.php                    # /v1/auth/*, /v1/me, /v1/admin/users
+    │   ├── Routes/api_v1.php                    # /v1/auth/*, /v1/me
     │   └── Tests/Feature/, Tests/Unit/
     │
     ├── ProductCatalog/
     │   ├── Actions/
-    │   │   ├── DeleteProductTerm.php            # refuses while items or child terms use the term
-    │   │   ├── SyncItemTerms.php                # sets an item's categories and tags
-    │   │   └── ReserveItemStock.php             # called by OrderProcessing
-    │   ├── Exceptions/TermInUseException.php    # → 409 invalid_state
-    │   ├── Enums/TermTaxonomy.php               # category, tag
-    │   ├── Models/ProductItem.php, ProductTerm.php
-    │   ├── Policies/ProductItemPolicy.php, ProductTermPolicy.php
+    │   │   ├── SaveProductCategory.php          # keeps categories one level deep
+    │   │   ├── DeleteProductCategory.php        # refuses while products or child categories use it
+    │   │   ├── SaveProductItem.php
+    │   │   └── ReserveItemStock.php, RestoreItemStock.php  # used by OrderProcessing
+    │   ├── Exceptions/CategoryInUseException.php, ItemShortageException.php
+    │   ├── Models/ProductCategory.php           # table categories
+    │   │   └── ProductItem.php                  # table products; queryVisible() is what shoppers see
     │   ├── Http/
-    │   │   ├── Controllers/ProductItemController.php, ProductTermController.php,
-    │   │   │               AdminProductItemController.php, AdminProductTermController.php
+    │   │   ├── Controllers/ProductCategoryController.php, ProductItemController.php,
+    │   │   │               AdminProductCategoryController.php, AdminProductItemController.php
     │   │   ├── Requests/ListProductItemRequest.php, CreateProductItemRequest.php, …
-    │   │   └── Resources/ProductItemResource.php, AdminProductItemResource.php, …
+    │   │   └── Resources/ProductCategoryResource.php, ProductItemResource.php, AdminProductItemResource.php
     │   ├── Database/
     │   │   ├── Migrations/
-    │   │   ├── Factories/ProductItemFactory.php, ProductTermFactory.php
+    │   │   ├── Factories/ProductCategoryFactory.php, ProductItemFactory.php
     │   │   └── Seeders/ProductCatalogSeeder.php
     │   ├── Providers/ProductCatalogServiceProvider.php
-    │   ├── Routes/api_v1.php                    # /v1/products, /v1/categories, /v1/admin/products, …
+    │   ├── Routes/api_v1.php                    # /v1/categories, /v1/products, /v1/admin/categories, /v1/admin/products
+    │   └── Tests/Feature/, Tests/Unit/
+    │
+    ├── ShoppingCart/
+    │   ├── Actions/AddCartItem.php, ChangeCartItemQuantity.php, RemoveCartItem.php, EmptyCart.php,
+    │   │           CheckOutCart.php            # hands the items to PlaceOrder
+    │   ├── Services/CartLock.php                # one change of a cart at a time
+    │   ├── Models/CustomerCart.php, CartItem.php  # tables carts, cart_items
+    │   ├── Http/
+    │   │   ├── Controllers/CustomerCartController.php
+    │   │   ├── Requests/AddCartItemRequest.php, ChangeCartItemRequest.php
+    │   │   └── Resources/CustomerCartResource.php, CartItemResource.php
+    │   ├── Database/Migrations/
+    │   ├── Providers/ShoppingCartServiceProvider.php
+    │   ├── Routes/api_v1.php                    # /v1/me/cart
     │   └── Tests/Feature/, Tests/Unit/
     │
     └── OrderProcessing/
         ├── Actions/
-        │   ├── PlaceOrder.php                   # transaction, locks product rows, copies item data
+        │   ├── PlaceOrder.php                   # one transaction: stock, order, cart
         │   ├── PayOrder.php
         │   ├── CancelOrder.php                  # restores stock
-        │   ├── ShipOrder.php
-        │   └── DeliverOrder.php
+        │   └── ShipOrder.php, DeliverOrder.php
         ├── Jobs/CancelUnpaidOrders.php          # scheduled; calls CancelOrder
         ├── Services/
         │   ├── OrderStatusTransition.php        # the only place status rules live
         │   ├── OrderCodeGenerator.php           # ORD-YYMM-NNNN
         │   └── FakePaymentGateway.php
-        ├── Exceptions/InvalidOrderStateException.php
-        ├── Enums/OrderStatus.php
+        ├── Exceptions/InvalidOrderStateException.php, PaymentFailedException.php
+        ├── Enums/OrderStatus.php, CancelSource.php, PaymentMethod.php, PaymentOutcome.php
         ├── Models/SalesOrder.php, OrderLineItem.php
-        ├── Policies/SalesOrderPolicy.php
         ├── Http/
         │   ├── Controllers/CustomerOrderController.php, AdminOrderController.php
-        │   ├── Requests/PlaceOrderRequest.php, ListSalesOrderRequest.php, …
-        │   └── Resources/SalesOrderResource.php, OrderLineItemResource.php
+        │   ├── Requests/PlaceOrderRequest.php, PayOrderRequest.php, ListSalesOrderRequest.php, …
+        │   └── Resources/SalesOrderResource.php, OrderLineItemResource.php, CustomerSummaryResource.php
         ├── Database/
         │   ├── Migrations/
-        │   └── Factories/SalesOrderFactory.php
+        │   ├── Factories/SalesOrderFactory.php
+        │   └── Seeders/SalesOrderSeeder.php
         ├── Providers/OrderProcessingServiceProvider.php
         ├── Routes/api_v1.php                    # /v1/me/orders, /v1/admin/orders
         └── Tests/Feature/, Tests/Unit/
@@ -157,7 +188,7 @@ Inside a module, folders copy Laravel's own `app/` layout, so anyone who knows L
 | `Exceptions/` | Business errors, each mapped to an error `code` | `…Exception` |
 | `Enums/` | Backed enums for status and type values | Noun: `OrderStatus` |
 | `Models/` | Eloquent models | Noun: `SalesOrder` |
-| `Policies/` | Who may do what with a model | `…Policy` |
+| `Policies/` | Who may do what with a model, when `role:admin` and queries limited to the user's own rows are not enough (none yet) | `…Policy` |
 | `Http/Controllers/` | Thin: validate, authorize, call one Action or read, return a Resource | `…Controller` |
 | `Http/Requests/` | Validation; `List…Request` also defines the allowed `sort`, `filter` and `include` fields | `…Request` |
 | `Http/Resources/` | The JSON shape; translates table names to contract names | `…Resource` |
@@ -182,11 +213,11 @@ A test file sits in the same relative folder as the code it tests, with `Test` a
 |---|---|
 | `app/Http/Controllers/HealthCheckController.php` | `tests/Feature/Http/Controllers/HealthCheckControllerTest.php` |
 | `app/Models/BaseModel.php` | `tests/Feature/Models/BaseModelTest.php` |
-| `modules/OrderProcessing/Actions/PlaceOrder.php` | `modules/OrderProcessing/Tests/Feature/Actions/PlaceOrderTest.php` |
-| `modules/OrderProcessing/Services/OrderCodeGenerator.php` | `modules/OrderProcessing/Tests/Unit/Services/OrderCodeGeneratorTest.php` |
+| `modules/OrderProcessing/Jobs/CancelUnpaidOrders.php` | `modules/OrderProcessing/Tests/Feature/Jobs/CancelUnpaidOrdersTest.php` |
+| `modules/OrderProcessing/Services/OrderCodeGenerator.php` | `modules/OrderProcessing/Tests/Feature/Services/OrderCodeGeneratorTest.php` |
 
 - `Feature/` holds tests that boot Laravel (HTTP calls, database, config, translations); `Unit/` holds plain PHP tests. One class may have a test in each.
-- Only tests of code with no class of its own sit at the root of a suite: `tests/Unit/ArchitectureTest.php` (rules for the whole code base) and `tests/Feature/ApiRoutingTest.php` (routing in `bootstrap/app.php`). A new one is added to the list in `ArchitectureTest.php`.
+- Only tests of code with no class of its own sit at the root of a suite: `tests/Unit/ArchitectureTest.php` (rules for the whole code base), `tests/Feature/ApiRoutingTest.php` (routing in `bootstrap/app.php`) and `tests/Feature/DatabaseSeederTest.php` (`database/seeders`). A new one is added to the list in `ArchitectureTest.php`.
 - `ArchitectureTest.php` fails when a `…Test.php` file has no matching source file, so a test cannot drift away from its class.
 
 ## Base classes
@@ -197,8 +228,9 @@ A base class is a place to change framework behaviour once for every class of a 
 |---|---|---|---|
 | Models | `BaseModel` | `Model` | UUID v7 primary keys (`HasUuids`); dates serialized as RFC 3339 UTC with `Z`. `UserAccount` extends it too and adds Laravel's auth traits and interfaces itself. |
 | Controllers | `BaseController` | — | `AuthorizesRequests`, so `$this->authorize()` works. Replaces the skeleton's empty `app/Http/Controllers/Controller`. |
-| Form requests | `BaseRequest` | `FormRequest` | `authorize()` returns `true`, because Policies run in controllers. Validation errors become `422` problem details. |
+| Form requests | `BaseRequest` | `FormRequest` | `authorize()` returns `true`, because access is checked outside: `role:admin` on admin routes, and queries limited to the user's own rows. Validation errors become `422` problem details. |
 | List requests | `ListRequest` | `BaseRequest` | Shared `limit`, `cursor`, `sort`, `filter`, `q`, `include`, `include_total` rules, answered with `400 bad_request`; each `List…Request` declares only its allowed fields. |
+| Detail requests | `DetailRequest` | `BaseRequest` | `include` for detail endpoints, answered with `400 bad_request`; each subclass declares its relations. |
 | API resources | `BaseResource` | `JsonResource` | No `{"data": …}` wrapper, as the contract requires. |
 | Module service providers | `BaseServiceProvider` | `ServiceProvider` | Loads the module's `Routes/api_v1.php` under `/v1` and its `Database/Migrations`; registers the health checks it lists. |
 | Business exceptions | `BaseException` | `RuntimeException` | The error `code` and HTTP status, rendered as problem details. |
@@ -216,7 +248,7 @@ Pest architecture tests (`tests/Unit/ArchitectureTest.php`) enforce the shape: A
 ## Request flow
 
 ```
-Route → Controller → FormRequest (validate) → Policy (authorize) → Action → Model → Resource
+Route (auth:sanctum, role:admin) → Controller → FormRequest (validate) → Action → Model → Resource
 ```
 
 Reads skip the Action: `Controller → List…Request → query → Resource`.
@@ -236,7 +268,7 @@ Reads skip the Action: `Controller → List…Request → query → Resource`.
 
 1. **Dependencies go one way, with no cycles:**
    ```
-   app (shared)  ←  UserAccount  ←  ProductCatalog  ←  OrderProcessing
+   app (shared)  ←  UserAccount  ←  ProductCatalog  ←  ShoppingCart  ←  OrderProcessing
    ```
 2. **Only the owning module writes to its tables.** Other modules may read its models and use foreign keys to its tables, but they change its data only by calling its Actions (OrderProcessing calls `ReserveItemStock`; it never updates `product_items` itself).
 3. **Shared code in `app/` stays small and has no business meaning, and it never imports a module.** Code about products, users or orders goes in its own module, even when two modules need it.
@@ -251,4 +283,4 @@ Reads skip the Action: `Controller → List…Request → query → Resource`.
 
 ## Table and API names
 
-Model and table names follow the naming rule (`UserAccount`/`user_accounts`, `SalesOrder`/`sales_orders`, `ProductItem`/`product_items`). The API uses the names in the contract (`/v1/products`, `category_id`, `orders`). Requests and Resources translate between them, so table names never reach the clients.
+Table names come from `contracts/database.md`, because the three backends share the tables. Model names follow the naming rule, so a model names its table: `UserAccount` is stored in `users`. The API uses the names in `contracts/openapi.yaml`. Requests and Resources translate between them, so model names never reach the clients.

@@ -3,7 +3,7 @@
 
 DEV := ../dev
 
-.PHONY: help env build up down restart logs ps health db lint-contract test-php lint-php migrate-php \
+.PHONY: help env build up down restart logs ps health db lint-contract test-php lint-php migrate-php seed-php contract-test \
 	new-php new-rust new-go new-web \
 	shell-php shell-rust shell-go shell-web
 
@@ -50,6 +50,12 @@ lint-php: ## Run Pint and Larastan on backend-php
 
 migrate-php: ## Run the backend-php migrations
 	@$(DEV) migrate php
+
+seed-php: ## Drop every table, migrate again and load the demo data (all backends share it)
+	@$(DEV) fresh
+
+contract-test: ## Check a running backend against the API contract (make contract-test target=php)
+	@$(DEV) contract-test $(or $(target),php)
 
 new-php: ## Scaffold the Laravel (PHP) project into backend-php
 	@$(DEV) new php

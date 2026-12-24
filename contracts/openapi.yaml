@@ -20,6 +20,8 @@ info:
       not supported.
     - Text that admins write (`name`, `description`) is an object keyed by language:
       `{"vi": "...", "en": "..."}`. A missing language is left out, never empty.
+    - Text in a request body is trimmed, except passwords. Text that is then empty
+      counts as `null`: it clears an optional field, and is `required` in a required one.
     - Ids are UUID v7 strings. Timestamps are RFC 3339 in UTC with `Z`.
     - Money is an integer number of đồng with one `currency` field per resource.
       v1 only accepts `VND`.
@@ -149,8 +151,9 @@ paths:
       operationId: register
       summary: Sign up as a customer
       description: |
-        Creates a `customer` account and signs it in. Admin accounts are never created
-        here; they come from the seeder. Rate-limited per IP address.
+        Creates an account with the `customer` role and signs it in. Admin accounts are
+        never created here; they come from the seeder. `phone` and `phone_country_code`
+        are sent together or not at all. Rate-limited per IP address.
       requestBody:
         required: true
         content:
@@ -158,10 +161,14 @@ paths:
             schema:
               $ref: "#/components/schemas/RegisterRequest"
             example:
-              name: Nguyễn Văn An
+              username: an.nguyen
+              first_name: An
+              middle_name: Văn
+              last_name: Nguyễn
               email: an.nguyen@example.com
               password: correct-horse-battery
               phone: "+84901234567"
+              phone_country_code: VN
       responses:
         "201":
           description: The account was created. The answer carries a token for it.
@@ -173,9 +180,10 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "422":
           description: |
-            Code `validation_failed`. Field error codes: `required`, `invalid_email`,
-            `already_taken` (email), `too_short` (password under 8 characters),
-            `too_long`, `invalid_phone`.
+            Code `validation_failed`. Field error codes: `required` (also `phone` or
+            `phone_country_code` sent without the other), `invalid_email`, `already_taken`
+            (email, username), `too_short` (password under 8 characters), `too_long`,
+            `invalid_format` (username, phone_country_code), `invalid_phone`.
           content:
             application/problem+json:
               schema:
@@ -200,8 +208,9 @@ paths:
       operationId: login
       summary: Sign in
       description: |
-        Exchanges an email and password for an access token. Works for customers and
-        admins. Email is matched case-insensitively. Rate-limited per email and IP address.
+        Exchanges a username or email and a password for an access token. Works for every
+        role. The username or email is matched case-insensitively. Rate-limited per account
+        and IP address, whichever of the two is used.
       requestBody:
         required: true
         content:
@@ -209,7 +218,7 @@ paths:
             schema:
               $ref: "#/components/schemas/LoginRequest"
             example:
-              email: an.nguyen@example.com
+              login: an.nguyen@example.com
               password: correct-horse-battery
       responses:
         "200":
@@ -222,7 +231,8 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           description: |
-            Code `invalid_credentials`: the email is unknown or the password is wrong.
+            Code `invalid_credentials`: the username or email is unknown, or the password
+            is wrong.
             The answer never says which.
           content:
             application/problem+json:
@@ -230,7 +240,7 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
               example:
                 type: /problems/invalid_credentials
-                title: Wrong email or password
+                title: Wrong username, email or password
                 status: 401
                 code: invalid_credentials
         "422":
@@ -278,8 +288,9 @@ paths:
       operationId: updateMe
       summary: Update my profile
       description: |
-        Updates only the fields sent. `phone: null` removes the phone number. Changing
-        email or password is not part of v1.
+        Updates only the fields sent. `null` removes the username, the middle name or the
+        phone number. `phone` and `phone_country_code` change together: send both, or
+        `null` for either to remove both. Changing email or password is not part of v1.
       security:
         - bearerAuth: []
       requestBody:
@@ -290,6 +301,7 @@ paths:
               $ref: "#/components/schemas/UpdateMeRequest"
             example:
               phone: "+84912345678"
+              phone_country_code: VN
       responses:
         "200":
           description: The updated user.
@@ -303,8 +315,10 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "422":
           description: |
-            Code `validation_failed`. Field error codes: `required` (name sent as null
-            or empty), `too_long`, `invalid_phone`.
+            Code `validation_failed`. Field error codes: `required` (first or last name
+            sent as null or empty; `phone` or `phone_country_code` sent without the other),
+            `already_taken` (username), `too_long`, `invalid_format` (username,
+            phone_country_code), `invalid_phone`.
           content:
             application/problem+json:
               schema:
@@ -482,6 +496,8 @@ paths:
       description: |
         Adding a product that is already in the cart adds to its quantity.
         Limits: `quantity` 1–99 per item, at most 50 different products per cart.
+        A product with no stock is refused. A `quantity` above the stock is accepted:
+        the item then shows a lower `available_quantity`.
       security:
         - bearerAuth: []
       requestBody:
@@ -508,7 +524,7 @@ paths:
           description: |
             Code `validation_failed`. Field error codes:
             `product_id`: `required`, `not_found` (unknown or inactive product),
-            `out_of_stock`; `quantity`: `out_of_range` (outside 1–99, also after adding
+            `out_of_stock` (none left); `quantity`: `out_of_range` (outside 1–99, also after adding
             to an existing item); `items`: `too_many_items` (a 51st product).
           content:
             application/problem+json:
@@ -630,10 +646,13 @@ paths:
       description: |
         Turns the whole cart into an order in one step: checks that every product is
         active and in stock, takes the stock, snapshots each item's name, SKU and
-        price, and empties the cart. The order starts as `pending_payment`.
+        price, and empties the cart. The order starts as `pending_payment`. An order
+        that is not paid within 30 minutes may be canceled automatically, which puts
+        the stock back.
 
         Requires `Idempotency-Key`. Repeating the request with the same key returns
-        the first order with `200` instead of placing a second one.
+        the first order with `200` instead of placing a second one. A failed request
+        does not use up its key.
       security:
         - bearerAuth: []
       parameters:
@@ -1122,8 +1141,9 @@ paths:
       operationId: adminDeleteProduct
       summary: Delete a product
       description: |
-        Soft delete: the product disappears from every list and detail endpoint, and
-        from carts, but past orders keep their item snapshots. Its SKU stays taken.
+        Soft delete: the product disappears from every list and detail endpoint, but
+        past orders keep their item snapshots. Cart items of the product are kept and
+        flagged with `is_available: false`. Its SKU stays taken.
       security:
         - bearerAuth: []
       responses:
@@ -1442,7 +1462,8 @@ components:
       required: true
       description: |
         A unique value per attempt, for example a UUID. Repeating the request with
-        the same key returns the first result. Keys are kept for at least 24 hours.
+        the same key returns the first successful result, as it was then. Keys are
+        kept for at least 24 hours.
       schema:
         type: string
         minLength: 1
@@ -1458,7 +1479,7 @@ components:
 
   responses:
     BadRequest:
-      description: "Code `bad_request`: malformed JSON, or an unknown or invalid parameter."
+      description: "Code `bad_request`: malformed JSON, a body that is not a JSON object sent as `application/json`, or an unknown or invalid parameter."
       content:
         application/problem+json:
           schema:
@@ -1556,7 +1577,7 @@ components:
         Code `validation_failed`. Field error codes: `required`, `too_long`,
         `sku`: `already_taken`; `category_id`: `not_found`;
         `name`: `missing_default_language` (no `vi` text);
-        `price`, `stock_quantity`: `out_of_range` (negative);
+        `price`, `stock_quantity`: `out_of_range` (negative or too large);
         `currency`: `not_supported` (anything but `VND`);
         `image_url`: `invalid_url`.
       content:
@@ -1636,7 +1657,9 @@ components:
           en: Phones
     LocalizedTextInput:
       type: object
-      description: Text keyed by language code (`vi`, `en`). `vi` is required when creating.
+      description: |
+        Text keyed by language code (`vi`, `en`). `vi` is required when creating.
+        When updating, only the languages sent change.
       properties:
         vi:
           type: string
@@ -1652,6 +1675,21 @@ components:
       description: Phone number in E.164 format.
       pattern: "^\\+[1-9][0-9]{7,14}$"
       examples: ["+84901234567"]
+    CountryCode:
+      type: string
+      description: |
+        Country as an ISO 3166-1 alpha-2 code. It tells apart countries that share a
+        dialing code, such as the US and Canada (`+1`).
+      pattern: "^[A-Z]{2}$"
+      examples: [VN]
+    Username:
+      type: string
+      description: |
+        Unique, compared case-insensitively and stored lowercase. Letters without accents,
+        digits, dots, dashes and underscores, starting with a letter or digit.
+      maxLength: 255
+      pattern: "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+      examples: [an.nguyen]
     ListPage:
       type: object
       required: [next_cursor, has_more]
@@ -1777,13 +1815,23 @@ components:
       enum: [customer, admin]
     User:
       type: object
-      required: [id, name, email, phone, role, created_at, updated_at]
+      required: [id, username, first_name, middle_name, last_name, email, phone, phone_country_code, roles, created_at, updated_at]
       properties:
         id:
           $ref: "#/components/schemas/Id"
-        name:
+        username:
+          oneOf:
+            - $ref: "#/components/schemas/Username"
+            - type: "null"
+        first_name:
           type: string
-          examples: [Nguyễn Văn An]
+          examples: [An]
+        middle_name:
+          type: [string, "null"]
+          examples: [Văn]
+        last_name:
+          type: string
+          examples: [Nguyễn]
         email:
           type: string
           format: email
@@ -1792,8 +1840,16 @@ components:
           oneOf:
             - $ref: "#/components/schemas/Phone"
             - type: "null"
-        role:
-          $ref: "#/components/schemas/Role"
+        phone_country_code:
+          oneOf:
+            - $ref: "#/components/schemas/CountryCode"
+            - type: "null"
+        roles:
+          type: array
+          description: Every role of the user, sorted by name. A user may have several.
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/Role"
         created_at:
           $ref: "#/components/schemas/Timestamp"
         updated_at:
@@ -1801,11 +1857,15 @@ components:
     CustomerSummary:
       type: object
       description: The customer who placed an order, as admins see it.
-      required: [id, name, email, phone]
+      required: [id, first_name, middle_name, last_name, email, phone, phone_country_code]
       properties:
         id:
           $ref: "#/components/schemas/Id"
-        name:
+        first_name:
+          type: string
+        middle_name:
+          type: [string, "null"]
+        last_name:
           type: string
         email:
           type: string
@@ -1814,15 +1874,30 @@ components:
           oneOf:
             - $ref: "#/components/schemas/Phone"
             - type: "null"
+        phone_country_code:
+          oneOf:
+            - $ref: "#/components/schemas/CountryCode"
+            - type: "null"
     RegisterRequest:
       type: object
-      required: [name, email, password]
+      required: [first_name, last_name, email, password]
       additionalProperties: false
       properties:
-        name:
+        username:
+          oneOf:
+            - $ref: "#/components/schemas/Username"
+            - type: "null"
+        first_name:
           type: string
           minLength: 1
-          maxLength: 100
+          maxLength: 255
+        middle_name:
+          type: [string, "null"]
+          maxLength: 255
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 255
         email:
           type: string
           format: email
@@ -1831,18 +1906,26 @@ components:
         password:
           type: string
           minLength: 8
-          maxLength: 255
+          maxLength: 72
+          description: At most 72 bytes in UTF-8, because bcrypt ignores the rest. Accented letters take 2 or 3 bytes.
           writeOnly: true
         phone:
-          $ref: "#/components/schemas/Phone"
+          oneOf:
+            - $ref: "#/components/schemas/Phone"
+            - type: "null"
+        phone_country_code:
+          oneOf:
+            - $ref: "#/components/schemas/CountryCode"
+            - type: "null"
     LoginRequest:
       type: object
-      required: [email, password]
+      required: [login, password]
       additionalProperties: false
       properties:
-        email:
+        login:
           type: string
-          format: email
+          minLength: 1
+          description: The username or the email.
         password:
           type: string
           writeOnly: true
@@ -1851,13 +1934,28 @@ components:
       minProperties: 1
       additionalProperties: false
       properties:
-        name:
+        username:
+          oneOf:
+            - $ref: "#/components/schemas/Username"
+            - type: "null"
+        first_name:
           type: string
           minLength: 1
-          maxLength: 100
+          maxLength: 255
+        middle_name:
+          type: [string, "null"]
+          maxLength: 255
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 255
         phone:
           oneOf:
             - $ref: "#/components/schemas/Phone"
+            - type: "null"
+        phone_country_code:
+          oneOf:
+            - $ref: "#/components/schemas/CountryCode"
             - type: "null"
     AuthToken:
       type: object
@@ -1928,6 +2026,7 @@ components:
         position:
           type: integer
           minimum: 0
+          maximum: 2147483647
           default: 0
     UpdateCategoryRequest:
       type: object
@@ -1946,6 +2045,7 @@ components:
         position:
           type: integer
           minimum: 0
+          maximum: 2147483647
     Product:
       type: object
       description: A product as the shop shows it. Never shows the exact stock.
@@ -2034,12 +2134,16 @@ components:
         description:
           $ref: "#/components/schemas/LocalizedTextInput"
         price:
-          $ref: "#/components/schemas/Amount"
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+          description: Whole đồng, no decimals. Free products (0) are allowed.
         currency:
           $ref: "#/components/schemas/Currency"
         stock_quantity:
           type: integer
           minimum: 0
+          maximum: 2147483647
         image_url:
           type: [string, "null"]
           format: uri
@@ -2063,12 +2167,16 @@ components:
         description:
           $ref: "#/components/schemas/LocalizedTextInput"
         price:
-          $ref: "#/components/schemas/Amount"
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+          description: Whole đồng, no decimals. Free products (0) are allowed.
         currency:
           $ref: "#/components/schemas/Currency"
         stock_quantity:
           type: integer
           minimum: 0
+          maximum: 2147483647
         image_url:
           type: [string, "null"]
           format: uri
@@ -2108,6 +2216,7 @@ components:
           $ref: "#/components/schemas/Currency"
         subtotal:
           $ref: "#/components/schemas/Amount"
+          description: Sum of every `line_total`, unavailable items included.
         total:
           $ref: "#/components/schemas/Amount"
           description: Equal to `subtotal` in v1 (no shipping fee, discounts or tax).

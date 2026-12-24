@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\ProductCatalog\Actions;
+
+use App\Exceptions\InvalidFieldException;
+use App\Services\FieldError;
+use App\Services\UniqueFieldGuard;
+use Illuminate\Support\Facades\DB;
+use Modules\ProductCatalog\Models\ProductCategory;
+use Modules\ProductCatalog\Models\ProductItem;
+
+/**
+ * Creates or updates a product. An update works on the row as it is now, not
+ * as it was when the request was validated, so it neither undoes nor misses
+ * what a sale or another admin changed in between.
+ */
+final class SaveProductItem
+{
+    /**
+     * @param  array<string, mixed>  $attributeMap  Validated fields; those left out do not change, nor do
+     *                                              the languages left out of "name" and "description".
+     */
+    public function execute(ProductItem $productItem, array $attributeMap): ProductItem
+    {
+        return UniqueFieldGuard::run(['sku'], fn (): ProductItem => DB::transaction(function () use ($productItem, $attributeMap): ProductItem {
+            // The category first, then the product: DeleteProductCategory locks in the same order.
+            if (isset($attributeMap['category_id'])) {
+                $attributeMap['category_id'] = $this->lockCategory($attributeMap['category_id'])->id;
+            }
+
+            if ($productItem->exists) {
+                $productItem = ProductItem::query()->lockForUpdate()->findOrFail($productItem->id);
+            }
+
+            foreach (['name', 'description'] as $fieldName) {
+                if (isset($attributeMap[$fieldName])) {
+                    $attributeMap[$fieldName] = [...$productItem->getAttribute($fieldName) ?? [], ...$attributeMap[$fieldName]];
+                }
+            }
+
+            $productItem->fill($attributeMap)->save();
+
+            return $productItem;
+        }));
+    }
+
+    /**
+     * The category may have been deleted since the request was validated.
+     */
+    private function lockCategory(string $categoryId): ProductCategory
+    {
+        return ProductCategory::query()->sharedLock()->find($categoryId)
+            ?? throw new InvalidFieldException(new FieldError('category_id', 'not_found', (string) __('validation.exists', ['attribute' => 'category_id'])));
+    }
+}

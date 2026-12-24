@@ -57,6 +57,10 @@ services:
       DB_DATABASE: ${DB_DATABASE:-demo_ecommerce}
       DB_USERNAME: ${DB_USERNAME:-demo}
       DB_PASSWORD: ${DB_PASSWORD:-demo}
+      # Serve several requests at once, as a real server does.
+      PHP_CLI_SERVER_WORKERS: ${PHP_WORKERS:-4}
+      # The contract tests sign up many customers from one address (the default is 10 per minute).
+      AUTH_REGISTER_RATE_LIMIT: ${AUTH_REGISTER_RATE_LIMIT:-1000}
     ports:
       - "${PHP_PORT:-8001}:8000"
     depends_on:
@@ -171,6 +175,25 @@ services:
         fi
         echo "web has no project yet. Run: ./dev new web"
         exec sleep infinity
+
+  # Runs once and exits: ./dev contract-test php. The profile keeps it out of ./dev up.
+  contract-tests:
+    profiles: [tools]
+    build:
+      context: ../contract-tests
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /workspace/contract-tests
+    volumes:
+      - ..:/workspace:ro
+    environment:
+      BASE_URL: http://backend-php:8000
+      FUZZ_SEED: ${FUZZ_SEED:-1}
+      FUZZ_EXAMPLES: ${FUZZ_EXAMPLES:-20}
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-demo_ecommerce}
+      DB_USERNAME: ${DB_USERNAME:-demo}
+      DB_PASSWORD: ${DB_PASSWORD:-demo}
 
 volumes:
   mysql-data:

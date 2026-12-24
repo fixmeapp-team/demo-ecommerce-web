@@ -13,10 +13,22 @@ Everything runs through Docker; PHP does not need to be installed on your machin
 ```sh
 ./dev build
 ./dev up php       # starts MySQL and backend-php; the first start runs composer install and creates .env with an app key
-./dev migrate
+./dev fresh        # drops every table, migrates and loads the demo data
 ```
 
 The API is served at http://localhost:8001.
+
+## Demo data
+
+`./dev fresh` (or `make seed-php` in `dev-docker/`) resets the database and loads the demo shop from [`contracts/fixtures/demo-shop.json`](../contracts/fixtures/README.md): 6 categories, 38 products and 7 orders. The database is shared, so this resets the data of all three backends. `./dev seed` loads the demo data without deleting anything: demo rows go back to their original values, other rows stay.
+
+| Role | Email | Username | Password |
+|---|---|---|---|
+| Admin | `admin@example.com` | `admin` | `demo-admin-password` |
+| Customer | `an@example.com` | `an.nguyen` | `demo-an-password` |
+| Customer | `binh@example.com` | `binh.tran` | `demo-binh-password` |
+
+Sign in with the email or the username. These passwords are public, so the seeder refuses to run when `APP_ENV=production`.
 
 ## Health checks
 
@@ -39,6 +51,18 @@ protected array $healthCheckItems = [SearchIndexHealthCheck::class];
 App-wide checks are registered in `app/Providers/AppServiceProvider.php` instead.
 
 Checks must not throw and must not put error details in the response; they log the reason instead. The database check uses a connect timeout of `DB_CONNECT_TIMEOUT` seconds (default 2).
+
+## Sign-in
+
+`POST /v1/auth/register` and `POST /v1/auth/login` return an `access_token`; send it as `Authorization: Bearer <token>`. Tokens are Sanctum's, stored in the format of `contracts/database.md`, so they work on all three backends. They stay valid until `POST /v1/auth/logout`.
+
+Protect a route with middleware: `auth:sanctum` for any signed-in user, and `role:admin` after it for admins only.
+
+```php
+Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->group(...);
+```
+
+Sign-in allows 5 failed attempts per minute for each email and IP address, and sign-up 10 attempts per minute for each IP address. Change them with `AUTH_LOGIN_RATE_LIMIT` and `AUTH_REGISTER_RATE_LIMIT`.
 
 ## API conventions
 
@@ -73,7 +97,19 @@ final class OrderNotCancelableException extends BaseException
 throw new OrderNotCancelableException(__('order.already_delivered'));
 ```
 
-Validation rule names become the contract's field codes: `unique` → `already_taken`, `email` → `invalid_email`, `exists` → `not_found`, `regex` → `invalid_format`, `url` → `invalid_url`, `in` → `invalid_value`; `min`/`max`, `between` and `size` → `too_short`/`too_long` for text (by the limit that was missed) and `out_of_range` for numbers. `Password` gives `too_short`/`too_long` for the length and `invalid_format` for missing letters, numbers or symbols. Every `required_*` rule (`required_if`, `required_with`, …) gives `required`, and a closure rule gives `invalid_value`. Other rules use their own name (`required`). A custom rule class `InvalidPhone` gives `invalid_phone`.
+Validation rule names become the contract's field codes: `unique` → `already_taken`, `email` → `invalid_email`, `exists` → `not_found`, `regex` → `invalid_format`, `url` → `invalid_url`, `in` → `invalid_value`; `min`/`max`, `between` and `size` → `too_short`/`too_long` for text (by the limit that was missed) and `out_of_range` for numbers. `Password` gives `too_short`/`too_long` for the length and `invalid_format` for missing letters, numbers or symbols. Every `required_*` rule (`required_if`, `required_with`, …) gives `required`, and a closure rule gives `invalid_value`. Other rules use their own name (`required`). A custom rule class in `app/Rules` gives its own name: `InvalidPhone` → `invalid_phone`.
+
+When an Action refuses a field after validation passed, it throws `InvalidFieldException` with the `FieldError` items, which looks the same to the client. `UniqueFieldGuard` does that when two requests save the same unique value at once.
+
+### Repeated requests
+
+Add `idempotency` (the key is optional) or `idempotency:required` after `auth:sanctum` to make a `POST` safe to repeat: with the same `Idempotency-Key` header, the first successful response comes back and nothing runs again.
+
+```php
+Route::post('orders', ...)->middleware('idempotency:required');
+```
+
+The key is saved in the same transaction as the request's changes. Failed requests save nothing, so their key can be used again.
 
 ### Language
 
@@ -101,7 +137,7 @@ final class ListProductRequest extends ListRequest
 
     protected function getSearchColumnItems(): array
     {
-        return ['sku'];
+        return [...TranslatedText::forEveryLanguage('name'), 'sku'];
     }
 }
 
@@ -116,7 +152,18 @@ public function listProducts(ListProductRequest $listRequest, CursorPaginator $c
 - Anything not declared, not valid, or sent empty (`?cursor=`) is `400 bad_request` with one `errors` item each (`not_sortable`, `not_filterable`, `not_includable`, `invalid_value`); it is never ignored.
 - `next_cursor` is signed with `APP_KEY`, lasts 24 hours and only works with the same `sort`, filters and `q`; otherwise `400 invalid_cursor`.
 - `filter[field]=null` finds rows without a value, for fields declared with `new ListFilterField('parent_id', FilterValueType::UuidValue, isNullable: true)`.
-- Sort columns must be plain columns (the cursor compares their stored values). Rows with `NULL` come first ascending and last descending.
+- Sort columns are plain columns. For a multi-language column, use `TranslatedText::forRequestLanguage('name')` to sort by the request language (falling back to `vi`), and `...TranslatedText::forEveryLanguage('name')` to search it. A cursor of a name sort only works in the language it was made for.
+- Rows with `NULL` come first ascending and last descending.
+- A detail endpoint that accepts `include` takes a `DetailRequest` subclass, which gives `getIncludeRelationItems()`.
+
+## Scheduled work
+
+| When | What |
+|---|---|
+| Every minute | `CancelUnpaidOrders` cancels orders unpaid for 30 minutes (`ORDER_UNPAID_TIMEOUT_MINUTES`) and puts their stock back |
+| Every hour | Idempotency keys older than 24 hours are deleted |
+
+The scheduler does not start by itself. Run it with `./dev artisan schedule:work`; it needs no queue worker.
 
 ## Develop
 
@@ -137,12 +184,10 @@ Tests use an in-memory SQLite database (see `phpunit.xml`); the app itself uses 
 
 ```
 app/             shared code with no business meaning: base classes, health checks, services
-routes/api.php   app-wide /v1 routes (GET /v1/health)
-modules/         one folder per business module: UserAccount, ProductCatalog, OrderProcessing
+routes/api.php   app-wide /v1 routes (GET /v1/health, GET /v1/languages)
+modules/         one folder per business module: UserAccount, ProductCatalog, ShoppingCart, OrderProcessing
 tests/           tests of app/, mirroring its folders (app/Models/BaseModel.php → tests/Feature/Models/BaseModelTest.php);
                  module tests mirror the module in modules/<Module>/Tests
 ```
 
 Models, controllers, form requests, resources, exceptions and module service providers extend the base classes in `app/` (`App\Models\BaseModel`, `App\Http\Controllers\BaseController`, …); Actions are plain `final` classes with an `execute()` method. `tests/Unit/ArchitectureTest.php` enforces both.
-
-There is no user model yet: the user module adds it, with its factory and seeder (#6). The `users` table already exists, from the first migration in `contracts/database.md`.

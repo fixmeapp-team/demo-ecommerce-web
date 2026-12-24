@@ -71,6 +71,19 @@ it('answers malformed JSON with 400 bad_request', function () {
         ->assertJsonPath('detail', 'The request body is not valid JSON.');
 });
 
+it('answers a body that is not JSON with 400 bad_request', function (array $fieldItems, string $contentType, string $bodyText) {
+    addProbeRoute('probe-json', fn (Request $request) => $request->all(), 'post');
+
+    $this->call('POST', '/v1/probe-json', $fieldItems, [], [], ['CONTENT_TYPE' => $contentType, 'HTTP_ACCEPT_LANGUAGE' => 'en'], $bodyText)
+        ->assertBadRequest()
+        ->assertJsonPath('code', 'bad_request')
+        ->assertJsonPath('detail', 'Send the request body as JSON, with Content-Type: application/json.');
+})->with([
+    'form with invalid UTF-8' => [['name' => "\xFF"], 'application/x-www-form-urlencoded', 'name=%FF'],
+    'multipart form' => [['name' => 'An'], 'multipart/form-data', ''],
+    'plain text' => [[], 'text/plain', 'name'],
+]);
+
 it('accepts valid and empty JSON bodies', function () {
     addProbeRoute('probe-json', fn (Request $request) => $request->all(), 'post');
 

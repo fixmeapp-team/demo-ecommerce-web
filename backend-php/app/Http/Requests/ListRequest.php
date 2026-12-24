@@ -7,9 +7,12 @@ namespace App\Http\Requests;
 use App\Exceptions\InvalidListQueryException;
 use App\Services\FieldError;
 use App\Services\FilterCondition;
+use App\Services\IncludeParameter;
 use App\Services\ListFilterField;
 use App\Services\ListQuery;
 use App\Services\SortTerm;
+use App\Services\TranslatedText;
+use Illuminate\Contracts\Database\Query\Expression;
 use LogicException;
 
 /**
@@ -30,7 +33,8 @@ use LogicException;
  *         return ['price' => new ListFilterField('price', FilterValueType::IntegerValue)];
  *     }
  *
- * Sort columns must be plain columns: the cursor compares their stored values.
+ * Sort columns are plain columns, or TranslatedText for multi-language ones: the
+ * cursor compares their stored values.
  */
 abstract class ListRequest extends BaseRequest
 {
@@ -63,7 +67,7 @@ abstract class ListRequest extends BaseRequest
      * Wire sort field => database column. The id is always added as the last
      * key, so the order is stable even when values repeat.
      *
-     * @return array<string, string>
+     * @return array<string, string|TranslatedText>
      */
     protected function getSortableFieldMap(): array
     {
@@ -102,7 +106,7 @@ abstract class ListRequest extends BaseRequest
      * Columns that "q" is matched against (contains, case-insensitive). None
      * means the list has no search.
      *
-     * @return list<string>
+     * @return list<string|Expression>
      */
     protected function getSearchColumnItems(): array
     {
@@ -291,7 +295,7 @@ abstract class ListRequest extends BaseRequest
             }
 
             $seenFieldMap[$fieldName] = true;
-            $sortTermItems[] = new SortTerm($sortableFieldMap[$fieldName], $isDescending);
+            $sortTermItems[] = SortTerm::makeForColumn($sortableFieldMap[$fieldName], $isDescending);
         }
 
         // The id breaks ties, in the direction of the last key: with UUID v7
@@ -384,7 +388,7 @@ abstract class ListRequest extends BaseRequest
 
             $convertedValue = $filterField->valueType->convertWireValue($wireValue, $filterField->enumValueItems);
 
-            if ($convertedValue === null) {
+            if ($convertedValue === null || ($filterField->minimumValue !== null && $convertedValue < $filterField->minimumValue)) {
                 $this->addFieldError($fieldPath, 'invalid_value', 'problem.list_query.invalid_value', ['field' => $fieldPath]);
 
                 return null;
@@ -418,32 +422,17 @@ abstract class ListRequest extends BaseRequest
      */
     private function readIncludeRelationItems(): array
     {
-        $includeText = $this->query('include');
         $includableRelationMap = $this->getIncludableRelationMap();
 
-        if ($includeText === null || $includableRelationMap === []) {
+        // Without relations, checkParameterNames() refuses the parameter itself.
+        if ($includableRelationMap === []) {
             return [];
         }
 
-        if (! is_string($includeText) || $includeText === '') {
-            $this->addFieldError('include', 'invalid_value', 'problem.list_query.invalid_value', ['field' => 'include']);
+        $includeParameter = IncludeParameter::parse($this->query('include'), $includableRelationMap);
+        array_push($this->fieldErrorItems, ...$includeParameter->fieldErrorItems);
 
-            return [];
-        }
-
-        $relationItems = [];
-
-        foreach (array_unique(explode(',', $includeText)) as $includeName) {
-            if (! isset($includableRelationMap[$includeName])) {
-                $this->addFieldError('include', 'not_includable', 'problem.list_query.not_includable', ['field' => $includeName]);
-
-                continue;
-            }
-
-            $relationItems[] = $includableRelationMap[$includeName];
-        }
-
-        return $relationItems;
+        return $includeParameter->relationItems;
     }
 
     private function readIncludeTotal(): bool

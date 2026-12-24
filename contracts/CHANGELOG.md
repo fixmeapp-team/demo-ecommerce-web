@@ -8,9 +8,27 @@ All changes to `openapi.yaml`. Within `/v1`, only additive changes are allowed.
 - All v1 shop endpoints (#3): accounts (`/v1/auth/*`, `/v1/me`), catalog (`/v1/categories`, `/v1/products`), cart (`/v1/me/cart`), orders (`/v1/me/orders`), admin catalog (`/v1/admin/categories`, `/v1/admin/products`) and admin orders (`/v1/admin/orders`).
 - `GET /v1/languages`: the supported languages (#3).
 - `bearerAuth` security scheme.
-- `database.md`: the shared database contract. One MySQL 8.4 database for all three backends (`demo_ecommerce` by default, set with `DB_DATABASE`), the migration list and every table's columns.
+- `database.md`: the shared database contract. One MySQL 8.4 database for all three backends (`demo_ecommerce` by default, set with `DB_DATABASE`), the migration list and every table's columns. `CHECK` constraints are named `<table>_<column>_check` (#6).
 - Shared list parameters (`limit`, `cursor`, `q`, `include_total`), the `ListPage` shape and shared error responses that list their `code` values.
 - `GET /up`: liveness check (#16).
 - `GET /v1/health`: readiness check with the `database` check (#16).
 - Shared schemas: `ProblemDetail`, `FieldError`, `HealthReport`, `HealthCheck`, `HealthStatus`.
+- Upper limits for `price`, `stock_quantity` and `position` in the admin catalog requests (#8).
 - `NoStore` header: `Cache-Control` must include `no-store`; other directives may follow.
+
+### Changed
+- `PATCH` on categories and products changes only the languages sent inside `name` and `description` (#8).
+- `DELETE /v1/admin/products/{product_id}`: cart items of the product are kept and flagged, as `CartItem` already said (#8).
+- `products.category_id` may be null, only on deleted products, so a category with no other products can be deleted (#8).
+- Cart: a `quantity` above the stock is accepted and flagged; only a product with no stock is refused. `subtotal` includes unavailable items (#9).
+- Orders: only successful responses are kept for an `Idempotency-Key`, `request_hash` is defined exactly, and unpaid orders may be canceled after 30 minutes (#10).
+- Demo data for every backend's seeder: `fixtures/demo-shop.json` (#12).
+- `personal_access_tokens.id` is `bigint unsigned`, as Laravel creates it (#13).
+- A request body that is not a JSON object is `400 bad_request` (#13).
+- Text in a request body is trimmed, and empty text counts as `null` (#13).
+- A request body that is not `application/json` is `400 bad_request` (#6).
+- Passwords are at most 72 bytes, the most that bcrypt uses (#6).
+- Users have `first_name`, `middle_name` and `last_name` instead of `name`, an optional unique `username`, and `phone_country_code` next to `phone` (#6).
+- Users can have several roles: `roles` is a list and replaces `role`. New tables `roles` and `user_roles` (#6).
+- Signing in takes `login`, a username or an email, instead of `email` (#6).
+- Signing in needs the exact email apart from its case: `ádmin@` is not `admin@`, although the collation finds it (#6).
