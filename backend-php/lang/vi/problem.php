@@ -31,6 +31,7 @@ return [
     'category_in_use' => 'Danh mục vẫn còn sản phẩm hoặc danh mục con.',
     'idempotency_key_invalid' => 'Idempotency-Key phải có từ 1 đến 255 ký tự thông thường.',
     'idempotency_key_required' => 'Hãy gửi header Idempotency-Key với một giá trị mới cho mỗi đơn hàng.',
+    'json_not_object' => 'Nội dung yêu cầu phải là một đối tượng JSON.',
     'json_expected' => 'Hãy gửi nội dung yêu cầu dưới dạng JSON, với Content-Type: application/json.',
     'malformed_json' => 'Nội dung yêu cầu không phải là JSON hợp lệ.',
     'field_errors' => [

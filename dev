@@ -208,6 +208,9 @@ Workflows (on all scaffolded projects, or the ones named)
   seed                     Seed the demo data (backend-php)
   build-web                Build the web app for production (web/dist)
   lint-contract            Lint contracts/openapi.yaml with Spectral
+  contract-test [backend] [pytest arguments]
+                           Check a running backend against the contract (default: php). Writes
+                           test rows to its database; BASE_URL=<url> tests another server
   new <project>            Scaffold a project: php, rust, go or web
   env                      Create dev-docker/.env from .env.example
 EOF
@@ -333,6 +336,21 @@ cmd_lint_contract() {
   in_service web no sh -c 'cd /workspace/contracts && npx -y @stoplight/spectral-cli@6.15.0 lint openapi.yaml --ruleset .spectral.yaml'
 }
 
+cmd_contract_test() {
+  resolve_service "${1:-php}"
+  [ "$#" -eq 0 ] || shift
+  case "$SERVICE" in
+    backend-*) ;;
+    *) die "usage: ./dev contract-test [php|rust|go] [pytest arguments]" ;;
+  esac
+  ensure_env
+  local tty_flag=() target_env=(-e "BASE_URL=http://$SERVICE:8000")
+  [ -t 0 ] && [ -t 1 ] || tty_flag=(-T)
+  # Another server has its own database, which this machine cannot look into.
+  [ -z "${BASE_URL:-}" ] || target_env=(-e "BASE_URL=$BASE_URL" -e DB_HOST=)
+  compose run --rm --build "${tty_flag[@]}" "${target_env[@]}" contract-tests pytest "$@"
+}
+
 cmd_new() {
   [ "$#" -eq 1 ] || die "usage: ./dev new <php|rust|go|web>"
   resolve_service "$1"
@@ -360,7 +378,7 @@ case "$command_name" in
     docker compose version >/dev/null 2>&1 || die "the Docker Compose plugin is missing (docker compose)"
     "cmd_${command_name}" "$@"
     ;;
-  build-web | lint-contract)
+  build-web | lint-contract | contract-test)
     docker compose version >/dev/null 2>&1 || die "the Docker Compose plugin is missing (docker compose)"
     "cmd_${command_name//-/_}" "$@"
     ;;

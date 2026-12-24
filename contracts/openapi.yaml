@@ -20,6 +20,8 @@ info:
       not supported.
     - Text that admins write (`name`, `description`) is an object keyed by language:
       `{"vi": "...", "en": "..."}`. A missing language is left out, never empty.
+    - Text in a request body is trimmed, except passwords. Text that is then empty
+      counts as `null`: it clears an optional field, and is `required` in a required one.
     - Ids are UUID v7 strings. Timestamps are RFC 3339 in UTC with `Z`.
     - Money is an integer number of đồng with one `currency` field per resource.
       v1 only accepts `VND`.
@@ -1477,7 +1479,7 @@ components:
 
   responses:
     BadRequest:
-      description: "Code `bad_request`: malformed JSON, a body that is not `application/json`, or an unknown or invalid parameter."
+      description: "Code `bad_request`: malformed JSON, a body that is not a JSON object sent as `application/json`, or an unknown or invalid parameter."
       content:
         application/problem+json:
           schema:

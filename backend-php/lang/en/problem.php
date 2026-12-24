@@ -33,6 +33,7 @@ return [
     'category_in_use' => 'The category still has products or child categories.',
     'idempotency_key_invalid' => 'Idempotency-Key must be 1 to 255 plain characters.',
     'idempotency_key_required' => 'Send an Idempotency-Key header with a new value for each order.',
+    'json_not_object' => 'The request body must be a JSON object.',
     'json_expected' => 'Send the request body as JSON, with Content-Type: application/json.',
     'malformed_json' => 'The request body is not valid JSON.',
     'field_errors' => [

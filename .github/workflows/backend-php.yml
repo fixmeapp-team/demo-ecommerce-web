@@ -4,11 +4,9 @@
 name: backend-php
 
 on:
+  # Every pull request, so that these can be required checks: a check that is
+  # skipped because of a path filter would block the merge forever.
   pull_request:
-    paths:
-      - backend-php/**
-      - contracts/fixtures/**
-      - .github/workflows/backend-php.yml
   push:
     branches: [main]
     paths:

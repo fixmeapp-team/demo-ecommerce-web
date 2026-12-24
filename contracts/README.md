@@ -52,6 +52,10 @@ Canceling puts the stock back. Any other transition answers `409 invalid_state`.
 
 `/up` is built into Laravel, Laravel for Rust and Laravel for Go. Only its status code is part of the contract; each framework returns its own HTML page. `/v1/health` returns JSON that is identical in all three backends. It is the only endpoint besides `/up` that needs no authentication.
 
+## Testing
+
+[`contract-tests/`](../contract-tests/README.md) checks a running backend, and the database it migrated, against these files. A new endpoint, error code or table needs a test there; the suite fails until it has one.
+
 ## Linting
 
 The contract is checked with [Spectral](https://github.com/stoplightio/spectral) and the rules in `.spectral.yaml`: the standard OpenAPI rules plus snake_case field names, the `/v1` path prefix, and problem details for every error response.

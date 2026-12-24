@@ -1,0 +1,7 @@
+# Exact versions, so the suite gives the same result everywhere.
+PyMySQL==1.2.4
+PyYAML==6.0.5
+cryptography==46.0.3
+pytest==9.2.0
+requests==2.34.2
+schemathesis==4.36.5
