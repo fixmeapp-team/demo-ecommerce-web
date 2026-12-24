@@ -198,6 +198,25 @@ services:
       DB_USERNAME: ${DB_USERNAME:-demo}
       DB_PASSWORD: ${DB_PASSWORD:-demo}
 
+  # Runs once and exits: ./dev e2e php. Serves its own build of the web app and opens it
+  # in the image's browser. The version must be the one of @playwright/test in web/package.json.
+  e2e:
+    profiles: [tools]
+    image: mcr.microsoft.com/playwright:v1.63.0-noble
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    init: true
+    ipc: host
+    working_dir: /workspace/web
+    volumes:
+      - ..:/workspace
+    environment:
+      BASE_URL: http://backend-php:8000
+      # The backends accept calls from this address only: http://localhost:<WEB_PORT>.
+      WEB_PORT: ${WEB_PORT:-5173}
+      CI: ${CI:-}
+      # The host's user has no home folder in this image.
+      HOME: /tmp
+
 volumes:
   mysql-data:
   composer-cache:
