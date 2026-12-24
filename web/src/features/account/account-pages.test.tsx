@@ -3,7 +3,7 @@ import { delay, HttpResponse } from "msw";
 import { accessToken } from "@/shared/api/access-token";
 import { answerRequest, makeListPage, makeProblem } from "@/shared/testing/fake-api";
 import { renderApp } from "@/shared/testing/render-app";
-import { makeUser } from "@/shared/testing/sample-shop";
+import { makeCart, makeUser } from "@/shared/testing/sample-shop";
 import { startTestSession } from "@/shared/testing/start-test-session";
 
 const makeAuthToken = (changedUser = {}) => ({
@@ -15,6 +15,7 @@ const makeAuthToken = (changedUser = {}) => ({
 beforeEach(() => {
   answerRequest("get", "/v1/categories", makeListPage());
   answerRequest("get", "/v1/products", makeListPage());
+  answerRequest("get", "/v1/me/cart", makeCart());
 });
 
 type CurrentUser = ReturnType<typeof renderApp>["currentUser"];

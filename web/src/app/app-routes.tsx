@@ -1,5 +1,6 @@
 import type { RouteObject } from "react-router";
 import { RequireSignIn } from "@/features/account/RequireSignIn";
+import { CartPage } from "@/features/cart/CartPage";
 import { CategoryPage } from "@/features/catalog/CategoryPage";
 import { HomePage } from "@/features/catalog/HomePage";
 import { ProductListPage } from "@/features/catalog/ProductListPage";
@@ -40,6 +41,7 @@ export const appRoutes: RouteObject[] = [
           { path: "/products", Component: ProductListPage },
           { path: "/products/:productId", Component: ProductPage },
           { path: "/categories/:categorySlug", Component: CategoryPage },
+          { path: "/cart", Component: CartPage },
           {
             path: "/sign-in",
             lazy: async () => ({ Component: (await import("@/features/account/SignInPage")).SignInPage }),

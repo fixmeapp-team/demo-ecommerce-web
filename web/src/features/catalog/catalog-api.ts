@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { readAnswer, shopApi } from "@/shared/api/api-client";
 import type { Category } from "@/shared/api/contract-models";
 import { usePagedList } from "@/shared/api/use-paged-list";
@@ -61,8 +61,8 @@ export function useProductList(listOptions: ProductListOptions) {
   });
 }
 
-export function useProductItem(productId: string) {
-  return useQuery({
+export function makeProductQuery(productId: string) {
+  return queryOptions({
     queryKey: ["catalog", "product", productId],
     queryFn: ({ signal: abortSignal }) =>
       readAnswer(
@@ -72,4 +72,8 @@ export function useProductItem(productId: string) {
         }),
       ),
   });
+}
+
+export function useProductItem(productId: string) {
+  return useQuery(makeProductQuery(productId));
 }

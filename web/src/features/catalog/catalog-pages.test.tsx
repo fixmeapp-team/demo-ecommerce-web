@@ -175,7 +175,7 @@ describe("a product page", () => {
     expect(await screen.findByRole("heading", { name: "Loa" })).toBeVisible();
     expect(screen.getByText("A small speaker.")).toBeVisible();
     expect(screen.getByText("In stock")).toBeVisible();
-    await currentUser.selectOptions(screen.getByLabelText("Language"), "Tiếng Việt");
+    await currentUser.selectOptions(screen.getByLabelText("Language"), "vi");
     expect(screen.getByText("Loa nhỏ.")).toBeVisible();
     expect(screen.getByText("Còn hàng")).toBeVisible();
   });

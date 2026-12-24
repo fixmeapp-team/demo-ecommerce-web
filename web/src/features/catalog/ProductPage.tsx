@@ -1,4 +1,5 @@
 import { Link, useParams } from "react-router";
+import { AddToCart } from "@/features/cart/AddToCart";
 import { hasProblemCode } from "@/shared/api/api-problem";
 import { MoneyText } from "@/shared/components/MoneyText";
 import { NotFoundMessage } from "@/shared/components/NotFoundMessage";
@@ -41,6 +42,7 @@ export function ProductPage() {
         <StatusBadge tone={productItem.is_in_stock ? "brand" : "neutral"}>
           {productItem.is_in_stock ? texts.catalog.inStock : texts.catalog.outOfStock}
         </StatusBadge>
+        {productItem.is_in_stock && <AddToCart key={productItem.id} productItem={productItem} />}
         {productItem.description && (
           <p className="max-w-prose wrap-anywhere whitespace-pre-line">
             {translate(productItem.description)}

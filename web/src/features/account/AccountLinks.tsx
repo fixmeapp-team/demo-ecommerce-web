@@ -16,9 +16,9 @@ export function AccountLinks() {
     const isSignInPage = pagePath === "/sign-in" || pagePath === "/sign-up";
     const returnPath = isSignInPage ? readReturnPath(new URLSearchParams(pageQuery)) : pagePath + pageQuery;
     return (
-      <Link className={LINK_CLASSES} to={makeSignInPath(returnPath)}>
+      <Link aria-label={texts.account.signIn} className={LINK_CLASSES} to={makeSignInPath(returnPath)}>
         <ShopIcon iconName="person" />
-        {texts.account.signIn}
+        <span className="hidden sm:inline">{texts.account.signIn}</span>
       </Link>
     );
   }

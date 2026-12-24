@@ -1,5 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
+import { hideAllToasts } from "@/shared/components/toast-store";
 import { chosenLanguage } from "@/shared/language/language-code";
 import { fakeApi } from "./fake-api";
 
@@ -16,6 +17,7 @@ beforeAll(() => fakeApi.listen({ onUnhandledFrame: "error" }));
 beforeEach(() => chosenLanguage.writeText("en"));
 afterEach(() => {
   cleanup();
+  hideAllToasts();
   fakeApi.resetHandlers();
   localStorage.clear();
   sessionStorage.clear();

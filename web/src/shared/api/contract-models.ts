@@ -11,3 +11,5 @@ export type User = ContractSchemas["User"];
 export type Role = ContractSchemas["Role"];
 export type RegisterRequest = ContractSchemas["RegisterRequest"];
 export type UpdateMeRequest = ContractSchemas["UpdateMeRequest"];
+export type Cart = ContractSchemas["Cart"];
+export type CartItem = ContractSchemas["CartItem"];
