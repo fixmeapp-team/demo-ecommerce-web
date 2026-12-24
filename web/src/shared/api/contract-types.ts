@@ -427,6 +427,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the running session
+         * @description Who is signed in, and when the session ends. Counts as activity, like every request.
+         */
+        get: operations["adminGetSession"];
+        put?: never;
+        /**
+         * Sign in to the admin area
+         * @description Only for accounts with the `admin` role. The session is a cookie that scripts
+         *     cannot read; its secret is in no response body. The cookie is `HttpOnly`,
+         *     `Secure` (except in local development), `SameSite=Strict` and has the path
+         *     `/v1/admin`.
+         *
+         *     A session ends 30 minutes after the last request, and 12 hours after signing in
+         *     at the latest (both are settings). Several sessions can run at the same time.
+         *
+         *     Rate-limited per account and IP address, and per account from all addresses
+         *     together.
+         */
+        post: operations["adminStartSession"];
+        /**
+         * Sign out of the admin area
+         * @description Ends this session and removes the cookie. Other sessions keep running.
+         */
+        delete: operations["adminEndSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/categories": {
         parameters: {
             query?: never;
@@ -871,6 +908,19 @@ export interface components {
             token_type: "bearer";
             user: components["schemas"]["User"];
         };
+        AdminSession: {
+            user: components["schemas"]["User"];
+            /**
+             * Format: date-time
+             * @description When the session ends without another request.
+             */
+            expires_at: string;
+            /**
+             * Format: date-time
+             * @description When the session ends in any case.
+             */
+            latest_end_at: string;
+        };
         Category: {
             id: components["schemas"]["Id"];
             /**
@@ -1136,7 +1186,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["ProblemDetail"];
             };
         };
-        /** @description Code `unauthenticated`: no token, or the token is invalid or revoked. */
+        /** @description Code `unauthenticated`: no token or session, or it is invalid, revoked or has ended. */
         Unauthenticated: {
             headers: {
                 [name: string]: unknown;
@@ -1153,7 +1203,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["ProblemDetail"];
             };
         };
-        /** @description Code `forbidden`: signed in, but not an admin. */
+        /** @description Code `forbidden`: signed in, but not an admin; or a change that was not requested by a page of the admin app. */
         Forbidden: {
             headers: {
                 [name: string]: unknown;
@@ -2217,6 +2267,115 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["InvalidState"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    adminGetSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The session. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSession"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    adminStartSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "login": "shop.admin@example.com",
+                 *       "password": "correct-horse-battery"
+                 *     }
+                 */
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Signed in. */
+            201: {
+                headers: {
+                    /** @description The session cookie, `admin_session`. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSession"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            /**
+             * @description Code `invalid_credentials`: the username or email is unknown, the password is
+             *     wrong, or the account is not an admin. The answer never says which.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/problems/invalid_credentials",
+                     *       "title": "Wrong username, email or password",
+                     *       "status": 401,
+                     *       "code": "invalid_credentials"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Code `forbidden`: the request does not come from a page of the admin app (`Origin`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    adminEndSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The session has ended. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
             500: components["responses"]["InternalError"];
         };
     };
