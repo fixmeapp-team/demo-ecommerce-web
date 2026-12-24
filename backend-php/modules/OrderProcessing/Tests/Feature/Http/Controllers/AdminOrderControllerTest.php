@@ -30,7 +30,10 @@ it('is for admins only', function (string $httpMethod, string $urlSuffix) {
 
 describe('GET /v1/admin/orders', function () {
     beforeEach(function () {
-        $this->firstCustomer = UserAccount::factory()->create(['email' => 'an.nguyen@example.com']);
+        $this->firstCustomer = UserAccount::factory()->create([
+            'first_name' => 'An', 'middle_name' => 'Văn', 'last_name' => 'Nguyễn',
+            'email' => 'an.nguyen@example.com', 'phone' => '+84901234567', 'phone_country_code' => 'VN',
+        ]);
         $this->secondCustomer = UserAccount::factory()->create(['email' => 'binh@example.com']);
         $makeOrder = fn (UserAccount $customerAccount, string $orderCode, OrderStatus $currentStatus, string $createdAt, int $orderTotal): SalesOrder => SalesOrder::factory()
             ->for($customerAccount, 'customerAccount')
@@ -74,9 +77,12 @@ describe('GET /v1/admin/orders', function () {
             ->assertOk()
             ->assertJsonPath('items.0.customer', [
                 'id' => $this->firstCustomer->id,
-                'name' => $this->firstCustomer->name,
+                'first_name' => 'An',
+                'middle_name' => 'Văn',
+                'last_name' => 'Nguyễn',
                 'email' => 'an.nguyen@example.com',
-                'phone' => $this->firstCustomer->phone,
+                'phone' => '+84901234567',
+                'phone_country_code' => 'VN',
             ])
             ->assertJsonCount(1, 'items.0.items')
             ->assertJsonPath('total_count', 3)
