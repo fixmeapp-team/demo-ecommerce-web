@@ -24,7 +24,7 @@ final class SaveProductItem
      */
     public function execute(ProductItem $productItem, array $attributeMap): ProductItem
     {
-        return UniqueFieldGuard::run('sku', fn (): ProductItem => DB::transaction(function () use ($productItem, $attributeMap): ProductItem {
+        return UniqueFieldGuard::run(['sku'], fn (): ProductItem => DB::transaction(function () use ($productItem, $attributeMap): ProductItem {
             // The category first, then the product: DeleteProductCategory locks in the same order.
             if (isset($attributeMap['category_id'])) {
                 $attributeMap['category_id'] = $this->lockCategory($attributeMap['category_id'])->id;
