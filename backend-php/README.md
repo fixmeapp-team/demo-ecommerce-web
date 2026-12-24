@@ -73,7 +73,7 @@ final class OrderNotCancelableException extends BaseException
 throw new OrderNotCancelableException(__('order.already_delivered'));
 ```
 
-Validation rule names become the contract's field codes: `unique` → `already_taken`, `email` → `invalid_email`, `exists` → `not_found`, `regex` → `invalid_format`, `url` → `invalid_url`, `in` → `invalid_value`; `min`/`max`, `between` and `size` → `too_short`/`too_long` for text (by the limit that was missed) and `out_of_range` for numbers. `Password` gives `too_short`/`too_long` for the length and `invalid_format` for missing letters, numbers or symbols. Other rules use their own name (`required`). A custom rule class `InvalidPhone` gives `invalid_phone`.
+Validation rule names become the contract's field codes: `unique` → `already_taken`, `email` → `invalid_email`, `exists` → `not_found`, `regex` → `invalid_format`, `url` → `invalid_url`, `in` → `invalid_value`; `min`/`max`, `between` and `size` → `too_short`/`too_long` for text (by the limit that was missed) and `out_of_range` for numbers. `Password` gives `too_short`/`too_long` for the length and `invalid_format` for missing letters, numbers or symbols. Every `required_*` rule (`required_if`, `required_with`, …) gives `required`, and a closure rule gives `invalid_value`. Other rules use their own name (`required`). A custom rule class `InvalidPhone` gives `invalid_phone`.
 
 ### Language
 

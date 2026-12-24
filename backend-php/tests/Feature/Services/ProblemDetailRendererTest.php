@@ -173,6 +173,32 @@ it('keeps codes and messages together when a rule object gives several messages'
         ]);
 });
 
+it('answers every conditional required rule with required', function (string $fieldRule) {
+    Route::middleware('api')->post('/v1/probe-rule', fn (Request $request) => $request->validate(['probe_field' => [$fieldRule]]));
+
+    $this->postJson('/v1/probe-rule', ['other_field' => 1])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.0.code', 'required');
+})->with([
+    'required_if' => ['required_if:other_field,1'],
+    'required_unless' => ['required_unless:other_field,2'],
+    'required_with' => ['required_with:other_field'],
+    'required_with_all' => ['required_with_all:other_field'],
+    'required_without' => ['required_without:missing_field'],
+    'required_without_all' => ['required_without_all:missing_field'],
+]);
+
+it('gives a closure rule a generic code', function () {
+    $closureRule = function (string $attributeName, mixed $fieldValue, Closure $failCallback): void {
+        $failCallback('No.');
+    };
+    Route::middleware('api')->post('/v1/probe-rule', fn (Request $request) => $request->validate(['probe_field' => [$closureRule]]));
+
+    $this->postJson('/v1/probe-rule', ['probe_field' => 'text'])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.0.code', 'invalid_value');
+});
+
 it('gives errors made with ValidationException::withMessages a generic code', function () {
     addProbeRoute('probe-messages', fn () => throw ValidationException::withMessages(['email' => 'Something about the email']));
 

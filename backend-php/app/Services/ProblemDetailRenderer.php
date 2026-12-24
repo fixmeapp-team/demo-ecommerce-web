@@ -57,6 +57,15 @@ final class ProblemDetailRenderer
      * name differs from the rule's own name in snake case.
      */
     public const array RULE_CODE_MAP = [
+        'required_if' => 'required',
+        'required_if_accepted' => 'required',
+        'required_if_declined' => 'required',
+        'required_unless' => 'required',
+        'required_with' => 'required',
+        'required_with_all' => 'required',
+        'required_without' => 'required',
+        'required_without_all' => 'required',
+        'closure_validation_rule' => 'invalid_value',
         'email' => 'invalid_email',
         'exists' => 'not_found',
         'regex' => 'invalid_format',
