@@ -65,5 +65,10 @@ jobs:
       - name: Prettier, Oxlint and TypeScript
         run: npm run lint
 
+      - name: API types match contracts/openapi.yaml
+        run: |
+          npm run generate:api
+          git diff --exit-code -- src/shared/api/contract-types.ts
+
       - name: Production build
         run: npm run build

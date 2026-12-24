@@ -2,3 +2,4 @@ dist
 coverage
 package-lock.json
 README.md
+src/shared/api/contract-types.ts
