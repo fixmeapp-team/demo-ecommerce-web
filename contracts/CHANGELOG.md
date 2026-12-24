@@ -32,3 +32,4 @@ All changes to `openapi.yaml`. Within `/v1`, only additive changes are allowed.
 - Users can have several roles: `roles` is a list and replaces `role`. New tables `roles` and `user_roles` (#6).
 - Signing in takes `login`, a username or an email, instead of `email` (#6).
 - Signing in needs the exact email apart from its case: `ádmin@` is not `admin@`, although the collation finds it (#6).
+- Calls from a browser: which origins, request headers and response headers every backend allows, in `README.md` (#43).

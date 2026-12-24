@@ -52,6 +52,17 @@ Canceling puts the stock back. Any other transition answers `409 invalid_state`.
 
 `/up` is built into Laravel, Laravel for Rust and Laravel for Go. Only its status code is part of the contract; each framework returns its own HTML page. `/v1/health` returns JSON that is identical in all three backends. It is the only endpoint besides `/up` that needs no authentication.
 
+## Calls from a browser
+
+A browser lets a page read answers from another address only when the API allows that address (CORS). Every backend does the same for all `/v1` paths, errors included:
+
+| | |
+|---|---|
+| Allowed origins | `CORS_ALLOWED_ORIGINS`, comma-separated; `http://localhost:5173` (the web app) by default. Never `*`. |
+| Request headers | `Accept`, `Accept-Language`, `Authorization`, `Content-Type`, `Idempotency-Key` |
+| Readable response headers | `Content-Language`, `Retry-After` |
+| Cookies | Not allowed: callers send a bearer token |
+
 ## Testing
 
 [`contract-tests/`](../contract-tests/README.md) checks a running backend, and the database it migrated, against these files. A new endpoint, error code or table needs a test there; the suite fails until it has one.

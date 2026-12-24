@@ -126,6 +126,7 @@ if (hasModuleFolder('*/Services', '*/Http/Controllers')) {
 const ROOT_TEST_FILE_ITEMS = [
     'tests/Unit/ArchitectureTest.php',      // rules for the whole code base
     'tests/Feature/ApiRoutingTest.php',     // routing in bootstrap/app.php
+    'tests/Feature/CrossOriginTest.php',    // config/cors.php
     'tests/Feature/DatabaseSeederTest.php', // database/seeders
 ];
 

@@ -61,6 +61,8 @@ services:
       PHP_CLI_SERVER_WORKERS: ${PHP_WORKERS:-4}
       # The contract tests sign up many customers from one address (the default is 10 per minute).
       AUTH_REGISTER_RATE_LIMIT: ${AUTH_REGISTER_RATE_LIMIT:-1000}
+      # Pages that may call the API from a browser: the web app, on its host port.
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:${WEB_PORT:-5173}}
     ports:
       - "${PHP_PORT:-8001}:8000"
     depends_on:
@@ -187,6 +189,7 @@ services:
       - ..:/workspace:ro
     environment:
       BASE_URL: http://backend-php:8000
+      WEB_ORIGIN: http://localhost:${WEB_PORT:-5173}
       FUZZ_SEED: ${FUZZ_SEED:-1}
       FUZZ_EXAMPLES: ${FUZZ_EXAMPLES:-20}
       DB_HOST: mysql

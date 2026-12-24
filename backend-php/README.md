@@ -111,6 +111,10 @@ Route::post('orders', ...)->middleware('idempotency:required');
 
 The key is saved in the same transaction as the request's changes. Failed requests save nothing, so their key can be used again.
 
+### Calls from a browser
+
+`config/cors.php` lets the web app call `/v1`. Set `CORS_ALLOWED_ORIGINS` (comma-separated, no path) when it runs on another address.
+
 ### Language
 
 `Accept-Language` picks `vi` or `en` (default `vi`) for every request, and the response says which in `Content-Language`. Titles and messages come from `lang/{vi,en}/` (`problem.php`, `validation.php`). `GET /v1/languages` lists the supported languages; `App\Enums\LanguageCode` is the one list to change.
