@@ -12,7 +12,7 @@ Code with no business meaning that every module uses (base classes, error format
 
 | Module | Owns | Tables |
 |---|---|---|
-| `UserAccount` | Users, roles, sign-in, profile | `users`, `personal_access_tokens` |
+| `UserAccount` | Users, roles, sign-in, profile | `users`, `roles`, `user_roles`, `personal_access_tokens` |
 | `ProductCatalog` | Products and their categories | `categories`, `products` |
 | `OrderProcessing` | Orders and order line items | `sales_orders`, `order_line_items` |
 
@@ -83,18 +83,21 @@ backend-php/
     ├── UserAccount/
     │   ├── Actions/
     │   │   ├── RegisterCustomer.php             # creates the account, always as a customer
-    │   │   ├── VerifyCredentials.php            # email and password → account, or 401
+    │   │   ├── UpdateProfile.php                # changes the own account
+    │   │   ├── VerifyCredentials.php            # username or email, and password → account, or 401
     │   │   └── IssueAccessToken.php             # signs in: a token for all three backends
     │   ├── Enums/RoleCode.php                   # customer, admin
     │   ├── Exceptions/InvalidCredentialsException.php
-    │   ├── Models/UserAccount.php               # the auth model (config/auth.php), table users
+    │   ├── Models/
+    │   │   ├── UserAccount.php                  # the auth model (config/auth.php), table users
+    │   │   └── AccountRole.php                  # table roles; an account has any number of them
     │   ├── Http/
     │   │   ├── Middleware/EnsureUserRole.php    # role:admin, used by other modules
     │   │   ├── Controllers/AuthSessionController.php, ProfileController.php
-    │   │   ├── Requests/RegisterCustomerRequest.php, LoginUserRequest.php, UpdateProfileRequest.php
+    │   │   ├── Requests/BaseProfileRequest.php, RegisterCustomerRequest.php, LoginUserRequest.php, UpdateProfileRequest.php
     │   │   └── Resources/UserAccountResource.php, AccessTokenResource.php
     │   ├── Database/
-    │   │   ├── Migrations/                      # personal_access_tokens; users is in database/migrations
+    │   │   ├── Migrations/                      # personal_access_tokens, roles; users is in database/migrations
     │   │   └── Factories/UserAccountFactory.php
     │   ├── Providers/UserAccountServiceProvider.php
     │   ├── Routes/api_v1.php                    # /v1/auth/*, /v1/me

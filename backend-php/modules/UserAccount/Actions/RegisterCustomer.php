@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\UserAccount\Actions;
 
 use App\Services\UniqueFieldGuard;
+use Illuminate\Support\Facades\DB;
 use Modules\UserAccount\Enums\RoleCode;
 use Modules\UserAccount\Models\UserAccount;
 
@@ -13,14 +14,16 @@ use Modules\UserAccount\Models\UserAccount;
  */
 final class RegisterCustomer
 {
-    public function execute(string $fullName, string $emailAddress, string $plainPassword, ?string $phoneNumber = null): UserAccount
+    /**
+     * @param  array<string, mixed>  $attributeMap  Validated fields of RegisterCustomerRequest.
+     */
+    public function execute(array $attributeMap): UserAccount
     {
-        return UniqueFieldGuard::run('email', fn (): UserAccount => UserAccount::query()->create([
-            'name' => $fullName,
-            'email' => mb_strtolower($emailAddress),
-            'password' => $plainPassword,
-            'role' => RoleCode::Customer,
-            'phone' => $phoneNumber,
-        ]));
+        return UniqueFieldGuard::run(['email', 'username'], fn (): UserAccount => DB::transaction(function () use ($attributeMap): UserAccount {
+            $userAccount = UserAccount::query()->create($attributeMap);
+            $userAccount->assignRole(RoleCode::Customer);
+
+            return $userAccount;
+        }));
     }
 }

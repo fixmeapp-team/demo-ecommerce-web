@@ -23,16 +23,38 @@ final class UserAccountFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->name(),
+            'username' => null,
+            'first_name' => fake()->firstName(),
+            'middle_name' => null,
+            'last_name' => fake()->lastName(),
             'email' => fake()->unique()->safeEmail(),
             'password' => self::DEFAULT_PASSWORD,
-            'role' => RoleCode::Customer,
             'phone' => null,
+            'phone_country_code' => null,
         ];
+    }
+
+    public function configure(): self
+    {
+        return $this->withRoles(RoleCode::Customer);
     }
 
     public function asAdmin(): self
     {
-        return $this->state(['role' => RoleCode::Admin]);
+        return $this->withRoles(RoleCode::Admin);
+    }
+
+    /**
+     * These roles, instead of only "customer".
+     */
+    public function withRoles(RoleCode ...$roleCodeItems): self
+    {
+        return $this->afterCreating(function (UserAccount $userAccount) use ($roleCodeItems): void {
+            $userAccount->accountRoles()->detach();
+
+            foreach ($roleCodeItems as $roleCode) {
+                $userAccount->assignRole($roleCode);
+            }
+        });
     }
 }

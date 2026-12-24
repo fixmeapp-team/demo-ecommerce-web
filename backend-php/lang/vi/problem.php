@@ -11,7 +11,7 @@ return [
         'bad_request' => 'Yêu cầu không hợp lệ',
         'forbidden' => 'Bạn không có quyền thực hiện thao tác này',
         'internal_error' => 'Đã có lỗi xảy ra',
-        'invalid_credentials' => 'Sai email hoặc mật khẩu',
+        'invalid_credentials' => 'Sai tên đăng nhập, email hoặc mật khẩu',
         'invalid_cursor' => 'Liên kết trang này không còn hợp lệ',
         'invalid_query' => 'Tham số truy vấn không hợp lệ',
         'invalid_state' => 'Không thể thực hiện thao tác này lúc này',
