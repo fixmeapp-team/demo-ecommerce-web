@@ -54,8 +54,8 @@ it('needs a token', function (string $httpMethod, string $urlPath) {
 
 describe('POST /v1/me/orders', function () {
     it('turns the cart into an order', function () {
-        $firstProduct = ProductItem::factory()->create(['price' => 100_000, 'stock_quantity' => 5]);
-        $secondProduct = ProductItem::factory()->create(['price' => 30_000, 'stock_quantity' => 1]);
+        $firstProduct = ProductItem::factory()->withListing(['price' => 100_000])->create(['stock_quantity' => 5]);
+        $secondProduct = ProductItem::factory()->withListing(['price' => 30_000])->create(['stock_quantity' => 1]);
         addToCart($firstProduct, 2);
         addToCart($secondProduct);
 
@@ -112,12 +112,13 @@ describe('POST /v1/me/orders', function () {
         'long city' => [['city' => str_repeat('a', 101)], 'shipping_address.city', 'too_long'],
     ]);
 
-    it('changes nothing when an item cannot be ordered', function (array $productChangeMap, string $errorCode, string $errorMessage) {
+    it('changes nothing when an item cannot be ordered', function (array $productChangeMap, array $listingChangeMap, string $errorCode, string $errorMessage) {
         $goodProduct = ProductItem::factory()->create(['stock_quantity' => 5]);
         $badProduct = ProductItem::factory()->create(['stock_quantity' => 5]);
         $badItemId = addToCart($badProduct, 3);
         addToCart($goodProduct);
         $badProduct->update($productChangeMap);
+        $badProduct->productListings()->update($listingChangeMap);
 
         placeTestOrder()
             ->assertUnprocessable()
@@ -132,9 +133,9 @@ describe('POST /v1/me/orders', function () {
         expect($goodProduct->refresh()->stock_quantity)->toBe(5);
         $this->getJson('/v1/me/cart')->assertJsonCount(2, 'items');
     })->with([
-        'less stock' => [['stock_quantity' => 2], 'out_of_stock', 'Only 2 left in stock.'],
-        'no stock' => [['stock_quantity' => 0], 'out_of_stock', 'This product is out of stock.'],
-        'inactive' => [['is_active' => false], 'not_available', 'This product is no longer available.'],
+        'less stock' => [['stock_quantity' => 2], [], 'out_of_stock', 'Only 2 left in stock.'],
+        'no stock' => [['stock_quantity' => 0], [], 'out_of_stock', 'This product is out of stock.'],
+        'inactive' => [[], ['is_active' => false], 'not_available', 'This product is no longer available.'],
     ]);
 
     it('places one order for a repeated request', function () {
@@ -156,11 +157,12 @@ describe('POST /v1/me/orders', function () {
     });
 
     it('keeps names and prices when the product changes or is deleted', function () {
-        $productItem = ProductItem::factory()->create(['price' => 1000, 'name' => ['vi' => 'Loa', 'en' => 'Speaker']]);
+        $productItem = ProductItem::factory()->withListing(['price' => 1000, 'name' => 'Loa'])->create();
         addToCart($productItem);
         $orderJson = placeTestOrder()->json();
 
-        $productItem->update(['price' => 9999, 'name' => ['vi' => 'Khác'], 'sku' => 'NEW']);
+        $productItem->update(['sku' => 'NEW']);
+        $productItem->productListings()->update(['price' => 9999, 'name' => 'Khác']);
         $productItem->delete();
 
         $this->getJson("/v1/me/orders/{$orderJson['id']}")->assertOk()->assertExactJson($orderJson);

@@ -4,15 +4,16 @@ declare(strict_types=1);
 
 namespace Modules\ProductCatalog\Models;
 
-use App\Enums\CurrencyCode;
 use App\Models\BaseModel;
 use App\Models\Market;
 use App\Models\RecordedModel;
 use Closure;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
@@ -20,23 +21,19 @@ use Illuminate\Support\Carbon;
 use Modules\ProductCatalog\Database\Factories\ProductItemFactory;
 
 /**
- * A product, stored in "products". Deleting one keeps the row, because orders
- * and carts point to it.
+ * What is the same everywhere about a product, stored in "products". Its name and price in a
+ * market are a ProductListing. Deleting one keeps the row, because orders and carts point to it.
  *
  * @property string $id
  * @property string|null $category_id Null only on a deleted product whose category was deleted later.
  * @property string $sku
- * @property array<string, string> $name Text by language code.
- * @property array<string, string>|null $description Text by language code.
- * @property int $price Whole đồng.
- * @property CurrencyCode $currency
  * @property int $stock_quantity
  * @property string|null $image_url
- * @property bool $is_active
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
  * @property-read ProductListing|null $marketListing
+ * @property-read Collection<int, ProductListing> $productListings
  */
 #[UseFactory(ProductItemFactory::class)]
 final class ProductItem extends BaseModel implements RecordedModel
@@ -46,44 +43,14 @@ final class ProductItem extends BaseModel implements RecordedModel
 
     use SoftDeletes;
 
-    /**
-     * One trillion đồng. A full cart (50 products, 99 of each) then stays below
-     * the largest integer that JavaScript clients read exactly.
-     */
-    public const int MAX_PRICE = 1_000_000_000_000;
-
     /** The largest value of a MySQL integer column. */
     public const int MAX_STOCK_QUANTITY = 2_147_483_647;
 
     protected $table = 'products';
 
-    protected $fillable = [
-        'category_id', 'sku', 'name', 'description', 'price', 'currency', 'stock_quantity', 'image_url', 'is_active',
-    ];
+    protected $fillable = ['category_id', 'sku', 'stock_quantity', 'image_url'];
 
-    protected $attributes = [
-        'currency' => 'VND',
-        'stock_quantity' => 0,
-        'is_active' => true,
-    ];
-
-    /**
-     * Until admins can edit listings (#81), what they enter for a product is its listing in Vietnam.
-     */
-    protected static function booted(): void
-    {
-        self::saved(function (self $productItem): void {
-            ProductListing::query()->updateOrCreate(
-                ['product_id' => $productItem->id, 'market_id' => Market::query()->where('code', 'vn')->sole()->id],
-                [
-                    'name' => $productItem->name['vi'] ?? array_first($productItem->name),
-                    'description' => $productItem->description['vi'] ?? array_first($productItem->description ?? []),
-                    'price' => $productItem->price,
-                    'is_active' => $productItem->is_active,
-                ],
-            );
-        });
-    }
+    protected $attributes = ['stock_quantity' => 0];
 
     /**
      * The products shoppers may see in this market, with their listing there.
@@ -118,6 +85,16 @@ final class ProductItem extends BaseModel implements RecordedModel
     }
 
     /**
+     * Where the product is sold, hidden listings too.
+     *
+     * @return HasMany<ProductListing, $this>
+     */
+    public function productListings(): HasMany
+    {
+        return $this->hasMany(ProductListing::class, 'product_id');
+    }
+
+    /**
      * @return BelongsTo<ProductCategory, $this>
      */
     public function productCategory(): BelongsTo
@@ -144,11 +121,21 @@ final class ProductItem extends BaseModel implements RecordedModel
         return $this->sku;
     }
 
+    /**
+     * The fields of a listing have the market in their name: "price.intl".
+     */
     public function getRecordedValues(): array
     {
-        return $this->only([
-            'category_id', 'sku', 'name', 'description', 'price', 'currency', 'stock_quantity', 'image_url', 'is_active',
-        ]);
+        $valueMap = $this->only(['category_id', 'sku', 'stock_quantity', 'image_url']);
+
+        // Read again: the loaded listings may be from before the change.
+        foreach ($this->productListings()->with('market')->get() as $productListing) {
+            foreach (['name', 'description', 'price', 'is_active'] as $fieldName) {
+                $valueMap["{$fieldName}.{$productListing->market->code}"] = $productListing->getAttribute($fieldName);
+            }
+        }
+
+        return $valueMap;
     }
 
     /**
@@ -156,13 +143,6 @@ final class ProductItem extends BaseModel implements RecordedModel
      */
     protected function casts(): array
     {
-        return [
-            'name' => 'array',
-            'description' => 'array',
-            'price' => 'integer',
-            'currency' => CurrencyCode::class,
-            'stock_quantity' => 'integer',
-            'is_active' => 'boolean',
-        ];
+        return ['stock_quantity' => 'integer'];
     }
 }

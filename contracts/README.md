@@ -28,7 +28,7 @@ The three backends also share one MySQL 8.4 database, `demo_ecommerce` by defaul
 | Orders | `POST /v1/me/orders`, `GET /v1/me/orders`, `GET /v1/me/orders/{order_id}`, `POST /v1/me/orders/{order_id}/pay`, `POST /v1/me/orders/{order_id}/cancel` | Yes |
 | Admin session | `POST /v1/admin/session`, `GET /v1/admin/session`, `DELETE /v1/admin/session`, `POST /v1/admin/session/two-factor-setup`, `POST /v1/admin/session/two-factor-setup/confirm`, `POST /v1/admin/session/two-factor-code`, `POST /v1/admin/session/recovery-code` | Signing in: no |
 | Admin changes | `GET /v1/admin/changes` | Admin |
-| Admin catalog | `GET/POST /v1/admin/categories`, `PATCH/DELETE /v1/admin/categories/{category_id}`, `GET/POST /v1/admin/products`, `GET/PATCH/DELETE /v1/admin/products/{product_id}` | Admin |
+| Admin catalog | `GET/POST /v1/admin/categories`, `PATCH/DELETE /v1/admin/categories/{category_id}`, `GET/POST /v1/admin/products`, `GET/PATCH/DELETE /v1/admin/products/{product_id}`, `PUT/DELETE /v1/admin/products/{product_id}/listings/{market_code}` | Admin |
 | Admin orders | `GET /v1/admin/orders`, `GET /v1/admin/orders/{order_id}`, `POST /v1/admin/orders/{order_id}/ship`, `POST /v1/admin/orders/{order_id}/deliver`, `POST /v1/admin/orders/{order_id}/cancel` | Admin |
 
 Every list endpoint states in its description which fields it allows in `sort`, `filter[...]`, `q` and `include`, and its default sort. Every response states the error `code` values it can carry.
@@ -131,7 +131,7 @@ cd dev-docker && make lint-contract
 | Decision | Status |
 |---|---|
 | Money: VND only, or several currencies | Decided in #78: one currency for each market. Amounts are integers in the smallest unit, and prices are never converted. |
-| Text in `vi` and `en` | Assumed, see epic #2. Admins choose the default language (#75). Names need it, the other one is optional. |
+| Text in `vi` and `en` | Assumed, see epic #2. Admins choose the default language (#75). Names of categories need it, the other one is optional. Products are named in the language of each market (#80). |
 | Order code format `ORD-YYMM-NNNN` | Assumed, see epic #2. `api-naming.md` uses the `FMA-` prefix for other apps; this demo keeps `ORD-`. |
 | Liveness at `/up`, readiness at `/v1/health` | Decided, epic #15 |
 | One shared database for the three backends | Decided. Replaces `ecommerce_php`, `ecommerce_rust` and `ecommerce_go` with one database, `demo_ecommerce` by default, named by `DB_DATABASE`. |

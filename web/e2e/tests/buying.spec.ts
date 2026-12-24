@@ -17,7 +17,7 @@ function listVietnameseTexts(): string[] {
 
 test("a guest fills the cart, signs up, orders and pays", async ({ page, shopApi, texts, testLanguage }) => {
   const newProduct = await shopApi.createProduct(5);
-  const productName = newProduct.name.vi ?? "";
+  const productName = newProduct.listings[0]?.name ?? "";
   const checkLanguage = async () => {
     if (testLanguage !== "en") return;
     const pageText = await page.locator("body").innerText();

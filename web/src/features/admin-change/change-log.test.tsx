@@ -22,7 +22,7 @@ function makeChange(changedPart: Partial<AdminChange> = {}): AdminChange {
     target_type: "product",
     target_id: "product-1",
     target_label: "SPK-1",
-    changed_fields: { price: { old: 5_990_000, new: 5_490_000 } },
+    changed_fields: { "price.vn": { old: 5_990_000, new: 5_490_000 } },
     ip_address: "192.0.2.1",
     trace_id: null,
     created_at: "2026-12-24T17:30:00Z",
@@ -32,7 +32,7 @@ function makeChange(changedPart: Partial<AdminChange> = {}): AdminChange {
 
 beforeEach(() => {
   startAdminTestSession();
-  answerRequest("get", "/v1/categories", makeListPage(makeCategory({ id: "category-7" })));
+  answerRequest("get", "/v1/admin/categories", makeListPage(makeCategory({ id: "category-7" })));
   answerRequest("get", "/v1/admin/users", makeListPage(makeAdminUser({ id: "user-9" })));
 });
 
@@ -43,7 +43,7 @@ it("shows who changed what, with both prices and the local time", async () => {
   expect(changeList).toHaveTextContent(/Product changed: SPK-1/);
   expect(changeList).toHaveTextContent(/25 December 2026, 00:30/);
   expect(changeList).toHaveTextContent("(an@example.com) · 192.0.2.1");
-  expect(changeList).toHaveTextContent(/Price: before: 5,990,000\s₫ → now: 5,490,000\s₫/);
+  expect(changeList).toHaveTextContent(/Price \(vn\): before: 5,990,000\s₫ → now: 5,490,000\s₫/);
   expect(within(changeList).getByRole("link", { name: "SPK-1" })).toHaveAttribute(
     "href",
     "/products/product-1",
@@ -60,7 +60,8 @@ it("shows one line for each language that changed, and names instead of ids", as
         changed_fields: {
           name: { old: { vi: "Loa", en: "Speaker" }, new: { vi: "Loa", en: "Loudspeaker" } },
           category_id: { old: "category-7", new: "category-gone" },
-          is_active: { old: true, new: false },
+          "is_active.intl": { old: true, new: false },
+          "price.intl": { old: null, new: 1999 },
         },
       }),
     ),
@@ -69,7 +70,8 @@ it("shows one line for each language that changed, and names instead of ids", as
   const changeList = await screen.findByRole("list", { name: "Change log" });
   expect(changeList).toHaveTextContent("Name (English): before: Speaker → now: Loudspeaker");
   expect(changeList).not.toHaveTextContent("Name (Vietnamese)");
-  expect(changeList).toHaveTextContent("Shown in the shop: before: yes → now: no");
+  expect(changeList).toHaveTextContent("Shown in the shop (intl): before: yes → now: no");
+  expect(changeList).toHaveTextContent("Price (intl): before: nothing → now: 1,999");
   expect(changeList).toHaveTextContent(/Category: before: (?!category-7).* → now: category-gone/);
 });
 

@@ -18,22 +18,22 @@ use Modules\ProductCatalog\Http\Resources\AdminProductItemResource;
 use Modules\ProductCatalog\Models\ProductItem;
 
 /**
- * /v1/admin/products: inactive products too, deleted ones never. The routes
- * let admins in only (admin).
+ * /v1/admin/products: products that no market shows too, deleted ones never. The
+ * routes let admins in only (admin).
  */
 final class AdminProductItemController extends BaseController
 {
     public function listProducts(ListAdminProductItemRequest $listRequest, CursorPaginator $cursorPaginator): JsonResponse
     {
-        return $cursorPaginator->paginate(ProductItem::query(), $listRequest->getListQuery())
+        return $cursorPaginator->paginate(ProductItem::query()->with('productListings.market'), $listRequest->getListQuery())
             ->makeJsonResponse(AdminProductItemResource::class, $listRequest);
     }
 
     public function createProduct(CreateProductItemRequest $createRequest, SaveProductItem $saveProductItem): JsonResponse
     {
-        $productItem = $saveProductItem->execute(new ProductItem, $createRequest->validated());
+        $productItem = $saveProductItem->execute(new ProductItem, $createRequest->safe()->except('listings'), $createRequest->validated('listings'));
 
-        return (new AdminProductItemResource($productItem))
+        return (new AdminProductItemResource($productItem->load('productListings.market')))
             ->toResponse($createRequest)
             ->setStatusCode(Response::HTTP_CREATED);
     }
@@ -41,7 +41,7 @@ final class AdminProductItemController extends BaseController
     public function showProduct(ShowProductItemRequest $showRequest, string $productId): AdminProductItemResource
     {
         $productItem = ProductItem::query()
-            ->with($showRequest->getIncludeRelationItems())
+            ->with(['productListings.market', ...$showRequest->getIncludeRelationItems()])
             ->findOrFail($productId);
 
         return new AdminProductItemResource($productItem);
@@ -50,7 +50,7 @@ final class AdminProductItemController extends BaseController
     public function updateProduct(UpdateProductItemRequest $updateRequest, SaveProductItem $saveProductItem): AdminProductItemResource
     {
         return new AdminProductItemResource(
-            $saveProductItem->execute($updateRequest->getProductItem(), $updateRequest->validated()),
+            $saveProductItem->execute($updateRequest->getProductItem(), $updateRequest->validated())->load('productListings.market'),
         );
     }
 

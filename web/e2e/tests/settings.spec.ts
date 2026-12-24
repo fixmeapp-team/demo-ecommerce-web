@@ -1,4 +1,4 @@
-import { callApi, type AdminProduct } from "../support/shop-api.ts";
+import { callApi, makeUniqueCode, type Category } from "../support/shop-api.ts";
 import { makeAdminHeaders } from "../support/admin-session.ts";
 import { confirmAction } from "../support/page-steps.ts";
 import { adminAddress, siteAddress } from "../support/settings.ts";
@@ -12,19 +12,21 @@ const callAdminApi = (httpMethod: string, apiPath: string, requestBody?: object)
     ...(requestBody === undefined ? {} : { requestBody }),
   });
 
-let hiddenIds: string[] = [];
+let categoryId = "";
 
 /** Every other test needs the shop as it was, also when this one fails. */
 test.afterEach(async () => {
   await callAdminApi("PATCH", "/v1/admin/settings", { default_language: "vi" });
-  for (const productId of hiddenIds)
-    await callAdminApi("PATCH", `/v1/admin/products/${productId}`, { is_active: true });
+  await callAdminApi("DELETE", `/v1/admin/categories/${categoryId}`);
 });
 
 test("the shop follows the default language", async ({ browser, openAdmin, texts }) => {
-  const missingPath = "/v1/admin/products?filter[missing_language]=en&filter[is_active]=true&limit=100";
-  const { items: missingItems } = (await callAdminApi("GET", missingPath)) as { items: AdminProduct[] };
-  expect(missingItems.length).toBeGreaterThan(0);
+  const categorySlug = `e2e-${makeUniqueCode()}`;
+  const newCategory = await callAdminApi("POST", "/v1/admin/categories", {
+    slug: categorySlug,
+    name: { vi: "Hàng thử" },
+  });
+  ({ id: categoryId } = newCategory as Category);
 
   const frenchContext = await browser.newContext({ locale: "fr-FR" });
   const frenchPage = await frenchContext.newPage();
@@ -39,12 +41,9 @@ test("the shop follows the default language", async ({ browser, openAdmin, texts
   await confirmAction(adminPage, texts.adminSettings.changeLanguage);
   await expect(adminPage.getByText(texts.adminSettings.namesMissing)).toBeVisible();
   await adminPage.getByRole("link", { name: texts.adminSettings.showThem }).click();
-  await expect(adminPage.getByRole("row")).toHaveCount(missingItems.length + 1);
+  await expect(adminPage.getByRole("row").filter({ hasText: categorySlug })).toBeVisible();
 
-  // Hidden products do not stop it.
-  hiddenIds = missingItems.map((missingProduct) => missingProduct.id);
-  for (const productId of hiddenIds)
-    await callAdminApi("PATCH", `/v1/admin/products/${productId}`, { is_active: false });
+  await callAdminApi("PATCH", `/v1/admin/categories/${categoryId}`, { name: { en: "Test items" } });
   await adminPage.goto(`${adminAddress}/settings`);
   await adminPage.getByLabel(texts.adminSettings.defaultLanguage).selectOption("en");
   await confirmAction(adminPage, texts.adminSettings.changeLanguage);

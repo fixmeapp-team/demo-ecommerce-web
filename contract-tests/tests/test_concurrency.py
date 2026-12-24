@@ -82,16 +82,13 @@ def test_shipping_and_canceling_exclude_each_other(shop_data, admin_client, cust
         assert shop_data.read_stock(product) == stock_before + (1 if is_canceled else 0)
 
 
-def test_two_admins_edit_two_languages(shop_data, admin_client):
-    product_path = {"product_id": shop_data.create_product()["id"]}
+def test_two_admins_edit_two_markets(shop_data, admin_client):
+    product = shop_data.create_product()
     for round_number in range(5):
+        if round_number % 2:
+            admin_client.call_operation("adminRemoveListing", {"product_id": product["id"], "market_code": "intl"}, expect=204)
         run_together(
-            *[
-                lambda language=language, text=f"{language} {round_number}": admin_client.call_operation(
-                    "adminUpdateProduct", product_path, body={"name": {language: text}}
-                )
-                for language in ("vi", "en")
-            ]
+            *[lambda market_code=market_code: shop_data.save_listing(product, market_code, name=f"{market_code} {round_number}") for market_code in ("vn", "intl")]
         )
-        product = admin_client.call_operation("adminGetProduct", product_path)
-        assert product["name"] == {"vi": f"vi {round_number}", "en": f"en {round_number}"}
+        listings = admin_client.call_operation("adminGetProduct", {"product_id": product["id"]})["listings"]
+        assert [listing["name"] for listing in listings] == [f"vn {round_number}", f"intl {round_number}"]

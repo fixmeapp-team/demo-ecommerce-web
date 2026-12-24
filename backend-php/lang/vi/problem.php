@@ -41,6 +41,7 @@ return [
     'json_expected' => 'Hãy gửi nội dung yêu cầu dưới dạng JSON, với Content-Type: application/json.',
     'malformed_json' => 'Nội dung yêu cầu không phải là JSON hợp lệ.',
     'field_errors' => [
+        'already_taken' => 'Trường :attribute bị lặp lại.',
         'invalid_code' => 'Mã không đúng hoặc đã được dùng. Hãy chờ mã tiếp theo.',
         'invalid_recovery_code' => 'Mã khôi phục không đúng hoặc đã được dùng.',
         'invalid_phone' => ':attribute phải là số điện thoại theo định dạng quốc tế, ví dụ +84901234567.',
@@ -88,6 +89,7 @@ return [
         'invalid_cursor_format' => 'Cursor không hợp lệ.',
         'invalid_value' => 'Giá trị của :field không hợp lệ.',
         'limit_out_of_range' => 'limit phải là số nguyên từ :min đến :max.',
+        'market_needed' => 'Hãy cho biết trong :field cách sắp xếp hoặc bộ lọc này dành cho thị trường nào.',
         'not_filterable' => 'Không thể lọc theo :field',
         'not_includable' => 'Không thể kèm theo :field',
         'not_sortable' => 'Không thể sắp xếp theo :field',

@@ -28,6 +28,7 @@ use Modules\ProductCatalog\Database\Factories\ProductListingFactory;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
+ * @property-read Market $market
  */
 #[UseFactory(ProductListingFactory::class)]
 final class ProductListing extends BaseModel
@@ -36,6 +37,14 @@ final class ProductListing extends BaseModel
     use HasFactory;
 
     use SoftDeletes;
+
+    /**
+     * One trillion đồng, or ten billion dollars. A full cart (50 products, 99 of each) then
+     * stays below the largest integer that JavaScript clients read exactly.
+     */
+    public const int MAX_PRICE = 1_000_000_000_000;
+
+    public const int MAX_TEXT_LENGTH = 2000;
 
     protected $table = 'product_listings';
 

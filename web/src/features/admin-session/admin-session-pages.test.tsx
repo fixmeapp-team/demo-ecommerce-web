@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { delay, HttpResponse } from "msw";
 import type { AdminSession } from "@/shared/api/contract-models";
+import { shopApi } from "@/shared/api/api-client";
 import { answerRequest, makeListPage, makeProblem } from "@/shared/testing/fake-api";
 import { findAccessibilityProblems } from "@/shared/testing/find-accessibility-problems";
 import { renderAdminApp, startAdminTestSession } from "@/shared/testing/render-admin-app";
@@ -37,7 +38,7 @@ const findOverview = () => screen.findByRole("heading", { name: "Overview" });
 describe("signing in", () => {
   it("asks for the password, then for the code, and opens the page that was asked for", async () => {
     answerRequest("get", "/v1/admin/products", makeListPage(makeAdminProduct()));
-    answerRequest("get", "/v1/categories", makeListPage());
+    answerRequest("get", "/v1/admin/categories", makeListPage());
     const { passwordRequests, codeRequests } = playSignIn();
     const { currentUser, getPageAddress } = renderAdminApp("/products?q=loa");
     await enterPassword(currentUser);
@@ -45,7 +46,7 @@ describe("signing in", () => {
       await screen.findByLabelText("Code from your authenticator app"),
       "123 456{Enter}",
     );
-    expect(await screen.findByRole("link", { name: "Speaker" })).toBeVisible();
+    expect(await screen.findByRole("link", { name: "Loa" })).toBeVisible();
     expect(getPageAddress()).toBe("/products?q=loa");
     expect(await codeRequests[0]?.json()).toEqual({ code: "123456" });
     // Nothing that a script could read.
@@ -66,10 +67,12 @@ describe("signing in", () => {
   it("sends the cookie to the admin area only", async () => {
     startAdminTestSession();
     answerRequest("get", "/v1/admin/products", makeListPage(makeAdminProduct()));
-    answerRequest("get", "/v1/categories", makeListPage());
+    answerRequest("get", "/v1/admin/categories", makeListPage());
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     renderAdminApp("/products");
-    await screen.findByRole("link", { name: "Speaker" });
+    await screen.findByRole("link", { name: "Loa" });
+    answerRequest("get", "/v1/categories", makeListPage());
+    await shopApi.GET("/v1/categories");
     const cookieUse = fetchSpy.mock.calls.map(([apiRequest]) => {
       const { url: apiUrl, credentials: cookieMode } = apiRequest as Request;
       return [new URL(apiUrl).pathname, cookieMode === "include"];
@@ -77,6 +80,7 @@ describe("signing in", () => {
     expect(Object.fromEntries(cookieUse)).toEqual({
       "/v1/admin/session": true,
       "/v1/admin/products": true,
+      "/v1/admin/categories": true,
       "/v1/categories": false,
     });
   });
@@ -149,7 +153,7 @@ describe("a session that ends", () => {
   async function openProductForm() {
     const signIn = playSignIn(null);
     signIn.sessionState.current = makeAdminSession();
-    answerRequest("get", "/v1/categories", makeListPage(makeCategory()));
+    answerRequest("get", "/v1/admin/categories", makeListPage(makeCategory()));
     answerRequest("get", "/v1/admin/products/:productId", makeAdminProduct());
     const renderedApp = renderAdminApp("/products/product-1");
     const priceInput = await screen.findByLabelText("Price");
@@ -160,7 +164,9 @@ describe("a session that ends", () => {
 
   it("asks to sign in over the page, and keeps what was typed", async () => {
     const { sessionState, currentUser, getPageAddress } = await openProductForm();
-    answerRequest("patch", "/v1/admin/products/:productId", () => makeProblem(401, "unauthenticated"));
+    answerRequest("put", "/v1/admin/products/:productId/listings/:marketCode", () =>
+      makeProblem(401, "unauthenticated"),
+    );
     sessionState.current = null;
     await currentUser.click(screen.getByRole("button", { name: "Save" }));
     const signInDialog = await screen.findByRole("dialog", { name: "Sign in to the admin area" });
@@ -176,7 +182,9 @@ describe("a session that ends", () => {
     answerRequest("post", SESSION_PATH, () =>
       moveTo(null, { user: makeUser({ id: "admin-2", roles: ["admin"] }) }),
     );
-    answerRequest("patch", "/v1/admin/products/:productId", () => makeProblem(401, "unauthenticated"));
+    answerRequest("put", "/v1/admin/products/:productId/listings/:marketCode", () =>
+      makeProblem(401, "unauthenticated"),
+    );
     sessionState.current = null;
     await currentUser.click(screen.getByRole("button", { name: "Save" }));
     await enterPassword(currentUser);
@@ -186,7 +194,9 @@ describe("a session that ends", () => {
 
   it("does not end because of a wrong page or a missing right", async () => {
     const { currentUser } = await openProductForm();
-    answerRequest("patch", "/v1/admin/products/:productId", () => makeProblem(403, "forbidden"));
+    answerRequest("put", "/v1/admin/products/:productId/listings/:marketCode", () =>
+      makeProblem(403, "forbidden"),
+    );
     await currentUser.click(screen.getByRole("button", { name: "Save" }));
     await act(() => delay(50));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

@@ -37,8 +37,8 @@ it('is empty for a new customer, without saving anything', function () {
 
 describe('POST /v1/me/cart/items', function () {
     it('adds products and computes the totals', function () {
-        $firstProduct = ProductItem::factory()->create(['price' => 100_000]);
-        $secondProduct = ProductItem::factory()->create(['price' => 30_000]);
+        $firstProduct = ProductItem::factory()->withListing(['price' => 100_000])->create();
+        $secondProduct = ProductItem::factory()->withListing(['price' => 30_000])->create();
 
         $this->postJson('/v1/me/cart/items', ['product_id' => $firstProduct->id, 'quantity' => 2])->assertOk();
         $this->postJson('/v1/me/cart/items', ['product_id' => $secondProduct->id])
@@ -142,7 +142,7 @@ describe('POST /v1/me/cart/items', function () {
 });
 
 it('changes, removes and empties', function () {
-    [$firstProduct, $secondProduct] = ProductItem::factory()->count(2)->create(['price' => 1000]);
+    [$firstProduct, $secondProduct] = ProductItem::factory()->count(2)->withListing(['price' => 1000])->create();
     $this->postJson('/v1/me/cart/items', ['product_id' => $firstProduct->id]);
     [$firstItemId, $secondItemId] = $this->postJson('/v1/me/cart/items', ['product_id' => $secondProduct->id])->json('items.*.id');
 
@@ -172,19 +172,20 @@ it('never shows or changes another customer\'s cart', function () {
 });
 
 it('uses the current price, and flags products that can no longer be ordered', function () {
-    $productItem = ProductItem::factory()->create(['price' => 1000]);
+    $productItem = ProductItem::factory()->withListing(['price' => 1000])->create();
     $this->postJson('/v1/me/cart/items', ['product_id' => $productItem->id, 'quantity' => 2])->assertOk();
 
-    $productItem->update(['price' => 1500]);
+    $productItem->productListings()->update(['price' => 1500]);
     $this->getJson('/v1/me/cart')->assertJsonPath('items.0.unit_price', 1500)->assertJsonPath('total', 3000);
 
     $productItem->update(['stock_quantity' => 0]);
     $this->getJson('/v1/me/cart')->assertJsonPath('items.0.is_available', false)->assertJsonPath('items.0.available_quantity', 0);
 
-    $productItem->update(['stock_quantity' => 5, 'is_active' => false]);
+    $productItem->update(['stock_quantity' => 5]);
+    $productItem->productListings()->update(['is_active' => false]);
     $this->getJson('/v1/me/cart')->assertJsonPath('items.0.is_available', false)->assertJsonPath('items.0.available_quantity', 0);
 
-    $productItem->update(['is_active' => true]);
+    $productItem->productListings()->update(['is_active' => true]);
     $productItem->delete();
     $this->getJson('/v1/me/cart')
         ->assertJsonPath('items.0.is_available', false)

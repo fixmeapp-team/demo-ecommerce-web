@@ -5,16 +5,18 @@ import type {
   CreateCategoryRequest,
   CreateProductRequest,
   UpdateCategoryRequest,
+  SaveListingRequest,
   UpdateProductRequest,
 } from "@/shared/api/contract-models";
 import { makePrivateKey, useAccessToken } from "@/shared/api/private-data";
 import { usePagedList } from "@/shared/api/use-paged-list";
 import type { AdminProductFilter } from "./admin-product-filter";
+import { EDITED_MARKET } from "./product-form";
 
 type AdminProductListOptions = AdminProductFilter & { categoryIds: string[] | undefined };
 
 export function useAdminProductList({ categoryIds, ...productFilter }: AdminProductListOptions) {
-  const { searchText, isActive, missingLanguage, sortOrder } = productFilter;
+  const { searchText, isOffered, sortOrder } = productFilter;
   const currentToken = useAccessToken();
   return usePagedList({
     queryKey: makePrivateKey(currentToken, "admin-products", "list", productFilter, categoryIds),
@@ -23,13 +25,13 @@ export function useAdminProductList({ categoryIds, ...productFilter }: AdminProd
         shopApi.GET("/v1/admin/products", {
           params: {
             query: {
+              market: EDITED_MARKET,
               sort: sortOrder,
               include: "category",
               include_total: true,
               ...(pageCursor === undefined ? {} : { cursor: pageCursor }),
               ...(searchText === "" ? {} : { q: searchText }),
-              ...(isActive === undefined ? {} : { "filter[is_active]": isActive }),
-              ...(missingLanguage === undefined ? {} : { "filter[missing_language]": missingLanguage }),
+              ...(isOffered === undefined ? {} : { "filter[is_offered]": isOffered }),
               ...(categoryIds === undefined ? {} : { "filter[category_id]": categoryIds.join(",") }),
             },
           },
@@ -70,6 +72,14 @@ export const updateProduct = (productId: string, changeBody: UpdateProductReques
     }),
   );
 
+export const saveListing = (productId: string, marketCode: string, listingBody: SaveListingRequest) =>
+  readAnswer(
+    shopApi.PUT("/v1/admin/products/{product_id}/listings/{market_code}", {
+      params: { path: { product_id: productId, market_code: marketCode } },
+      body: listingBody,
+    }),
+  );
+
 /** The answer has no body, so there is nothing to read. */
 export async function deleteProduct(productId: string): Promise<void> {
   await shopApi.DELETE("/v1/admin/products/{product_id}", { params: { path: { product_id: productId } } });
@@ -92,14 +102,14 @@ export async function deleteCategory(categoryId: string): Promise<void> {
   });
 }
 
-/** After a change: the lists here and the pages of the shop are read again. */
+/** After a change: the lists are read again. */
 export function useReloadCatalog() {
   const queryClient = useQueryClient();
   const currentToken = useAccessToken();
   return useCallback(async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: makePrivateKey(currentToken, "admin-products", "list") }),
-      queryClient.invalidateQueries({ queryKey: ["catalog"] }),
+      queryClient.invalidateQueries({ queryKey: makePrivateKey(currentToken, "admin-categories") }),
     ]);
   }, [currentToken, queryClient]);
 }

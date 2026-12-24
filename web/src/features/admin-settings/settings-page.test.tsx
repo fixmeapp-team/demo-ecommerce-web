@@ -42,18 +42,15 @@ it("explains who sees a difference before it changes the language", async () => 
 
 it("shows how many names are missing, and leads to them", async () => {
   answerRequest("patch", SETTINGS_PATH, () =>
-    makeProblem(409, "names_missing", { fieldCodes: { products: "missing_name" } }),
+    makeProblem(409, "names_missing", { fieldCodes: { categories: "missing_name" } }),
   );
-  answerRequest("get", "/v1/categories", makeListPage());
-  const productRequests = answerRequest("get", "/v1/admin/products", makeListPage());
+  const listRequests = answerRequest("get", "/v1/admin/categories", makeListPage());
   const { currentUser, getPageAddress } = renderAdminApp("/settings");
   const languageDialog = await askForEnglish(currentUser);
   await currentUser.click(languageDialog.getByRole("button", { name: "Change the language" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("products is missing_name");
+  expect(await screen.findByRole("alert")).toHaveTextContent("categories is missing_name");
   await currentUser.click(screen.getByRole("link", { name: "Show them" }));
-  await waitFor(() => expect(productRequests).toHaveLength(1));
-  expect(getPageAddress()).toBe("/products?state=shown&missing=en");
-  const sentQuery = new URL(productRequests[0]?.url ?? "").searchParams;
-  expect(sentQuery.get("filter[missing_language]")).toBe("en");
-  expect(sentQuery.get("filter[is_active]")).toBe("true");
+  await waitFor(() => expect(listRequests).not.toHaveLength(0));
+  expect(getPageAddress()).toBe("/categories?missing=en");
+  expect(await screen.findByText("There are no categories yet")).toBeVisible();
 });

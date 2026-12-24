@@ -2,11 +2,10 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useNavigate } from "react-router";
 import { ChangesLink } from "@/features/admin-change/ChangesLink";
-import { useCategoryList } from "@/features/catalog/catalog-api";
-import type { AdminProduct, UpdateProductRequest } from "@/shared/api/contract-models";
+import type { AdminProduct } from "@/shared/api/contract-models";
 import { ActionButton } from "@/shared/components/ActionButton";
 import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
-import { CheckboxField, SelectField, TextField } from "@/shared/components/FormField";
+import { CheckboxField, SelectField, TextAreaField, TextField } from "@/shared/components/FormField";
 import { NoticeMessage } from "@/shared/components/NoticeMessage";
 import { PageHeading } from "@/shared/components/PageHeading";
 import { ProductImage } from "@/shared/components/ProductImage";
@@ -17,10 +16,12 @@ import { showFormProblem } from "@/shared/form/show-form-problem";
 import { readWholeNumber } from "@/shared/form/whole-number";
 import { formatNumber } from "@/shared/format/format-value";
 import { useLanguage } from "@/shared/language/use-language";
+import { useAdminCategoryList } from "./admin-category-list";
 import {
   createProduct,
   deleteProduct,
   readAdminProduct,
+  saveListing,
   updateProduct,
   useReloadCatalog,
 } from "./admin-catalog-api";
@@ -28,14 +29,16 @@ import { CategoryOptions } from "./CategoryOptions";
 import { DeleteButton } from "./DeleteButton";
 import {
   isImageAddress,
-  makeChangeBody,
+  EDITED_MARKET,
+  getProductName,
   makeCreateBody,
+  makeProductChanges,
   makeProductValues,
   PRODUCT_FIELDS,
   PRODUCT_LIMITS,
+  type ProductChanges,
   type ProductValues,
 } from "./product-form";
-import { TextPairFields } from "./TextPairFields";
 
 type ProductFormProps = {
   /** Without it, a new product is created. */
@@ -43,28 +46,34 @@ type ProductFormProps = {
 };
 
 export function ProductForm({ loadedProduct }: ProductFormProps) {
-  const { texts, translate, languageCode } = useLanguage();
+  const { texts, languageCode } = useLanguage();
   const navigate = useNavigate();
   const reloadCatalog = useReloadCatalog();
-  const { data: categoryItems } = useCategoryList();
+  const { data: categoryItems } = useAdminCategoryList();
   // What the form was filled with: changes are measured against it.
   const [savedProduct, setSavedProduct] = useState(loadedProduct);
   // The newest stock that the admin has seen. It changes with every order.
   const [knownStock, setKnownStock] = useState(loadedProduct?.stock_quantity);
-  const [waitingBody, setWaitingBody] = useState<UpdateProductRequest>();
+  const [waitingChanges, setWaitingChanges] = useState<ProductChanges>();
   const { register, handleSubmit, setError, reset, control, formState } = useForm<ProductValues>({
     defaultValues: makeProductValues(loadedProduct),
   });
   const { errors: fieldErrors } = formState;
   const imageText = useWatch({ control, name: "image_url" }).trim();
-  const savedValues = makeProductValues(savedProduct);
 
   const showProblem = (thrownError: unknown) =>
-    showFormProblem(thrownError, { setError, fieldNames: PRODUCT_FIELDS, texts });
+    showFormProblem(thrownError, {
+      setError,
+      fieldNames: PRODUCT_FIELDS,
+      texts,
+      fieldPrefix: "listings.0.",
+    });
 
-  const saveChanges = async (productId: string, changeBody: UpdateProductRequest) => {
+  const saveChanges = async (productId: string, { sharedBody, listingBody }: ProductChanges) => {
     try {
-      const changedProduct = await updateProduct(productId, changeBody);
+      if (sharedBody !== undefined) setSavedProduct(await updateProduct(productId, sharedBody));
+      if (listingBody !== undefined) await saveListing(productId, EDITED_MARKET, listingBody);
+      const changedProduct = await readAdminProduct(productId);
       setSavedProduct(changedProduct);
       setKnownStock(changedProduct.stock_quantity);
       reset(makeProductValues(changedProduct));
@@ -87,19 +96,19 @@ export function ProductForm({ loadedProduct }: ProductFormProps) {
       }
       return;
     }
-    const changeBody = makeChangeBody(productValues, savedProduct);
-    if (changeBody === undefined) {
+    const productChanges = makeProductChanges(productValues, savedProduct);
+    if (productChanges.sharedBody === undefined && productChanges.listingBody === undefined) {
       reset(makeProductValues(savedProduct));
       showToast(texts.adminCatalog.saved);
       return;
     }
-    if (changeBody.stock_quantity !== undefined) {
+    if (productChanges.sharedBody?.stock_quantity !== undefined) {
       // The new stock replaces the old one, so look first whether something was sold meanwhile.
       try {
         const { stock_quantity: currentStock } = await readAdminProduct(savedProduct.id);
         if (currentStock !== knownStock) {
           setKnownStock(currentStock);
-          setWaitingBody(changeBody);
+          setWaitingChanges(productChanges);
           return;
         }
       } catch (thrownError) {
@@ -107,7 +116,7 @@ export function ProductForm({ loadedProduct }: ProductFormProps) {
         return;
       }
     }
-    await saveChanges(savedProduct.id, changeBody);
+    await saveChanges(savedProduct.id, productChanges);
   });
 
   const makeNumberRules = (largestNumber: number) => ({
@@ -119,7 +128,7 @@ export function ProductForm({ loadedProduct }: ProductFormProps) {
   return (
     <>
       {savedProduct !== undefined && (
-        <PageHeading title={translate(savedProduct.name)}>
+        <PageHeading title={getProductName(savedProduct)}>
           <ChangesLink targetId={savedProduct.id} />
           <DeleteButton
             explanation={texts.adminCatalog.deleteProductText}
@@ -140,22 +149,18 @@ export function ProductForm({ loadedProduct }: ProductFormProps) {
         {fieldErrors.root?.formProblem && (
           <NoticeMessage tone="danger">{fieldErrors.root.formProblem.message}</NoticeMessage>
         )}
-        <TextPairFields
-          fieldName="name"
+        <TextField
+          error={fieldErrors.name?.message}
           label={texts.adminCatalog.name}
-          maxLength={PRODUCT_LIMITS.textLength}
-          pairErrors={fieldErrors.name}
-          register={register}
-          savedPair={savedValues.name}
+          lang="vi"
+          {...register("name", makeTextRules(texts, PRODUCT_LIMITS.textLength))}
         />
-        <TextPairFields
-          fieldName="description"
-          isLong
+        <TextAreaField
+          error={fieldErrors.description?.message}
+          isOptional
           label={texts.adminCatalog.description}
-          maxLength={PRODUCT_LIMITS.textLength}
-          pairErrors={fieldErrors.description}
-          register={register}
-          savedPair={savedValues.description}
+          lang="vi"
+          {...register("description", makeTextRules(texts, PRODUCT_LIMITS.textLength, { isRequired: false }))}
         />
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
@@ -225,20 +230,20 @@ export function ProductForm({ loadedProduct }: ProductFormProps) {
         </ActionButton>
       </form>
       <LeaveGuard hasChanges={formState.isDirty} />
-      {waitingBody !== undefined && savedProduct !== undefined && (
+      {waitingChanges !== undefined && savedProduct !== undefined && (
         <ConfirmDialog
           confirmLabel={texts.adminCatalog.saveAnyway}
           title={texts.adminCatalog.stockChangedTitle}
-          onClose={() => setWaitingBody(undefined)}
+          onClose={() => setWaitingChanges(undefined)}
           onConfirm={() => {
-            setWaitingBody(undefined);
-            void saveChanges(savedProduct.id, waitingBody);
+            setWaitingChanges(undefined);
+            void saveChanges(savedProduct.id, waitingChanges);
           }}
         >
           {texts.adminCatalog.stockChangedText(
             formatNumber(savedProduct.stock_quantity, languageCode),
             formatNumber(knownStock ?? 0, languageCode),
-            formatNumber(waitingBody.stock_quantity ?? 0, languageCode),
+            formatNumber(waitingChanges.sharedBody?.stock_quantity ?? 0, languageCode),
           )}
         </ConfirmDialog>
       )}

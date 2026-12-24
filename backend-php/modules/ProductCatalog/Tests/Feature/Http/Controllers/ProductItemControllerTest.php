@@ -55,12 +55,7 @@ describe('GET /v1/products', function () {
     });
 
     it('shows money as integers, texts of the market, and whether it is in stock, never how many', function () {
-        ProductItem::factory()->create([
-            'name' => ['vi' => 'Điện thoại', 'en' => 'Phone'],
-            'description' => ['vi' => 'Mô tả'],
-            'price' => 5_990_000,
-            'image_url' => 'https://example.com/phone.jpg',
-        ]);
+        ProductItem::factory()->withListing(['name' => 'Điện thoại', 'description' => 'Mô tả', 'price' => 5_990_000])->create(['image_url' => 'https://example.com/phone.jpg']);
 
         $this->getJson('/v1/products')
             ->assertOk()
@@ -91,7 +86,7 @@ describe('GET /v1/products', function () {
 
     it('filters by price', function (string $queryText, array $expectedPriceItems) {
         foreach ([50_000, 100_000, 300_000, 500_000, 500_001] as $productPrice) {
-            ProductItem::factory()->create(['price' => $productPrice]);
+            ProductItem::factory()->withListing(['price' => $productPrice])->create();
         }
 
         $this->getJson("/v1/products?sort=price&{$queryText}")->assertOk()->assertJsonPath('items.*.price', $expectedPriceItems);
@@ -117,8 +112,8 @@ describe('GET /v1/products', function () {
     ]);
 
     it('searches the name in the market, and the SKU', function (string $searchText, array $expectedSkuItems) {
-        ProductItem::factory()->create(['sku' => 'PHN-0001', 'name' => ['vi' => 'Điện thoại Mẫu A', 'en' => 'Sample Phone A']]);
-        ProductItem::factory()->create(['sku' => 'LAP-0001', 'name' => ['vi' => 'Máy tính xách tay']]);
+        ProductItem::factory()->withListing(['name' => 'Điện thoại Mẫu A'])->create(['sku' => 'PHN-0001']);
+        ProductItem::factory()->withListing(['name' => 'Máy tính xách tay'])->create(['sku' => 'LAP-0001']);
 
         $this->getJson('/v1/products?q='.urlencode($searchText))->assertOk()->assertJsonPath('items.*.sku', $expectedSkuItems);
     })->with([
@@ -131,10 +126,10 @@ describe('GET /v1/products', function () {
     ]);
 
     it('sorts by price and by name', function () {
-        ProductItem::factory()->create(['sku' => 'A', 'price' => 300, 'name' => ['vi' => 'bàn', 'en' => 'zebra']]);
-        ProductItem::factory()->create(['sku' => 'B', 'price' => 100, 'name' => ['vi' => 'Tai nghe', 'en' => 'Headphones']]);
-        ProductItem::factory()->create(['sku' => 'C', 'price' => 200, 'name' => ['vi' => 'Loa']]);
-        ProductItem::factory()->create(['sku' => 'D', 'price' => 200, 'name' => ['vi' => 'loa', 'en' => 'Table']]);
+        ProductItem::factory()->withListing(['price' => 300, 'name' => 'bàn'])->create(['sku' => 'A']);
+        ProductItem::factory()->withListing(['price' => 100, 'name' => 'Tai nghe'])->create(['sku' => 'B']);
+        ProductItem::factory()->withListing(['price' => 200, 'name' => 'Loa'])->create(['sku' => 'C']);
+        ProductItem::factory()->withListing(['price' => 200, 'name' => 'loa'])->create(['sku' => 'D']);
 
         // One per page, so the cursor has to continue from every name, equal ones too.
         expect(readAllProductSkus($this, 'limit=1&sort=price'))->toBe(['B', 'C', 'D', 'A'])
@@ -194,7 +189,7 @@ describe('in several markets', function () {
     beforeEach(fn () => $this->withoutHeader('Accept-Language'));
 
     it('shows a product with the text and price of the market', function () {
-        $productItem = ProductItem::factory()->create(['name' => ['vi' => 'Loa'], 'price' => 490_000]);
+        $productItem = ProductItem::factory()->withListing(['name' => 'Loa', 'price' => 490_000])->create();
         ProductListing::factory()->for($productItem)->create(['name' => 'Speaker', 'description' => 'Small.', 'price' => 1999]);
 
         $this->getJson("/v1/products/{$productItem->id}", ['X-Market' => 'intl'])
@@ -229,7 +224,7 @@ describe('in several markets', function () {
 
     it('searches, filters and sorts by what the market shows', function () {
         foreach ([['A', 100_000, 'Loa', 2500, 'Speaker'], ['B', 200_000, 'Tai nghe', 1500, 'Headphones'], ['C', 300_000, 'Cáp', 900, 'Cable']] as [$itemSku, $dongPrice, $vietnameseName, $dollarPrice, $englishName]) {
-            $productItem = ProductItem::factory()->create(['sku' => $itemSku, 'price' => $dongPrice, 'name' => ['vi' => $vietnameseName]]);
+            $productItem = ProductItem::factory()->withListing(['price' => $dongPrice, 'name' => $vietnameseName])->create(['sku' => $itemSku]);
             ProductListing::factory()->for($productItem)->create(['name' => $englishName, 'price' => $dollarPrice]);
         }
 

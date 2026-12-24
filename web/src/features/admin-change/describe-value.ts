@@ -32,12 +32,17 @@ function describeText(
 }
 
 /** A recorded value in the words of the admin app. Values it does not know are shown as they are. */
-export function describeValue(fieldName: string, fieldValue: unknown, valueContext: ValueContext): string {
+export function describeValue(
+  fieldName: string,
+  fieldValue: unknown,
+  valueContext: ValueContext,
+  marketCode = "vn",
+): string {
   const { texts, languageCode } = valueContext;
   if (fieldValue === null || fieldValue === undefined || fieldValue === "") return texts.adminChange.nothing;
   if (typeof fieldValue === "boolean") return fieldValue ? texts.adminChange.yes : texts.adminChange.no;
   if (typeof fieldValue === "number") {
-    return fieldName === "price"
+    return fieldName === "price" && marketCode === "vn"
       ? formatMoney(fieldValue, languageCode)
       : formatNumber(fieldValue, languageCode);
   }
@@ -58,12 +63,14 @@ export function listChangedValues(
 ): ChangedValue[] {
   const { texts } = valueContext;
   const fieldLabels: Partial<Record<string, string>> = texts.adminChange.fields;
-  return Object.entries(changedFields).flatMap(([fieldName, { old: oldValue, new: newValue }]) => {
-    const fieldLabel = fieldLabels[fieldName] ?? fieldName;
+  return Object.entries(changedFields).flatMap(([fieldPath, { old: oldValue, new: newValue }]) => {
+    // A field of a listing has the market after a dot, such as `price.intl`.
+    const [fieldName = fieldPath, marketCode] = fieldPath.split(".");
+    const fieldLabel = `${fieldLabels[fieldName] ?? fieldName}${marketCode === undefined ? "" : ` (${marketCode})`}`;
     const makeLine = (label: string, oldPart: unknown, newPart: unknown): ChangedValue => ({
       label,
-      oldText: describeValue(fieldName, oldPart, valueContext),
-      newText: describeValue(fieldName, newPart, valueContext),
+      oldText: describeValue(fieldName, oldPart, valueContext, marketCode),
+      newText: describeValue(fieldName, newPart, valueContext, marketCode),
     });
     if (!isObject(oldValue) && !isObject(newValue)) return [makeLine(fieldLabel, oldValue, newValue)];
     const [oldTexts, newTexts] = [oldValue, newValue].map((textMap) => (isObject(textMap) ? textMap : {}));

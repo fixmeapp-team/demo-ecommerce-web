@@ -1,6 +1,6 @@
 import { useSearchParams } from "react-router";
 import { SearchDaysForm } from "@/features/admin/SearchDaysForm";
-import { useCategoryList } from "@/features/catalog/catalog-api";
+import { useAdminCategoryList } from "@/features/admin-catalog/admin-category-list";
 import { ActionButton } from "@/shared/components/ActionButton";
 import { SelectField } from "@/shared/components/FormField";
 import { PageHeading } from "@/shared/components/PageHeading";
@@ -18,7 +18,7 @@ export function ChangeLogPage() {
   const { searchText, firstDay, lastDay, targetType, adminId, targetId } = changeFilter;
   const changeList = useChangeList(changeFilter);
   const { data: adminItems = [] } = useAdminItems();
-  const { data: categoryItems = [] } = useCategoryList();
+  const { data: categoryItems = [] } = useAdminCategoryList();
 
   const applyFilter = (changedPart: Partial<ChangeFilter>) =>
     setSearchParams(writeChangeFilter({ ...changeFilter, ...changedPart }), { preventScrollReset: true });

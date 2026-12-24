@@ -50,8 +50,9 @@ Run in this order. Every backend uses these exact names.
 | 14 | `2026_12_07_000011_create_shop_settings_table` | `shop_settings` |
 | 15 | `2026_12_07_000012_create_markets_table` | `markets` |
 | 16 | `2026_12_07_000013_create_product_listings_table` | `product_listings` |
+| 17 | `2026_12_07_000014_drop_market_columns_of_products` | drops `name`, `description`, `price`, `currency` and `is_active` of `products` |
 
-Numbers 1–3 are Laravel's defaults with UUID user ids. Tickets #6–#10 add numbers 4–10, #69 number 11, #70 number 12, #73 number 13, #75 number 14, #79 number 15 and #80 number 16.
+Numbers 1–3 are Laravel's defaults with UUID user ids. Tickets #6–#10 add numbers 4–10, #69 number 11, #70 number 12, #73 number 13, #75 number 14, #79 number 15, #80 number 16 and #81 number 17.
 
 ## Tables
 
@@ -147,7 +148,7 @@ Indexes: (`admin_id`, `created_at`), (`target_id`, `created_at`), (`action`, `cr
 
 Recorded fields:
 
-- `product`: `category_id`, `sku`, `name`, `description`, `price`, `currency`, `stock_quantity`, `image_url`, `is_active`
+- `product`: `category_id`, `sku`, `stock_quantity`, `image_url`, and for each listing `name`, `description`, `price` and `is_active` with the market after a dot, such as `price.intl`. Changing a listing is `product.updated`
 - `category`: `slug`, `name`, `parent_id`, `position`
 - `order`: `status`
 - `settings`: `default_language`
@@ -163,7 +164,7 @@ Recorded fields:
 
 Exactly one row, which the migration makes with `vi`. Read it at most 60 seconds late.
 
-A backend that saves a name locks this row for reading first (`for share`), a change of the setting locks it for writing. So no name without the new default language can slip in. Without the row lock, a product could be created between the check of the names and the change.
+A backend that saves a name locks this row for reading first (`for share`), a change of the setting locks it for writing. So no name without the new default language can slip in. Without the row lock, a category could be created between the check of the names and the change.
 
 ### markets (#79)
 
@@ -225,17 +226,14 @@ Index: (`parent_id`, `position`).
 | id | char(36) | no | |
 | category_id | char(36) | yes | → `categories.id`, `ON DELETE RESTRICT`; null only on a deleted product whose category was deleted later |
 | sku | varchar(64) | no | unique, deleted products included |
-| name | json | no | required in the shop's language (`shop_settings`) |
-| description | json | yes | |
-| price | bigint | no | đồng, `CHECK (price >= 0)` |
-| currency | char(3) | no | default `VND`, `CHECK (currency = 'VND')` |
 | stock_quantity | integer | no | default 0, `CHECK (stock_quantity >= 0)` |
 | image_url | varchar(2048) | yes | |
-| is_active | boolean (`tinyint(1)`) | no | default `true` |
 | timestamps | | | |
 | deleted_at | timestamp | yes | soft delete |
 
-Indexes: (`category_id`), (`is_active`, `created_at`).
+Indexes: (`category_id`), (`created_at`).
+
+What is the same in every market, with one stock for all of them. Names and prices are in `product_listings`.
 
 ### product_listings (#80)
 
@@ -256,7 +254,7 @@ Index: (`market_id`, `is_active`).
 
 What a product is called and costs in one market. The shop, carts and new orders read names and prices from here. A product without an active listing is not sold in that market. The migration makes a `vn` listing from every product, deleted ones too.
 
-Until #81, saving a product also saves its `vn` listing: the Vietnamese texts (or else any other), `price` and `is_active` of `products`.
+Whoever changes a listing locks the row of its product first (`for update`), as orders do, and sets `updated_at` of the product. Removing one sets `deleted_at`; offering the product there again uses the same row.
 
 ### carts, cart_items (#9)
 

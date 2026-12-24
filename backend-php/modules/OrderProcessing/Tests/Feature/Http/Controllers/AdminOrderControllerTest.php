@@ -34,7 +34,7 @@ describe('GET /v1/admin/orders', function () {
         $this->secondCustomer = UserAccount::factory()->create(['email' => 'binh@example.com']);
         $makeOrder = fn (UserAccount $customerAccount, string $orderCode, OrderStatus $currentStatus, string $createdAt, int $orderTotal): SalesOrder => SalesOrder::factory()
             ->for($customerAccount, 'customerAccount')
-            ->withProduct(ProductItem::factory()->create(['price' => $orderTotal]))
+            ->withProduct(ProductItem::factory()->withListing(['price' => $orderTotal])->create())
             ->create(['code' => $orderCode, 'status' => $currentStatus, 'created_at' => $createdAt]);
         $makeOrder($this->firstCustomer, 'ORD-2612-0001', OrderStatus::Paid, '2026-12-01 10:00:00', 300);
         $makeOrder($this->secondCustomer, 'ORD-2612-0002', OrderStatus::Shipped, '2026-12-02 10:00:00', 100);

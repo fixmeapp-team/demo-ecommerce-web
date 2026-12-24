@@ -10,12 +10,12 @@ use App\Services\FieldError;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A language cannot become the default while the shop shows names without it.
+ * A language cannot become the default while categories have no name in it.
  */
 final class NamesMissingException extends BaseException
 {
     /**
-     * @param  array<string, int>  $missingCountMap  "products" and "categories" => how many have no name in the language.
+     * @param  array<string, int>  $missingCountMap  "categories" => how many have no name in the language.
      */
     public function __construct(
         private readonly LanguageCode $newLanguage,

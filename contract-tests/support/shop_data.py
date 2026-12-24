@@ -108,32 +108,31 @@ class ShopData:
         self.category_ids.append(category["id"])
         return category
 
-    def create_product(self, **overrides: Any) -> dict[str, Any]:
+    def create_product(self, *, price: int = 100_000, is_active: bool = True, **overrides: Any) -> dict[str, Any]:
+        """On sale in Vietnam, at this price. Other markets with `listings` or save_listing()."""
         product = self.admin_client.call_operation(
             "adminCreateProduct",
             expect=201,
             body={
                 "category_id": overrides.get("category_id") or self.create_category()["id"],
                 "sku": make_unique_text("CT"),
-                "name": {"vi": "Sản phẩm thử", "en": "Test product"},
-                "price": 100_000,
-                "currency": "VND",
                 "stock_quantity": 10,
+                "listings": [{"market_code": "vn", "name": "Sản phẩm thử", "price": price, "is_active": is_active}],
                 **overrides,
             },
         )
         self.product_ids.append(product["id"])
         return product
 
+    def save_listing(self, product: dict[str, Any], market_code: str = "vn", **fields: Any) -> dict[str, Any]:
+        listing_body = {"name": "Sản phẩm thử", "price": 100_000, **fields}
+        return self.admin_client.call_operation("adminSaveListing", {"product_id": product["id"], "market_code": market_code}, body=listing_body)
+
     def set_default_language(self, language: str, client: ApiClient | None = None) -> dict[str, Any]:
         """Other tests leave names in one language only, so the missing ones are written first."""
-        for list_operation, update_operation, id_name in (
-            ("adminListProducts", "adminUpdateProduct", "product_id"),
-            ("adminListCategories", "adminUpdateCategory", "category_id"),
-        ):
-            while items := self.admin_client.call_operation(list_operation, query={"filter[missing_language]": language, "limit": 100})["items"]:
-                for item in items:
-                    self.admin_client.call_operation(update_operation, {id_name: item["id"]}, body={"name": {language: f"Name in {language}"}})
+        while items := self.admin_client.call_operation("adminListCategories", query={"filter[missing_language]": language, "limit": 100})["items"]:
+            for item in items:
+                self.admin_client.call_operation("adminUpdateCategory", {"category_id": item["id"]}, body={"name": {language: f"Name in {language}"}})
         return (client or self.admin_client).call_operation("adminUpdateSettings", body={"default_language": language})
 
     def read_stock(self, product: dict[str, Any]) -> int:

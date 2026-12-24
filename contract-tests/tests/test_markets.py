@@ -20,6 +20,23 @@ def test_answers_name_their_market(anonymous_client, header_map, expected_market
     assert "X-Market" in response.headers["Vary"]
 
 
+def test_each_market_shows_its_own_listing(anonymous_client, admin_client, shop_data):
+    product = shop_data.create_product(price=490_000)
+    product_path = {"product_id": product["id"]}
+
+    def read_offer(market_code):
+        shop_product = anonymous_client.call_operation("getProduct", product_path, headers={"X-Market": market_code})
+        return shop_product["name"], shop_product["price"], shop_product["currency"]
+
+    anonymous_client.expect_problem(404, "not_found", "getProduct", product_path, headers={"X-Market": "intl"})
+    shop_data.save_listing(product, "intl", name="Speaker", price=1999, currency="USD")
+    assert read_offer("intl") == ("Speaker", 1999, "USD")
+    assert read_offer("vn") == ("Sản phẩm thử", 490_000, "VND")
+    admin_client.call_operation("adminRemoveListing", {**product_path, "market_code": "vn"}, expect=204)
+    anonymous_client.expect_problem(404, "not_found", "getProduct", product_path, headers={"X-Market": "vn"})
+    assert read_offer("intl") == ("Speaker", 1999, "USD")
+
+
 @pytest.mark.parametrize("market_code", ["fr", "", "VN"])
 @pytest.mark.parametrize(
     ("operation_id", "path_values"),

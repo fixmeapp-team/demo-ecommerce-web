@@ -45,13 +45,19 @@ def test_every_operation_succeeds_as_documented(shop_contract, anonymous_client,
     call(admin_client, "adminUpdateCategory", category_path, body={"position": 7})
     assert call(admin_client, "adminListCategories", query={"q": category["slug"]})["items"][0]["position"] == 7
     product_body = {
-        "category_id": category["id"], "sku": make_unique_text("TOUR"), "name": {"vi": "Loa", "en": "Speaker"},
-        "description": {"vi": "To"}, "price": 1000, "currency": "VND", "stock_quantity": 9, "image_url": "https://example.com/a.png", "is_active": True,
+        "category_id": category["id"], "sku": make_unique_text("TOUR"), "stock_quantity": 8, "image_url": "https://example.com/a.png",
+        "listings": [
+            {"market_code": "vn", "name": "Loa", "description": "To", "price": 1000, "currency": "VND", "is_active": True},
+            {"market_code": "intl", "name": "Speaker", "description": None, "price": 5, "currency": "USD", "is_active": False},
+        ],
     }
     product = call(admin_client, "adminCreateProduct", expect=201, body=product_body)
     product_path = {"product_id": product["id"]}
-    assert {field: product[field] for field in product_body} == product_body
-    assert call(admin_client, "adminUpdateProduct", product_path, body={"price": 2000})["price"] == 2000
+    listings = [{field: listing[field] for field in listing if not field.endswith("_at")} for listing in product["listings"]]
+    assert {**{field: product[field] for field in product_body}, "listings": listings} == product_body
+    assert call(admin_client, "adminUpdateProduct", product_path, body={"stock_quantity": 9})["stock_quantity"] == 9
+    assert call(admin_client, "adminSaveListing", {**product_path, "market_code": "vn"}, body={"name": "Loa", "price": 2000})["price"] == 2000
+    call(admin_client, "adminRemoveListing", {**product_path, "market_code": "intl"}, expect=204)
     assert call(admin_client, "adminGetProduct", product_path, query={"include": "category"})["category"]["id"] == category["id"]
     assert call(admin_client, "adminListProducts", query={"q": product["sku"], "include": "category"})["items"][0]["id"] == product["id"]
 
@@ -60,7 +66,7 @@ def test_every_operation_succeeds_as_documented(shop_contract, anonymous_client,
     assert len(call(anonymous_client, "listCategories", query={"filter[parent_id]": parent_category["id"]})["items"]) == 1
     public_product = call(anonymous_client, "getProduct", product_path, query={"include": "category"})
     assert public_product["price"] == 2000
-    assert not {"stock_quantity", "is_active"} & public_product.keys(), "shoppers must not see admin fields"
+    assert not {"stock_quantity", "is_active", "listings"} & public_product.keys(), "shoppers must not see admin fields"
     assert len(call(anonymous_client, "listProducts", query={"filter[category_id]": category["id"]})["items"]) == 1
 
     # Cart

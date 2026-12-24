@@ -10,18 +10,22 @@ type FormProblemOptions<FormValues extends FieldValues> = {
   /** The fields of the form, named as in the contract. */
   fieldNames: readonly Path<FormValues>[];
   texts: InterfaceTexts;
+  /** What the API puts before some of the names, such as `listings.0.`. */
+  fieldPrefix?: string;
 };
 
 /** Shows the API's field errors at their fields, and everything else above the form. */
 export function showFormProblem<FormValues extends FieldValues>(
   thrownError: unknown,
-  { setError, fieldNames, texts }: FormProblemOptions<FormValues>,
+  { setError, fieldNames, texts, fieldPrefix = "" }: FormProblemOptions<FormValues>,
 ) {
   const fieldErrors = thrownError instanceof ApiProblem ? thrownError.fieldErrors : [];
   const unknownMessages: string[] = [];
   let hasFocusedField = false;
   for (const fieldError of fieldErrors) {
-    const fieldName = fieldNames.find((knownName) => knownName === fieldError.field);
+    const fieldName = fieldNames.find((knownName) =>
+      [knownName, `${fieldPrefix}${knownName}`].includes(fieldError.field),
+    );
     if (fieldName === undefined) {
       unknownMessages.push(fieldError.message);
       continue;

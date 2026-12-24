@@ -4,17 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\ProductCatalog\Http\Requests;
 
-use App\Enums\CurrencyCode;
 use App\Http\Requests\BaseRequest;
-use App\Rules\NotSupported;
-use App\Rules\TranslatedTextRuleSet;
 use Illuminate\Validation\Rule;
 use Modules\ProductCatalog\Models\ProductCategory;
 use Modules\ProductCatalog\Models\ProductItem;
 
 /**
  * "UpdateProductRequest" in contracts/openapi.yaml: only the fields sent
- * change, and only the languages sent inside "name" and "description".
+ * change. Name and price belong to a listing (SaveProductListingRequest).
  */
 final class UpdateProductItemRequest extends BaseRequest
 {
@@ -38,13 +35,8 @@ final class UpdateProductItemRequest extends BaseRequest
         return [
             'category_id' => ['bail', 'sometimes', 'required', 'string', Rule::exists(ProductCategory::class, 'id')],
             'sku' => ['bail', 'sometimes', 'required', 'string', 'max:64', Rule::unique(ProductItem::class, 'sku')->ignoreModel($productItem)],
-            ...TranslatedTextRuleSet::make('name', ['sometimes', 'required'], $productItem->name),
-            ...TranslatedTextRuleSet::make('description', ['sometimes', 'required'], $productItem->description ?? []),
-            'price' => ['bail', 'sometimes', 'required', 'integer:strict', 'min:0', 'max:'.ProductItem::MAX_PRICE],
-            'currency' => ['bail', 'sometimes', 'required', new NotSupported([CurrencyCode::VietnameseDong->value])],
             'stock_quantity' => ['bail', 'sometimes', 'required', 'integer:strict', 'min:0', 'max:'.ProductItem::MAX_STOCK_QUANTITY],
             'image_url' => ['bail', 'sometimes', 'nullable', 'string', 'url:http,https', 'max:2048'],
-            'is_active' => ['bail', 'sometimes', 'required', 'boolean:strict'],
         ];
     }
 }

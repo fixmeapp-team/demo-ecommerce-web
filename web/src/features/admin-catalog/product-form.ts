@@ -1,7 +1,23 @@
-import type { AdminProduct, CreateProductRequest, UpdateProductRequest } from "@/shared/api/contract-models";
+import type {
+  AdminProduct,
+  CreateProductRequest,
+  ProductListing,
+  SaveListingRequest,
+  UpdateProductRequest,
+} from "@/shared/api/contract-models";
 import { emptyToNull } from "@/shared/form/form-rules";
 import { readWholeNumber } from "@/shared/form/whole-number";
-import { makeTextPair, pickChangedFields, pickChangedTexts, type TextPair } from "./changed-fields";
+import { pickChangedFields } from "./changed-fields";
+
+/** The market whose name and price the form edits. */
+export const EDITED_MARKET = "vn";
+
+export const findListing = ({ listings }: AdminProduct): ProductListing | undefined =>
+  listings.find((productListing) => productListing.market_code === EDITED_MARKET);
+
+/** A product that is not sold in this market still needs something to be called by. */
+export const getProductName = (adminProduct: AdminProduct): string =>
+  (findListing(adminProduct) ?? adminProduct.listings[0])?.name ?? adminProduct.sku;
 
 /** `CreateProductRequest` in the contract. */
 export const PRODUCT_LIMITS = {
@@ -16,21 +32,19 @@ export const PRODUCT_LIMITS = {
 export type ProductValues = {
   category_id: string;
   sku: string;
-  name: TextPair;
-  description: TextPair;
-  price: string;
   stock_quantity: string;
   image_url: string;
+  name: string;
+  description: string;
+  price: string;
   is_active: boolean;
 };
 
 export const PRODUCT_FIELDS = [
   "category_id",
   "sku",
-  "name.vi",
-  "name.en",
-  "description.vi",
-  "description.en",
+  "name",
+  "description",
   "price",
   "stock_quantity",
   "image_url",
@@ -38,56 +52,64 @@ export const PRODUCT_FIELDS = [
 ] as const;
 
 export function makeProductValues(savedProduct?: AdminProduct): ProductValues {
+  const savedListing = savedProduct && findListing(savedProduct);
   return {
     category_id: savedProduct?.category_id ?? "",
     sku: savedProduct?.sku ?? "",
-    name: makeTextPair(savedProduct?.name),
-    description: makeTextPair(savedProduct?.description),
-    price: savedProduct === undefined ? "" : String(savedProduct.price),
     stock_quantity: savedProduct === undefined ? "" : String(savedProduct.stock_quantity),
     image_url: savedProduct?.image_url ?? "",
-    is_active: savedProduct?.is_active ?? true,
+    name: savedListing?.name ?? "",
+    description: savedListing?.description ?? "",
+    price: savedListing === undefined ? "" : String(savedListing.price),
+    is_active: savedListing?.is_active ?? true,
   };
 }
 
-/** The fields that are not texts in two languages. The rules of the form have checked the numbers. */
-function readPlainFields(productValues: ProductValues) {
+/** What is the same in every market. The rules of the form have checked the numbers. */
+function readSharedFields(productValues: ProductValues) {
   return {
     category_id: productValues.category_id,
     sku: productValues.sku.trim(),
-    price: readWholeNumber(productValues.price, PRODUCT_LIMITS.largestPrice) ?? 0,
     stock_quantity: readWholeNumber(productValues.stock_quantity, PRODUCT_LIMITS.largestStock) ?? 0,
     image_url: emptyToNull(productValues.image_url),
+  };
+}
+
+function readListingFields(productValues: ProductValues): SaveListingRequest {
+  return {
+    name: productValues.name.trim(),
+    description: emptyToNull(productValues.description),
+    price: readWholeNumber(productValues.price, PRODUCT_LIMITS.largestPrice) ?? 0,
+    currency: "VND",
     is_active: productValues.is_active,
   };
 }
 
-const NO_TEXTS: TextPair = { vi: "", en: "" };
-
 export function makeCreateBody(productValues: ProductValues): CreateProductRequest {
-  const newDescription = pickChangedTexts(productValues.description, NO_TEXTS);
   return {
-    ...readPlainFields(productValues),
-    currency: "VND",
-    name: pickChangedTexts(productValues.name, NO_TEXTS) ?? {},
-    ...(newDescription === undefined ? {} : { description: newDescription }),
+    ...readSharedFields(productValues),
+    listings: [{ market_code: EDITED_MARKET, ...readListingFields(productValues) }],
   };
 }
 
-/** `undefined` when nothing has changed. */
-export function makeChangeBody(
-  productValues: ProductValues,
-  savedProduct: AdminProduct,
-): UpdateProductRequest | undefined {
+export type ProductChanges = {
+  sharedBody: UpdateProductRequest | undefined;
+  /** The whole listing: the API replaces it. */
+  listingBody: SaveListingRequest | undefined;
+};
+
+/** Each part is `undefined` when nothing in it has changed. */
+export function makeProductChanges(productValues: ProductValues, savedProduct: AdminProduct): ProductChanges {
   const savedValues = makeProductValues(savedProduct);
-  const newName = pickChangedTexts(productValues.name, savedValues.name);
-  const newDescription = pickChangedTexts(productValues.description, savedValues.description);
-  const changeBody: UpdateProductRequest = {
-    ...pickChangedFields(readPlainFields(productValues), readPlainFields(savedValues)),
-    ...(newName === undefined ? {} : { name: newName }),
-    ...(newDescription === undefined ? {} : { description: newDescription }),
+  const sharedBody = pickChangedFields(readSharedFields(productValues), readSharedFields(savedValues));
+  const listingBody = readListingFields(productValues);
+  const isListingChanged =
+    findListing(savedProduct) === undefined ||
+    Object.keys(pickChangedFields(listingBody, readListingFields(savedValues))).length > 0;
+  return {
+    sharedBody: Object.keys(sharedBody).length === 0 ? undefined : sharedBody,
+    listingBody: isListingChanged ? listingBody : undefined,
   };
-  return Object.keys(changeBody).length === 0 ? undefined : changeBody;
 }
 
 export function isImageAddress(addressText: string): boolean {
