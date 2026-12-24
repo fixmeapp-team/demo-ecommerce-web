@@ -69,6 +69,9 @@ node_modules/
 /web/dist/
 /web/dist-ssr/
 /web/coverage/
+/web/e2e/site/
+/web/e2e/report/
+/web/e2e/results/
 /web/*.local
 /web/.vite/
 

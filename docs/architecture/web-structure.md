@@ -13,7 +13,9 @@ web/src/
     account/      sign up, sign in, profile
     cart/
     order/        checkout, payment, order history
-    admin/        products, categories and orders for admins
+    admin/        sections and overview of the admin area
+    admin-catalog/  products and categories for admins
+    admin-order/  orders for admins
   shared/         used by several features; knows nothing about any of them
     api/          the client, and the types generated from the contract
     components/   buttons, fields, tables, dialogs
@@ -22,6 +24,8 @@ web/src/
     settings/     VITE_* settings
     testing/      helpers for tests
 ```
+
+`web/e2e/` holds the end-to-end tests ([`web/README.md`](../../web/README.md#end-to-end-tests)).
 
 Create a folder when the first file needs it.
 
@@ -48,7 +52,8 @@ const { data } = useQuery({
 3. `401 unauthenticated` ends the session everywhere. No page has to handle it.
 4. Reading is repeated twice after a network or server failure. Writing is never repeated.
 5. Use `usePagedList` for lists. It handles cursors, double clicks and expired cursors.
-6. Dates, money and names go through `shared/format`; texts written by admins through `translate` of `useLanguage`.
+6. Data of one user, such as the cart and orders, needs a key from `makePrivateKey`, so that the next user of the browser never sees it.
+7. Dates, money and names go through `shared/format`; texts written by admins through `translate` of `useLanguage`.
 
 In tests, `answerRequest("get", "/v1/products", …)` plays the backend. A request without an answer fails the test.
 

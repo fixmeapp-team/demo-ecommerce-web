@@ -8,7 +8,7 @@ A small online shop built three times, with one API and one database: the same R
 | PHP backend (reference) | [`backend-php/`](backend-php/) | Laravel 13, PHP 8.4 | Every v1 endpoint |
 | Rust backend | [`backend-rust/`](backend-rust/) | Laravel for Rust (beta) | Not started |
 | Go backend | [`backend-go/`](backend-go/) | Laravel for Go (beta) | Not started |
-| Web app | [`web/`](web/) | React + Vite | In progress |
+| Web app | [`web/`](web/) | React + Vite | Works |
 | Dev environment | [`dev-docker/`](dev-docker/) | Docker Compose + MySQL 8.4 | Ready |
 
 ## Requirements
@@ -108,6 +108,7 @@ All three backends use the same MySQL database, and any of them can run the migr
 ./dev lint php               # Pint and Larastan
 ./dev lint-contract          # Spectral on contracts/openapi.yaml
 ./dev contract-test php      # check a running backend against the contract (contract-tests/README.md)
+./dev e2e php                # test the web app in a browser against a running backend (web/README.md)
 ./dev build-web              # production build of the web app (web/dist)
 ```
 
