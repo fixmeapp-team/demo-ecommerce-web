@@ -2,7 +2,7 @@ import { useQueries } from "@tanstack/react-query";
 import { makeProductQuery } from "@/features/catalog/catalog-api";
 import { readAnswer, shopApi } from "@/shared/api/api-client";
 import { hasProblemCode } from "@/shared/api/api-problem";
-import type { Cart, LocalizedText, Product } from "@/shared/api/contract-models";
+import type { Cart, Product } from "@/shared/api/contract-models";
 import { useAccessToken } from "@/shared/api/private-data";
 import { showToast } from "@/shared/components/toast-store";
 import { useLanguage } from "@/shared/language/use-language";
@@ -22,7 +22,7 @@ export type CartLine = {
   lineId: string;
   productId: string;
   /** `null` when a guest's product is no longer sold: the API does not tell its name. */
-  productName: LocalizedText | null;
+  productName: string | null;
   imageUrl: string | null;
   quantity: number;
   unitPrice: number;

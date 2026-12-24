@@ -49,8 +49,9 @@ Run in this order. Every backend uses these exact names.
 | 13 | `2026_12_07_000010_add_blocking_to_users_table` | columns of `users` and `personal_access_tokens` |
 | 14 | `2026_12_07_000011_create_shop_settings_table` | `shop_settings` |
 | 15 | `2026_12_07_000012_create_markets_table` | `markets` |
+| 16 | `2026_12_07_000013_create_product_listings_table` | `product_listings` |
 
-Numbers 1–3 are Laravel's defaults with UUID user ids. Tickets #6–#10 add numbers 4–10, #69 number 11, #70 number 12, #73 number 13, #75 number 14 and #79 number 15.
+Numbers 1–3 are Laravel's defaults with UUID user ids. Tickets #6–#10 add numbers 4–10, #69 number 11, #70 number 12, #73 number 13, #75 number 14, #79 number 15 and #80 number 16.
 
 ## Tables
 
@@ -235,6 +236,27 @@ Index: (`parent_id`, `position`).
 | deleted_at | timestamp | yes | soft delete |
 
 Indexes: (`category_id`), (`is_active`, `created_at`).
+
+### product_listings (#80)
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| id | char(36) | no | primary key |
+| product_id | char(36) | no | → `products.id`, `ON DELETE CASCADE` |
+| market_id | char(36) | no | → `markets.id`, `ON DELETE RESTRICT` |
+| name | varchar(2000) | no | in the market's language |
+| description | varchar(2000) | yes | |
+| price | bigint | no | in the smallest unit of the market's currency, `CHECK (price >= 0)` |
+| is_active | boolean (`tinyint(1)`) | no | default `true` |
+| timestamps | | | |
+| deleted_at | timestamp | yes | soft delete: carts still show the name of what is no longer sold |
+
+Unique: (`product_id`, `market_id`).
+Index: (`market_id`, `is_active`).
+
+What a product is called and costs in one market. The shop, carts and new orders read names and prices from here. A product without an active listing is not sold in that market. The migration makes a `vn` listing from every product, deleted ones too.
+
+Until #81, saving a product also saves its `vn` listing: the Vietnamese texts (or else any other), `price` and `is_active` of `products`.
 
 ### carts, cart_items (#9)
 

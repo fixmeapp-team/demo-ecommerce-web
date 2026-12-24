@@ -51,7 +51,7 @@ final class ChangeShopSettings
     {
         $nameText = TranslatedText::forLanguage('name', $newLanguage);
         $missingCountMap = [
-            'products' => ProductItem::queryVisible()->whereNull($nameText)->count(),
+            'products' => ProductItem::query()->where('is_active', true)->whereNull($nameText)->count(),
             'categories' => ProductCategory::query()->whereNull($nameText)->count(),
         ];
 

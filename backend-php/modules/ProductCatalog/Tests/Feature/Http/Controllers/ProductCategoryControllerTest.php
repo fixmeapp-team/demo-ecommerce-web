@@ -60,3 +60,13 @@ describe('GET /v1/categories/{category_id}', function () {
         $this->getJson("/v1/categories/{$categoryId}")->assertNotFound()->assertJsonPath('code', 'not_found');
     })->with(['01938b6e-7c1a-7d2e-9f00-5a1b2c3d4e5f', 'not-a-uuid']);
 });
+
+it('lists the categories that have a name in the language of the market', function () {
+    $audioCategory = ProductCategory::factory()->create(['name' => ['vi' => 'Âm thanh']]);
+    $bookCategory = ProductCategory::factory()->create(['name' => ['vi' => 'Sách', 'en' => 'Books']]);
+
+    $this->getJson('/v1/categories', ['X-Market' => 'intl'])->assertJsonPath('items.*.id', [$bookCategory->id]);
+    $this->getJson("/v1/categories/{$audioCategory->id}", ['X-Market' => 'intl'])->assertNotFound();
+    $this->getJson("/v1/categories/{$bookCategory->id}", ['X-Market' => 'intl'])->assertOk();
+    $this->getJson('/v1/categories', ['X-Market' => 'vn'])->assertJsonCount(2, 'items');
+});

@@ -27,9 +27,15 @@ final readonly class FilterCondition
      * @param  string|null  $relationName  The relation that has the column, when it is not the row itself.
      */
     public function __construct(
-        public string $columnName,
+        public string|SortExpression $columnName,
         public string $filterOperator,
         public array $valueItems,
         public ?string $relationName = null,
     ) {}
+
+    /** The same text for the same column. */
+    public function getColumnLabel(): string
+    {
+        return $this->columnName instanceof SortExpression ? $this->columnName->getAliasName() : $this->columnName;
+    }
 }

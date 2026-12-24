@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\ShoppingCart\Http\Controllers;
 
 use App\Http\Controllers\BaseController;
+use App\Services\CurrentMarket;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\Response;
 use Modules\ShoppingCart\Actions\AddCartItem;
@@ -23,9 +24,11 @@ use Modules\UserAccount\Models\UserAccount;
  */
 final class CustomerCartController extends BaseController
 {
+    public function __construct(private readonly CurrentMarket $currentMarket) {}
+
     public function showCart(#[CurrentUser] UserAccount $currentUser): CustomerCartResource
     {
-        return new CustomerCartResource(CustomerCart::findForUser($currentUser->id));
+        return new CustomerCartResource(CustomerCart::findForUser($currentUser->id, $this->currentMarket->read()));
     }
 
     public function emptyCart(#[CurrentUser] UserAccount $currentUser, EmptyCart $emptyCart): Response
@@ -37,7 +40,7 @@ final class CustomerCartController extends BaseController
 
     public function addItem(AddCartItemRequest $addRequest, #[CurrentUser] UserAccount $currentUser, AddCartItem $addCartItem): CustomerCartResource
     {
-        $addCartItem->execute($currentUser->id, $addRequest->validated('product_id'), $addRequest->validated('quantity', 1));
+        $addCartItem->execute($currentUser->id, $this->currentMarket->read(), $addRequest->validated('product_id'), $addRequest->validated('quantity', 1));
 
         return $this->showCart($currentUser);
     }

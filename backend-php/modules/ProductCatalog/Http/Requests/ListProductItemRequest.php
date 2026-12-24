@@ -6,8 +6,10 @@ namespace Modules\ProductCatalog\Http\Requests;
 
 use App\Enums\FilterValueType;
 use App\Http\Requests\ListRequest;
+use App\Models\Market;
+use App\Services\CurrentMarket;
 use App\Services\ListFilterField;
-use App\Services\TranslatedText;
+use Modules\ProductCatalog\Services\ListingColumn;
 
 /**
  * GET /v1/products.
@@ -17,9 +19,9 @@ final class ListProductItemRequest extends ListRequest
     protected function getSortableFieldMap(): array
     {
         return [
-            'price' => 'price',
+            'price' => ListingColumn::forPrice($this->getMarket()),
             'created_at' => 'created_at',
-            'name' => TranslatedText::forRequestLanguage('name'),
+            'name' => ListingColumn::forName($this->getMarket()),
         ];
     }
 
@@ -27,17 +29,27 @@ final class ListProductItemRequest extends ListRequest
     {
         return [
             'category_id' => new ListFilterField('category_id', FilterValueType::UuidValue),
-            'price' => new ListFilterField('price', FilterValueType::IntegerValue, minimumValue: 0),
+            'price' => new ListFilterField(ListingColumn::forPrice($this->getMarket()), FilterValueType::IntegerValue, minimumValue: 0),
         ];
     }
 
     protected function getSearchColumnItems(): array
     {
-        return [...TranslatedText::forEveryLanguage('name'), 'sku'];
+        return [ListingColumn::forName($this->getMarket()), 'sku'];
     }
 
     protected function getIncludableRelationMap(): array
     {
         return ['category' => 'productCategory'];
+    }
+
+    protected function getScopeName(): string
+    {
+        return $this->getMarket()->code;
+    }
+
+    private function getMarket(): Market
+    {
+        return app(CurrentMarket::class)->read();
     }
 }

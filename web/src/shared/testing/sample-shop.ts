@@ -31,8 +31,8 @@ export function makeProduct(changedPart: Partial<Product> = {}): Product {
     id: "product-1",
     category_id: "category-1",
     sku: "SPK-0001",
-    name: { vi: "Loa", en: "Speaker" },
-    description: { vi: "Loa nhỏ.", en: "A small speaker." },
+    name: "Speaker",
+    description: "A small speaker.",
     price: 1_990_000,
     currency: "VND",
     is_in_stock: true,
@@ -91,7 +91,7 @@ export function makeCart(...cartItems: CartItem[]): Cart {
 
 /** An order of one speaker, waiting for payment. */
 export function makeOrder(changedPart: Partial<Order> = {}): Order {
-  const { name, sku } = makeProduct();
+  const { sku } = makeProduct();
   return {
     id: "order-1",
     code: "ORD-2612-0001",
@@ -118,7 +118,7 @@ export function makeOrder(changedPart: Partial<Order> = {}): Order {
         id: "item-1",
         product_id: "product-1",
         sku,
-        name,
+        name: { vi: "Loa", en: "Speaker" },
         unit_price: 100_000,
         quantity: 2,
         line_total: 200_000,
@@ -131,7 +131,15 @@ export function makeOrder(changedPart: Partial<Order> = {}): Order {
 }
 
 export function makeAdminProduct(changedPart: Partial<AdminProduct> = {}): AdminProduct {
-  return { ...makeProduct(), stock_quantity: 10, is_active: true, ...changedPart };
+  return {
+    ...makeProduct(),
+    category: makeCategory(),
+    name: { vi: "Loa", en: "Speaker" },
+    description: { vi: "Loa nhỏ.", en: "A small speaker." },
+    stock_quantity: 10,
+    is_active: true,
+    ...changedPart,
+  };
 }
 
 export function makeAdminUser(changedPart: Partial<AdminUser> = {}): AdminUser {

@@ -8,7 +8,7 @@ import { useCartActions } from "./use-cart";
 type AddToCartProps = { productItem: Product };
 
 export function AddToCart({ productItem }: AddToCartProps) {
-  const { texts, translate } = useLanguage();
+  const { texts } = useLanguage();
   const { addProduct } = useCartActions();
   const [quantity, setQuantity] = useState(MIN_QUANTITY);
   const [isAdding, setIsAdding] = useState(false);
@@ -22,7 +22,7 @@ export function AddToCart({ productItem }: AddToCartProps) {
   return (
     <div className="flex flex-wrap gap-3">
       <QuantityField
-        label={texts.cart.quantityOf(translate(productItem.name))}
+        label={texts.cart.quantityOf(productItem.name)}
         quantity={quantity}
         onQuantityChange={setQuantity}
       />

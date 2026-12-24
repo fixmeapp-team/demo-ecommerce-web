@@ -45,7 +45,7 @@ final class CursorPaginator
             $this->applyKeysetCondition($queryBuilder, $listQuery->sortTermItems, $afterValueItems);
         }
 
-        $this->selectTranslatedSortValues($queryBuilder, $listQuery->sortTermItems);
+        $this->selectComputedSortValues($queryBuilder, $listQuery->sortTermItems);
 
         foreach ($listQuery->sortTermItems as $sortTerm) {
             $queryBuilder->orderBy($sortTerm->getSqlColumn(), $sortTerm->getDirection());
@@ -80,12 +80,12 @@ final class CursorPaginator
      * @param  Builder<TModel>  $queryBuilder
      * @param  list<SortTerm>  $sortTermItems
      */
-    private function selectTranslatedSortValues(Builder $queryBuilder, array $sortTermItems): void
+    private function selectComputedSortValues(Builder $queryBuilder, array $sortTermItems): void
     {
         $queryGrammar = $queryBuilder->getQuery()->getGrammar();
 
         foreach ($sortTermItems as $sortTerm) {
-            if ($sortTerm->translatedText === null) {
+            if ($sortTerm->sortExpression === null) {
                 continue;
             }
 
@@ -93,7 +93,7 @@ final class CursorPaginator
                 $queryBuilder->select($queryBuilder->getModel()->getTable().'.*');
             }
 
-            $queryBuilder->selectRaw($sortTerm->translatedText->getValue($queryGrammar).' as '.$queryGrammar->wrap($sortTerm->columnName));
+            $queryBuilder->selectRaw($sortTerm->sortExpression->getValue($queryGrammar).' as '.$queryGrammar->wrap($sortTerm->columnName));
         }
     }
 

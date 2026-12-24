@@ -6,12 +6,16 @@ namespace Modules\ProductCatalog\Models;
 
 use App\Enums\CurrencyCode;
 use App\Models\BaseModel;
+use App\Models\Market;
 use App\Models\RecordedModel;
+use Closure;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Carbon;
 use Modules\ProductCatalog\Database\Factories\ProductItemFactory;
 
@@ -32,6 +36,7 @@ use Modules\ProductCatalog\Database\Factories\ProductItemFactory;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
+ * @property-read ProductListing|null $marketListing
  */
 #[UseFactory(ProductItemFactory::class)]
 final class ProductItem extends BaseModel implements RecordedModel
@@ -63,13 +68,53 @@ final class ProductItem extends BaseModel implements RecordedModel
     ];
 
     /**
-     * The products shoppers may see: active and not deleted.
+     * Until admins can edit listings (#81), what they enter for a product is its listing in Vietnam.
+     */
+    protected static function booted(): void
+    {
+        self::saved(function (self $productItem): void {
+            ProductListing::query()->updateOrCreate(
+                ['product_id' => $productItem->id, 'market_id' => Market::query()->where('code', 'vn')->sole()->id],
+                [
+                    'name' => $productItem->name['vi'] ?? array_first($productItem->name),
+                    'description' => $productItem->description['vi'] ?? array_first($productItem->description ?? []),
+                    'price' => $productItem->price,
+                    'is_active' => $productItem->is_active,
+                ],
+            );
+        });
+    }
+
+    /**
+     * The products shoppers may see in this market, with their listing there.
      *
      * @return Builder<self>
      */
-    public static function queryVisible(): Builder
+    public static function queryOffered(Market $market): Builder
     {
-        return self::query()->where('is_active', true);
+        return self::query()
+            ->whereHas('marketListing', fn (Builder $listingBuilder) => $listingBuilder->where('market_id', $market->id)->where('is_active', true))
+            ->with(self::loadListing($market));
+    }
+
+    /**
+     * For with(): fills "marketListing" with the listing in this market, also one that has ended.
+     *
+     * @return array<string, Closure(HasOne<ProductListing, self>): mixed>
+     */
+    public static function loadListing(Market $market): array
+    {
+        return ['marketListing' => fn (HasOne $listingRelation) => $listingRelation->withoutGlobalScope(SoftDeletingScope::class)->where('market_id', $market->id)];
+    }
+
+    /**
+     * Load it with loadListing(): a product has one for each market.
+     *
+     * @return HasOne<ProductListing, $this>
+     */
+    public function marketListing(): HasOne
+    {
+        return $this->hasOne(ProductListing::class, 'product_id');
     }
 
     /**
@@ -81,11 +126,12 @@ final class ProductItem extends BaseModel implements RecordedModel
     }
 
     /**
-     * Whether shoppers may order it at all, whatever the stock.
+     * Whether shoppers may order it at all in the market of the loaded listing, whatever the stock.
      */
     public function isPurchasable(): bool
     {
-        return $this->is_active && ! $this->trashed();
+        return ! $this->trashed() && $this->marketListing !== null
+            && $this->marketListing->is_active && ! $this->marketListing->trashed();
     }
 
     public function getRecordedType(): string

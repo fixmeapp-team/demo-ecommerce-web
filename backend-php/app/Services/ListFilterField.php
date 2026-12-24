@@ -19,7 +19,7 @@ use App\Enums\FilterValueType;
 final readonly class ListFilterField
 {
     /**
-     * @param  string  $columnName  The database column, such as "status".
+     * @param  string|SortExpression  $columnName  The database column, such as "status", or SQL for a value of another table.
      * @param  list<string>  $enumValueItems  The allowed values of an EnumValue field.
      * @param  bool  $isNullable  Whether "null" is accepted, for rows where the column is NULL.
      * @param  int|null  $minimumValue  The lowest number an IntegerValue field accepts.
@@ -27,7 +27,7 @@ final readonly class ListFilterField
      * @param  string  $filterOperator  How plain values are compared: one of the constants of FilterCondition.
      */
     public function __construct(
-        public string $columnName,
+        public string|SortExpression $columnName,
         public FilterValueType $valueType,
         public array $enumValueItems = [],
         public bool $isNullable = false,

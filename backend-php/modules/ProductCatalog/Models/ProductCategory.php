@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Modules\ProductCatalog\Models;
 
 use App\Models\BaseModel;
+use App\Models\Market;
 use App\Models\RecordedModel;
+use App\Services\TranslatedText;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Carbon;
 use Modules\ProductCatalog\Database\Factories\ProductCategoryFactory;
@@ -38,6 +41,21 @@ final class ProductCategory extends BaseModel implements RecordedModel
     protected $fillable = ['slug', 'name', 'parent_id', 'position'];
 
     protected $attributes = ['position' => 0];
+
+    /**
+     * The categories that shoppers see in this market: those with a name in its language.
+     *
+     * @return Builder<self>
+     */
+    public static function queryNamed(Market $market): Builder
+    {
+        return self::query()->whereNotNull(TranslatedText::forLanguage('name', $market->getLanguage()));
+    }
+
+    public function isNamedIn(Market $market): bool
+    {
+        return isset($this->name[$market->getLanguage()->value]);
+    }
 
     public function getRecordedType(): string
     {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\ProductCatalog\Http\Controllers;
 
 use App\Http\Controllers\BaseController;
+use App\Services\CurrentMarket;
 use App\Services\CursorPaginator;
 use Illuminate\Http\JsonResponse;
 use Modules\ProductCatalog\Http\Requests\ListProductItemRequest;
@@ -18,15 +19,15 @@ use Modules\ProductCatalog\Models\ProductItem;
  */
 final class ProductItemController extends BaseController
 {
-    public function listProducts(ListProductItemRequest $listRequest, CursorPaginator $cursorPaginator): JsonResponse
+    public function listProducts(ListProductItemRequest $listRequest, CursorPaginator $cursorPaginator, CurrentMarket $currentMarket): JsonResponse
     {
-        return $cursorPaginator->paginate(ProductItem::queryVisible(), $listRequest->getListQuery())
+        return $cursorPaginator->paginate(ProductItem::queryOffered($currentMarket->read()), $listRequest->getListQuery())
             ->makeJsonResponse(ProductItemResource::class, $listRequest);
     }
 
-    public function showProduct(ShowProductItemRequest $showRequest, string $productId): ProductItemResource
+    public function showProduct(ShowProductItemRequest $showRequest, string $productId, CurrentMarket $currentMarket): ProductItemResource
     {
-        $productItem = ProductItem::queryVisible()
+        $productItem = ProductItem::queryOffered($currentMarket->read())
             ->with($showRequest->getIncludeRelationItems())
             ->findOrFail($productId);
 

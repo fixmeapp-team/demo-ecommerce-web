@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Services\DemoFixture;
+use App\Services\CurrentMarket;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\ProductCatalog\Database\Seeders\ProductCatalogSeeder;
 use Modules\ProductCatalog\Models\ProductItem;
@@ -37,5 +38,5 @@ it('has products in every state', function () {
         ->and(ProductItem::query()->whereNull('description')->exists())->toBeTrue()
         ->and(ProductItem::query()->whereNull('name->en')->exists())->toBeTrue();
     $this->getJson('/v1/products?limit=100')->assertOk()
-        ->assertJsonCount(ProductItem::queryVisible()->count(), 'items');
+        ->assertJsonCount(ProductItem::queryOffered(app(CurrentMarket::class)->read())->count(), 'items');
 });

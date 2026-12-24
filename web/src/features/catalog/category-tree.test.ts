@@ -16,6 +16,13 @@ it("orders categories and children by position", () => {
   ]);
 });
 
+it("moves a category up when its parent is not listed", () => {
+  expect(buildCategoryTree([childSecond, topSecond])).toEqual([
+    { category: topSecond, childItems: [] },
+    { category: childSecond, childItems: [] },
+  ]);
+});
+
 it("asks for a parent's products together with its children's", () => {
   expect(listCategoryIds(topFirst, categoryItems).toSorted()).toEqual(["child-1", "child-2", "top-1"]);
   expect(listCategoryIds(childFirst, categoryItems)).toEqual(["child-1"]);

@@ -191,7 +191,7 @@ export interface paths {
         };
         /**
          * List categories
-         * @description All categories. Categories are at most one level deep: a category with a
+         * @description The categories that have a name in the language of the market. Categories are at most one level deep: a category with a
          *     `parent_id` never has children of its own.
          *
          *     - **Sort**: `position`, `created_at`. Default `position`.
@@ -216,7 +216,7 @@ export interface paths {
         };
         /**
          * Get a category
-         * @description One category by id. No token needed.
+         * @description One category by id. `404` when it has no name in the language of the market. No token needed.
          */
         get: operations["getCategory"];
         put?: never;
@@ -236,11 +236,11 @@ export interface paths {
         };
         /**
          * List products
-         * @description Active products only. Shows `is_in_stock`, never the exact stock quantity.
+         * @description The products on sale in the market, with its names and prices. Shows `is_in_stock`, never the exact stock quantity.
          *
-         *     - **Sort**: `price`, `created_at`, `name` (by the request language). Default `-created_at`.
+         *     - **Sort**: `price`, `created_at`, `name`. Default `-created_at`.
          *     - **Filter**: `filter[category_id]`, `filter[price][gte]`, `filter[price][lte]`.
-         *     - **Search**: `q` matches the name (any language) and the SKU.
+         *     - **Search**: `q` matches the name in the market and the SKU.
          *     - **Include**: `category`.
          */
         get: operations["listProducts"];
@@ -261,7 +261,7 @@ export interface paths {
         };
         /**
          * Get a product
-         * @description An inactive or deleted product answers `404`.
+         * @description A product that is not on sale in the market, or deleted, answers `404`.
          */
         get: operations["getProduct"];
         put?: never;
@@ -1402,8 +1402,39 @@ export interface components {
             parent_id?: string | null;
             position?: number;
         };
-        /** @description A product as the shop shows it. Never shows the exact stock. */
+        /** @description A product as the shop shows it in one market. Never shows the exact stock. */
         Product: {
+            id: components["schemas"]["Id"];
+            category_id: components["schemas"]["Id"];
+            /** @example PHN-0001 */
+            sku: string;
+            /**
+             * @description In the language of the market.
+             * @example Điện thoại Sao Mai A1 128GB
+             */
+            name: string;
+            /** @description In the language of the market. `null` when the product has no description there. */
+            description: string | null;
+            price: components["schemas"]["Amount"];
+            currency: components["schemas"]["Currency"];
+            /** @description `true` when at least one unit is in stock. */
+            is_in_stock: boolean;
+            /** Format: uri */
+            image_url: string | null;
+            /**
+             * @description Only present with `include=category`. `null` when the category has no name in the
+             *     language of the market, so that it is not listed there.
+             */
+            category?: components["schemas"]["Category"] | null;
+            created_at: components["schemas"]["Timestamp"];
+            updated_at: components["schemas"]["Timestamp"];
+        };
+        /**
+         * @description A product as admins see it, with the exact stock and whether it is active. `name`,
+         *     `description`, `price` and `is_active` are what the shop shows in Vietnam: the
+         *     Vietnamese text, and the price in `VND`.
+         */
+        AdminProduct: {
             id: components["schemas"]["Id"];
             category_id: components["schemas"]["Id"];
             /** @example PHN-0001 */
@@ -1417,16 +1448,13 @@ export interface components {
             is_in_stock: boolean;
             /** Format: uri */
             image_url: string | null;
+            stock_quantity: number;
+            /** @description `false` hides the product from the shop. */
+            is_active: boolean;
             /** @description Only present with `include=category`. */
             category?: components["schemas"]["Category"];
             created_at: components["schemas"]["Timestamp"];
             updated_at: components["schemas"]["Timestamp"];
-        };
-        /** @description A product as admins see it, with the exact stock and whether it is active. */
-        AdminProduct: components["schemas"]["Product"] & {
-            stock_quantity: number;
-            /** @description `false` hides the product from the shop. */
-            is_active: boolean;
         };
         ProductList: components["schemas"]["ListPage"] & {
             items: components["schemas"]["Product"][];
@@ -1466,7 +1494,8 @@ export interface components {
         ProductSummary: {
             id: components["schemas"]["Id"];
             sku: string;
-            name: components["schemas"]["LocalizedText"];
+            /** @description In the language of the market. */
+            name: string;
             /** Format: uri */
             image_url: string | null;
         };

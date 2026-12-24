@@ -28,7 +28,7 @@ export function PaymentPage() {
 type PaymentFormProps = { shownOrder: Order };
 
 function PaymentForm({ shownOrder }: PaymentFormProps) {
-  const { texts } = useLanguage();
+  const { texts, translate } = useLanguage();
   const payOrder = usePayOrder(shownOrder.id);
   const [isDeclined, setIsDeclined] = useState(false);
   const orderPath = `/orders/${shownOrder.id}`;
@@ -42,7 +42,10 @@ function PaymentForm({ shownOrder }: PaymentFormProps) {
       <NoticeMessage>{texts.payment.demoNotice}</NoticeMessage>
       <PaymentDeadline createdAt={shownOrder.created_at} />
       <section className="rounded-panel border border-line bg-surface p-4 sm:p-6">
-        <OrderLines orderLines={(shownOrder.items ?? []).map(makeOrderLine)} totalPrice={shownOrder.total} />
+        <OrderLines
+          orderLines={(shownOrder.items ?? []).map((orderItem) => makeOrderLine(orderItem, translate))}
+          totalPrice={shownOrder.total}
+        />
       </section>
       <CheckboxField
         checked={isDeclined}

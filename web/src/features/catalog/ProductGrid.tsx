@@ -24,14 +24,14 @@ export function ProductGrid({ productItems }: ProductGridProps) {
 type ProductCardProps = { productItem: Product };
 
 function ProductCard({ productItem }: ProductCardProps) {
-  const { texts, translate } = useLanguage();
+  const { texts } = useLanguage();
   return (
     <Link
       className="flex h-full flex-col gap-2 rounded-panel border border-line bg-surface p-3 transition-colors hover:border-brand"
       to={`/products/${productItem.id}`}
     >
       <ProductImage imageUrl={productItem.image_url} productName="" />
-      <span className="line-clamp-3 font-medium wrap-anywhere">{translate(productItem.name)}</span>
+      <span className="line-clamp-3 font-medium wrap-anywhere">{productItem.name}</span>
       <span className="mt-auto flex flex-wrap items-center gap-2">
         <MoneyText className="font-bold text-brand" dongAmount={productItem.price} />
         {!productItem.is_in_stock && <StatusBadge tone="neutral">{texts.catalog.outOfStock}</StatusBadge>}

@@ -6,6 +6,7 @@ namespace Modules\ProductCatalog\Http\Requests;
 
 use App\Enums\FilterValueType;
 use App\Http\Requests\ListRequest;
+use App\Services\CurrentMarket;
 use App\Services\ListFilterField;
 
 /**
@@ -26,5 +27,10 @@ final class ListProductCategoryRequest extends ListRequest
     protected function getFilterFieldMap(): array
     {
         return ['parent_id' => new ListFilterField('parent_id', FilterValueType::UuidValue, isNullable: true)];
+    }
+
+    protected function getScopeName(): string
+    {
+        return app(CurrentMarket::class)->read()->code;
     }
 }

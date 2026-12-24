@@ -4,7 +4,7 @@ import { makeProductQuery } from "@/features/catalog/catalog-api";
 import { useAccessToken } from "@/shared/api/private-data";
 import { showToast } from "@/shared/components/toast-store";
 import { getLanguageCode } from "@/shared/language/language-code";
-import { interfaceTextMap, translateText } from "@/shared/language/use-language";
+import { interfaceTextMap } from "@/shared/language/use-language";
 import { makeCartKey, makeMergeKey } from "./customer-cart";
 import { readGuestCart } from "./guest-cart";
 import { mergeGuestCart } from "./merge-guest-cart";
@@ -38,12 +38,11 @@ export function GuestCartMerge() {
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
     const readProductName = async (productId: string) => {
-      const languageCode = getLanguageCode();
       try {
         const productItem = await queryClient.ensureQueryData(makeProductQuery(productId));
-        return translateText(productItem.name, languageCode);
+        return productItem.name;
       } catch {
-        return interfaceTextMap[languageCode].cart.unknownProduct;
+        return interfaceTextMap[getLanguageCode()].cart.unknownProduct;
       }
     };
 

@@ -21,6 +21,7 @@ final class CartItemResource extends BaseResource
     public function toArray(Request $request): array
     {
         $productItem = $this->resource->productItem;
+        $productListing = $this->resource->getListing();
         $availableQuantity = $this->resource->getAvailableQuantity();
 
         return [
@@ -29,11 +30,11 @@ final class CartItemResource extends BaseResource
             'product' => [
                 'id' => $productItem->id,
                 'sku' => $productItem->sku,
-                'name' => $productItem->name,
+                'name' => $productListing->name,
                 'image_url' => $productItem->image_url,
             ],
             'quantity' => $this->resource->quantity,
-            'unit_price' => $productItem->price,
+            'unit_price' => $productListing->price,
             'line_total' => $this->resource->getLineTotal(),
             'is_available' => $availableQuantity > 0,
             'available_quantity' => $availableQuantity,

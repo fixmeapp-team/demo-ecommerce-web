@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\ShoppingCart\Actions;
 
 use App\Exceptions\InvalidFieldException;
+use App\Models\Market;
 use App\Services\FieldError;
 use Modules\ProductCatalog\Models\ProductItem;
 use Modules\ShoppingCart\Models\CartItem;
@@ -22,9 +23,9 @@ final class AddCartItem
     /**
      * @throws InvalidFieldException
      */
-    public function execute(string $userId, string $productId, int $addedQuantity): void
+    public function execute(string $userId, Market $market, string $productId, int $addedQuantity): void
     {
-        $productItem = ProductItem::queryVisible()->find($productId);
+        $productItem = ProductItem::queryOffered($market)->find($productId);
 
         if ($productItem === null) {
             throw new InvalidFieldException(new FieldError('product_id', 'not_found', (string) __('validation.exists', ['attribute' => 'product_id'])));
