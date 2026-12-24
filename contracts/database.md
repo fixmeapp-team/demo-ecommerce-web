@@ -72,12 +72,10 @@ Numbers 1–3 are Laravel's defaults with UUID user ids. Tickets #6–#10 add nu
 | code | varchar(255) | no | unique; e.g. `customer` |
 | timestamps | | | |
 
-The migration inserts these rows, because signing up needs them. A new role is a new row, added by a migration on all three backends.
+The migration inserts these rows, because signing up needs them, with the same ids everywhere. A new role is a new row, added by a migration on all three backends.
 
-| id | code |
-|---|---|
-| `01940000-0000-7000-8000-000000000001` | `customer` |
-| `01940000-0000-7000-8000-000000000002` | `admin` |
+- `customer`: `01940000-0000-7000-8000-000000000001`
+- `admin`: `01940000-0000-7000-8000-000000000002`
 
 ### user_roles (#6)
 
