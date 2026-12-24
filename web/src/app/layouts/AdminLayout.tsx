@@ -1,20 +1,11 @@
 import { Link, NavLink, Outlet } from "react-router";
 import { useCurrentUser } from "@/features/account/account-api";
 import { RequireSignIn } from "@/features/account/RequireSignIn";
+import { ADMIN_SECTIONS } from "@/features/admin/admin-sections";
 import { joinClasses } from "@/shared/components/join-classes";
 import { LanguageSwitch } from "@/shared/components/LanguageSwitch";
-import type { InterfaceTexts } from "@/shared/language/text-en";
 import { useLanguage } from "@/shared/language/use-language";
 import { PageFrame } from "./PageFrame";
-
-type AdminSection = { sectionPath: string; getLabel: (texts: InterfaceTexts) => string };
-
-/** The parts of the dashboard, in the order of the navigation. */
-const ADMIN_SECTIONS: AdminSection[] = [
-  { sectionPath: "/admin", getLabel: (texts) => texts.admin.dashboardTitle },
-  { sectionPath: "/admin/products", getLabel: (texts) => texts.adminCatalog.productsTitle },
-  { sectionPath: "/admin/categories", getLabel: (texts) => texts.adminCatalog.categoriesTitle },
-];
 
 export function AdminLayout() {
   const { texts } = useLanguage();

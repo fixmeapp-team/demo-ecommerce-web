@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Navigate } from "react-router";
+import { Navigate, useParams } from "react-router";
 import { describeProblem } from "@/shared/api/api-problem";
 import type { Order } from "@/shared/api/contract-models";
 import { ActionButton, ButtonLink } from "@/shared/components/ActionButton";
@@ -7,7 +7,7 @@ import { CheckboxField } from "@/shared/components/FormField";
 import { NoticeMessage } from "@/shared/components/NoticeMessage";
 import { PageHeading } from "@/shared/components/PageHeading";
 import { useLanguage } from "@/shared/language/use-language";
-import { usePayOrder } from "./order-api";
+import { useMyOrder, usePayOrder } from "./order-api";
 import { makeOrderLine } from "./order-line";
 import { OrderLines } from "./OrderLines";
 import { OrderLoader } from "./OrderLoader";
@@ -15,7 +15,14 @@ import { PaymentDeadline } from "./PaymentDeadline";
 
 /** Never a real card form: this shop takes no money. */
 export function PaymentPage() {
-  return <OrderLoader renderOrder={(shownOrder) => <PaymentForm shownOrder={shownOrder} />} />;
+  const { orderId = "" } = useParams();
+  const orderQuery = useMyOrder(orderId);
+  return (
+    <OrderLoader
+      orderQuery={orderQuery}
+      renderOrder={(shownOrder) => <PaymentForm shownOrder={shownOrder} />}
+    />
+  );
 }
 
 type PaymentFormProps = { shownOrder: Order };
