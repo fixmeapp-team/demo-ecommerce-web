@@ -3,7 +3,7 @@ import { delay, HttpResponse } from "msw";
 import type { Order } from "@/shared/api/contract-models";
 import { answerRequest, makeListPage, makeProblem } from "@/shared/testing/fake-api";
 import { renderApp } from "@/shared/testing/render-app";
-import { makeOrder } from "@/shared/testing/sample-shop";
+import { makeOrder, VIETNAM_MARKET } from "@/shared/testing/sample-shop";
 import { startTestSession } from "@/shared/testing/start-test-session";
 
 const ORDERS_PATH = "/v1/me/orders";
@@ -34,6 +34,14 @@ describe("the order list", () => {
     expect(orderRow.getByText(/200,000/)).toBeVisible();
     expect(orderRow.getByText(/December 5, 2026/)).toBeVisible();
     expect(readQuery(listRequests[0])).toEqual({ sort: "-created_at" });
+  });
+
+  it("has the orders of both markets, each in its own currency", async () => {
+    const worldOrder = makeOrder({ id: "order-2", market_code: "intl", currency: "USD", total: 3998 });
+    answerRequest("get", ORDERS_PATH, makeListPage(worldOrder, paidOrder));
+    renderApp("/orders", VIETNAM_MARKET);
+    expect(await screen.findByText(/^39,98\s\$$/)).toBeVisible();
+    expect(screen.getByText(/^200\.000\s₫$/)).toBeVisible();
   });
 
   it("leads new customers to the shop", async () => {

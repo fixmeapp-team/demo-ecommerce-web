@@ -52,8 +52,9 @@ Create a folder when the first file needs it.
 2. **`prepareMarket` finds the market before the first page.** An address without one, such as an old link, gets the visitor's: the one chosen with the switch, then one in a language of the browser, then the one for all other countries, then the default.
 3. **A market never changes while the page is open.** The switch loads a new page. So no price, no cached answer and no late answer of one market can appear in the other.
 4. **Every request sends `X-Market`.** A request that asks about another market sets the header itself.
-5. The market decides the language, the currency and how numbers and dates are written. The admin app has no market; there the user chooses the language.
-6. **An amount is a whole number in the smallest unit of its currency**, together with that currency, everywhere in the code and in the address. `MoneyText` and `readMoneyAmount` are the only places that know decimals.
+5. **What the browser keeps for a market** (guest cart, half-finished checkout, order whose answer was lost) is made with `createMarketText`. After signing in, each guest cart moves to the customer's cart of the same market.
+6. The market decides the language, the currency and how numbers and dates are written. The admin app has no market; there the user chooses the language.
+7. **An amount is a whole number in the smallest unit of its currency**, together with that currency, everywhere in the code and in the address. `MoneyText` and `readMoneyAmount` are the only places that know decimals.
 
 ## Calling the API
 

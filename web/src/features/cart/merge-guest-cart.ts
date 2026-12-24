@@ -29,19 +29,25 @@ function countProduct(customerCart: Cart, productId: string): number {
 /** Shows the customer's cart as it is now. */
 type KeepCart = (customerCart: Cart) => Promise<void> | void;
 
-async function moveGuestItems(keepCart: KeepCart): Promise<MergeResult> {
+async function moveGuestItems(marketCode: string, keepCart: KeepCart): Promise<MergeResult> {
   const mergeResult: MergeResult = { refusedIds: [], isInterrupted: false };
-  if (readGuestCart().length === 0) return mergeResult;
+  if (readGuestCart(marketCode).length === 0) return mergeResult;
   try {
-    let customerCart = await readAnswer(shopApi.GET("/v1/me/cart"));
-    for (let guestItem = readGuestCart()[0]; guestItem !== undefined; guestItem = readGuestCart()[0]) {
+    let customerCart = await readAnswer(
+      shopApi.GET("/v1/me/cart", { params: { header: { "X-Market": marketCode } } }),
+    );
+    for (
+      let guestItem = readGuestCart(marketCode)[0];
+      guestItem !== undefined;
+      guestItem = readGuestCart(marketCode)[0]
+    ) {
       const { productId, quantity, arrivedQuantity } = guestItem;
       const currentQuantity = countProduct(customerCart, productId);
       const hasArrived = arrivedQuantity !== undefined && currentQuantity >= arrivedQuantity;
       if (!hasArrived) {
-        changeGuestItem({ productId, quantity, arrivedQuantity: currentQuantity + quantity });
+        changeGuestItem({ productId, quantity, arrivedQuantity: currentQuantity + quantity }, marketCode);
         try {
-          customerCart = await sendCartItem(productId, quantity);
+          customerCart = await sendCartItem(productId, quantity, marketCode);
         } catch (thrownError) {
           if (!(thrownError instanceof ApiProblem) || thrownError.statusCode !== 422) throw thrownError;
           mergeResult.refusedIds.push(productId);
@@ -49,7 +55,7 @@ async function moveGuestItems(keepCart: KeepCart): Promise<MergeResult> {
       }
       // Before the item leaves the guest's cart, so that no page sees it in neither of them.
       await keepCart(customerCart);
-      removeGuestItem(productId);
+      removeGuestItem(productId, marketCode);
     }
   } catch {
     mergeResult.isInterrupted = true;
@@ -57,7 +63,7 @@ async function moveGuestItems(keepCart: KeepCart): Promise<MergeResult> {
   return mergeResult;
 }
 
-/** Moves the guest's cart into the cart of the customer who signed in. Safe to call again and again. */
-export function mergeGuestCart(keepCart: KeepCart): Promise<MergeResult> {
-  return runAlone(() => moveGuestItems(keepCart));
+/** Moves the guest's cart of a market into the customer's one of the same market. Safe to call again and again. */
+export function mergeGuestCart(marketCode: string, keepCart: KeepCart): Promise<MergeResult> {
+  return runAlone(() => moveGuestItems(marketCode, keepCart));
 }

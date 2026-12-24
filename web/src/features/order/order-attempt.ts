@@ -1,7 +1,7 @@
 import type { CartLine } from "@/features/cart/use-cart";
 import { ApiProblem } from "@/shared/api/api-problem";
 import type { PlaceOrderRequest } from "@/shared/api/contract-models";
-import { createStoredText } from "@/shared/storage/stored-text";
+import { createMarketText } from "@/shared/market/market-text";
 
 /** An order that was sent and whose answer is not known yet. */
 export type OrderAttempt = {
@@ -13,11 +13,12 @@ export type OrderAttempt = {
   cartText: string;
 };
 
-const storedAttempt = createStoredText("order-attempt", { isPerTab: true });
+/** Every market has its own, so that an order started in one is never sent in another. */
+const getStoredAttempt = createMarketText("order-attempt", { isPerTab: true });
 
 export function readOrderAttempt(userId: string): OrderAttempt | undefined {
   try {
-    const orderAttempt = JSON.parse(storedAttempt.readText() ?? "null") as OrderAttempt | null;
+    const orderAttempt = JSON.parse(getStoredAttempt().readText() ?? "null") as OrderAttempt | null;
     return orderAttempt?.userId === userId ? orderAttempt : undefined;
   } catch {
     return undefined;
@@ -25,7 +26,7 @@ export function readOrderAttempt(userId: string): OrderAttempt | undefined {
 }
 
 export function forgetOrderAttempt() {
-  storedAttempt.writeText(null);
+  getStoredAttempt().writeText(null);
 }
 
 function makeAttemptKey(): string {
@@ -51,7 +52,7 @@ export function prepareOrderAttempt(newAttempt: Omit<OrderAttempt, "attemptKey">
     JSON.stringify(lastAttempt.orderBody) === JSON.stringify(newAttempt.orderBody);
   if (isSameOrder) return lastAttempt;
   const orderAttempt = { ...newAttempt, attemptKey: makeAttemptKey() };
-  storedAttempt.writeText(JSON.stringify(orderAttempt));
+  getStoredAttempt().writeText(JSON.stringify(orderAttempt));
   return orderAttempt;
 }
 

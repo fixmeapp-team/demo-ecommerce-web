@@ -1,6 +1,6 @@
 import type { User } from "@/shared/api/contract-models";
 import { emptyToNull } from "@/shared/form/form-rules";
-import { DEFAULT_COUNTRY, formatPhoneNumber, readPhoneNumber } from "@/shared/form/phone-number";
+import { formatPhoneNumber, getHomeCountry, readPhoneNumber } from "@/shared/form/phone-number";
 
 /** The fields that signing up and the profile share, named as in the contract. */
 export type PersonValues = {
@@ -28,7 +28,7 @@ export function makePersonValues(savedUser?: User): PersonValues {
     middle_name: savedUser?.middle_name ?? "",
     last_name: savedUser?.last_name ?? "",
     phone: formatPhoneNumber(savedUser?.phone ?? null),
-    phone_country_code: savedUser?.phone_country_code ?? DEFAULT_COUNTRY,
+    phone_country_code: savedUser?.phone_country_code ?? getHomeCountry(),
   };
 }
 
