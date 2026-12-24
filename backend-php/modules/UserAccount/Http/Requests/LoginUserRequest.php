@@ -17,7 +17,7 @@ final class LoginUserRequest extends BaseRequest
     public function rules(): array
     {
         return [
-            'email' => ['bail', 'required', 'string', 'email'],
+            'login' => ['bail', 'required', 'string'],
             'password' => ['bail', 'required', 'string'],
         ];
     }
