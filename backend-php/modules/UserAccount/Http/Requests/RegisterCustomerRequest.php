@@ -32,6 +32,8 @@ final class RegisterCustomerRequest extends BaseRequest
 
     protected function prepareForValidation(): void
     {
+        parent::prepareForValidation();
+
         $emailInput = $this->input('email');
 
         if (is_string($emailInput)) {
