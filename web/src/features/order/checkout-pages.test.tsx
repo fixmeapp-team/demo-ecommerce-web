@@ -1,5 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import { delay, HttpResponse } from "msw";
+import { addGuestItem } from "@/features/cart/guest-cart";
+import { accessToken } from "@/shared/api/access-token";
 import type { Order } from "@/shared/api/contract-models";
 import { answerRequest, makeListPage, makeProblem } from "@/shared/testing/fake-api";
 import { playCustomerCart } from "@/shared/testing/fake-cart";
@@ -192,6 +194,20 @@ describe("the checkout", () => {
     playCustomerCart(makeCartItem({ quantity: 2, available_quantity: 1 }));
     const { getPageAddress: getSecondAddress } = renderApp("/checkout");
     await waitFor(() => expect(getSecondAddress()).toBe("/cart"));
+  });
+
+  it("goes on after a guest has signed in, while the products are still being moved", async () => {
+    localStorage.clear();
+    playCustomerCart();
+    answerRequest("post", "/v1/me/cart/items", async () => {
+      await delay(50);
+      return undefined; // Falls through to the cart above.
+    });
+    addGuestItem("product-1", 2);
+    accessToken.writeText("1|session");
+    const { getPageAddress } = renderApp("/checkout");
+    expect(await screen.findByLabelText("Name of the recipient")).toBeVisible();
+    expect(getPageAddress()).toBe("/checkout");
   });
 
   it("asks visitors to sign in, and comes back", async () => {

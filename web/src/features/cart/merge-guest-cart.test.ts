@@ -4,13 +4,17 @@ import { answerRequest, makeProblem } from "@/shared/testing/fake-api";
 import { playCustomerCart } from "@/shared/testing/fake-cart";
 import { makeCartItem } from "@/shared/testing/sample-shop";
 import { addGuestItem, readGuestCart } from "./guest-cart";
-import { mergeGuestCart } from "./merge-guest-cart";
+import { mergeGuestCart as mergeCart } from "./merge-guest-cart";
 
 const ITEMS_PATH = "/v1/me/cart/items";
 const readProductId = async (apiRequest: Request) =>
   ((await apiRequest.json()) as { product_id: string }).product_id;
 
+const keepCart = vi.fn();
+const mergeGuestCart = () => mergeCart(keepCart);
+
 beforeEach(() => {
+  keepCart.mockReset();
   accessToken.writeText("1|session");
   addGuestItem("a", 1);
   addGuestItem("b", 2);
@@ -19,9 +23,9 @@ beforeEach(() => {
 describe("mergeGuestCart", () => {
   it("adds the guest's products to the customer's", async () => {
     const customerCart = playCustomerCart(makeCartItem({ product_id: "b", quantity: 3 }));
-    const { mergedCart, refusedIds, isInterrupted } = await mergeGuestCart();
+    const { refusedIds, isInterrupted } = await mergeGuestCart();
     expect(customerCart.readQuantityMap()).toEqual({ a: 1, b: 5 });
-    expect(mergedCart?.item_count).toBe(6);
+    expect(keepCart).toHaveBeenLastCalledWith(expect.objectContaining({ item_count: 6 }));
     expect([refusedIds, isInterrupted]).toEqual([[], false]);
     expect(readGuestCart()).toEqual([]);
   });

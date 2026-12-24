@@ -1,11 +1,12 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { makeProductQuery } from "@/features/catalog/catalog-api";
 import { useAccessToken } from "@/shared/api/private-data";
 import { showToast } from "@/shared/components/toast-store";
 import { getLanguageCode } from "@/shared/language/language-code";
 import { interfaceTextMap, translateText } from "@/shared/language/use-language";
-import { makeCartKey } from "./customer-cart";
+import { makeCartKey, makeMergeKey } from "./customer-cart";
+import { readGuestCart } from "./guest-cart";
 import { mergeGuestCart } from "./merge-guest-cart";
 
 const RETRY_DELAY_MS = 10_000;
@@ -15,6 +16,21 @@ export function GuestCartMerge() {
   const queryClient = useQueryClient();
   const currentToken = useAccessToken();
   const [tryCount, setTryCount] = useState(0);
+  const { mutateAsync: moveCart } = useMutation({
+    mutationKey: makeMergeKey(currentToken),
+    mutationFn: async () => {
+      const cartKey = makeCartKey(currentToken);
+      if (readGuestCart().length === 0) return { refusedIds: [], isInterrupted: false };
+      const mergeResult = await mergeGuestCart(async (customerCart) => {
+        // An answer that is on its way does not know the moved products.
+        await queryClient.cancelQueries({ queryKey: cartKey });
+        queryClient.setQueryData(cartKey, customerCart);
+      });
+      // Another tab may have moved them.
+      await queryClient.invalidateQueries({ queryKey: cartKey });
+      return mergeResult;
+    },
+  });
 
   useEffect(() => {
     if (currentToken === null) return;
@@ -32,8 +48,7 @@ export function GuestCartMerge() {
     };
 
     const runMerge = async () => {
-      const { mergedCart, refusedIds, isInterrupted } = await mergeGuestCart();
-      if (mergedCart !== undefined) queryClient.setQueryData(makeCartKey(currentToken), mergedCart);
+      const { refusedIds, isInterrupted } = await moveCart();
       if (refusedIds.length > 0) {
         const refusedNames = await Promise.all(refusedIds.map(readProductName));
         const texts = interfaceTextMap[getLanguageCode()];
@@ -49,7 +64,7 @@ export function GuestCartMerge() {
       isStopped = true;
       clearTimeout(retryTimer);
     };
-  }, [currentToken, queryClient, tryCount]);
+  }, [currentToken, moveCart, queryClient, tryCount]);
 
   return null;
 }
