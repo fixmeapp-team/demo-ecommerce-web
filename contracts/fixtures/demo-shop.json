@@ -2,29 +2,47 @@
   "accounts": [
     {
       "id": "01940000-0001-7000-8000-000000000001",
-      "role": "admin",
-      "name": "Quản trị viên",
+      "roles": [
+        "admin"
+      ],
+      "username": "admin",
+      "first_name": "Dung",
+      "middle_name": "Thị",
+      "last_name": "Phạm",
       "email": "admin@example.com",
       "password": "demo-admin-password",
       "phone": null,
+      "phone_country_code": null,
       "created_minutes_ago": 86400
     },
     {
       "id": "01940000-0001-7000-8000-000000000002",
-      "role": "customer",
-      "name": "Nguyễn Văn An",
+      "roles": [
+        "customer"
+      ],
+      "username": "an.nguyen",
+      "first_name": "An",
+      "middle_name": "Văn",
+      "last_name": "Nguyễn",
       "email": "an@example.com",
       "password": "demo-an-password",
       "phone": "+84901234567",
+      "phone_country_code": "VN",
       "created_minutes_ago": 64800
     },
     {
       "id": "01940000-0001-7000-8000-000000000003",
-      "role": "customer",
-      "name": "Trần Thị Bình",
+      "roles": [
+        "customer"
+      ],
+      "username": "binh.tran",
+      "first_name": "Bình",
+      "middle_name": "Thị",
+      "last_name": "Trần",
       "email": "binh@example.com",
       "password": "demo-binh-password",
       "phone": "+84912345678",
+      "phone_country_code": "VN",
       "created_minutes_ago": 43200
     }
   ],

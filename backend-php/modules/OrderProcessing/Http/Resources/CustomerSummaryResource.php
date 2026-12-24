@@ -22,9 +22,12 @@ final class CustomerSummaryResource extends BaseResource
     {
         return [
             'id' => $this->resource->id,
-            'name' => $this->resource->name,
+            'first_name' => $this->resource->first_name,
+            'middle_name' => $this->resource->middle_name,
+            'last_name' => $this->resource->last_name,
             'email' => $this->resource->email,
             'phone' => $this->resource->phone,
+            'phone_country_code' => $this->resource->phone_country_code,
         ];
     }
 }

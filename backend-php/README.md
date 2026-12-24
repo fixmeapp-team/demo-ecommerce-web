@@ -22,13 +22,13 @@ The API is served at http://localhost:8001.
 
 `./dev fresh` (or `make seed-php` in `dev-docker/`) resets the database and loads the demo shop from [`contracts/fixtures/demo-shop.json`](../contracts/fixtures/README.md): 6 categories, 38 products and 7 orders. The database is shared, so this resets the data of all three backends. `./dev seed` loads the demo data without deleting anything: demo rows go back to their original values, other rows stay.
 
-| Role | Email | Password |
-|---|---|---|
-| Admin | `admin@example.com` | `demo-admin-password` |
-| Customer | `an@example.com` | `demo-an-password` |
-| Customer | `binh@example.com` | `demo-binh-password` |
+| Role | Email | Username | Password |
+|---|---|---|---|
+| Admin | `admin@example.com` | `admin` | `demo-admin-password` |
+| Customer | `an@example.com` | `an.nguyen` | `demo-an-password` |
+| Customer | `binh@example.com` | `binh.tran` | `demo-binh-password` |
 
-These passwords are public, so the seeder refuses to run when `APP_ENV=production`.
+Sign in with the email or the username. These passwords are public, so the seeder refuses to run when `APP_ENV=production`.
 
 ## Health checks
 

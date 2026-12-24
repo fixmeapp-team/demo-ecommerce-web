@@ -4,7 +4,7 @@
 
 | Section | Notes |
 |---|---|
-| `accounts` | `password` is plain text here and stored as a bcrypt hash (`../database.md`, rule 5). Demo only: never seed a production database. |
+| `accounts` | `password` is plain text here and stored as a bcrypt hash (`../database.md`, rule 5). `roles` holds `code` values of the `roles` table; an account gets exactly these roles. Demo only: never seed a production database. |
 | `categories` | Parents come before their children. |
 | `products` | `stock_quantity` is what is left after the demo orders; seeding an order does not take stock. |
 | `orders` | Oldest first. Written directly, not placed through the API. |

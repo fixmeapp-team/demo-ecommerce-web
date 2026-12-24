@@ -13,9 +13,12 @@ it('lets every demo account sign in with the documented password', function () {
     $readmeText = file_get_contents(base_path('README.md'));
 
     foreach (app(DemoFixture::class)->getRows('accounts') as $accountRow) {
-        $this->postJson('/v1/auth/login', ['email' => $accountRow['email'], 'password' => $accountRow['password']])
-            ->assertOk()
-            ->assertJsonPath('user.role', $accountRow['role']);
-        expect($readmeText)->toContain("| `{$accountRow['email']}` | `{$accountRow['password']}` |");
+        foreach ([$accountRow['email'], $accountRow['username']] as $loginText) {
+            $this->postJson('/v1/auth/login', ['login' => $loginText, 'password' => $accountRow['password']])
+                ->assertOk()
+                ->assertJsonPath('user.roles', $accountRow['roles']);
+        }
+
+        expect($readmeText)->toContain("| `{$accountRow['email']}` | `{$accountRow['username']}` | `{$accountRow['password']}` |");
     }
 });

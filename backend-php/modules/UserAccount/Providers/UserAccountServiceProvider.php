@@ -29,11 +29,13 @@ final class UserAccountServiceProvider extends BaseServiceProvider
     {
         // Only failed attempts count, so signing in often is never refused.
         RateLimiter::for('login', function (Request $request): Limit {
-            $emailInput = $request->input('email');
-            $emailKey = is_string($emailInput) ? mb_strtolower($emailInput) : '';
+            $loginInput = $request->input('login');
+            $loginText = is_string($loginInput) ? mb_strtolower($loginInput) : '';
+            // By account: its username and its email share one limit.
+            $loginKey = UserAccount::findByLogin($loginText)->id ?? $loginText;
 
             return Limit::perMinute((int) config('auth.rate_limits.login'))
-                ->by("{$emailKey}|{$request->ip()}")
+                ->by("{$loginKey}|{$request->ip()}")
                 ->after(fn (Response $response): bool => $response->getStatusCode() === Response::HTTP_UNAUTHORIZED);
         });
 
