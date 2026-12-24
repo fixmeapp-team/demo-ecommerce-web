@@ -6,6 +6,7 @@ namespace Modules\UserAccount\Http\Controllers;
 
 use App\Http\Controllers\BaseController;
 use Illuminate\Container\Attributes\CurrentUser;
+use Modules\UserAccount\Actions\UpdateProfile;
 use Modules\UserAccount\Http\Requests\UpdateProfileRequest;
 use Modules\UserAccount\Http\Resources\UserAccountResource;
 use Modules\UserAccount\Models\UserAccount;
@@ -20,10 +21,8 @@ final class ProfileController extends BaseController
         return new UserAccountResource($currentUser);
     }
 
-    public function updateProfile(UpdateProfileRequest $updateRequest, #[CurrentUser] UserAccount $currentUser): UserAccountResource
+    public function updateProfile(UpdateProfileRequest $updateRequest, UpdateProfile $updateProfile, #[CurrentUser] UserAccount $currentUser): UserAccountResource
     {
-        $currentUser->update($updateRequest->validated());
-
-        return new UserAccountResource($currentUser);
+        return new UserAccountResource($updateProfile->execute($currentUser, $updateRequest->getAttributeMap()));
     }
 }
