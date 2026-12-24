@@ -259,3 +259,11 @@ it('lists only the customer\'s own orders', function () {
     $this->getJson('/v1/me/orders?sort=total')->assertJsonPath('items.0.id', $oldPaidOrder->id);
     $this->getJson('/v1/me/orders?filter[status]=lost')->assertBadRequest();
 });
+
+it('leaves the admin change log alone', function () {
+    $salesOrder = SalesOrder::factory()->create(['status' => OrderStatus::PendingPayment]);
+
+    $this->actingAs($salesOrder->customerAccount, 'sanctum')->postJson("/v1/me/orders/{$salesOrder->id}/cancel")->assertOk();
+
+    $this->assertDatabaseCount('admin_changes', 0);
+});

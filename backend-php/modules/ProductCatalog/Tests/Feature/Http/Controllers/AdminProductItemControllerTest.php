@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Modules\ProductCatalog\Models\ProductCategory;
 use Modules\ProductCatalog\Models\ProductItem;
+use Modules\UserAccount\Models\AdminChange;
 use Modules\UserAccount\Models\UserAccount;
 
 uses(RefreshDatabase::class);
@@ -196,4 +198,53 @@ it('filters, searches, sorts and counts the admin list', function () {
     $this->getJson('/v1/admin/products?q=b-&sort=stock_quantity&limit=1&include_total=true')
         ->assertJsonPath('items.*.sku', ['B-1'])->assertJsonPath('total_count', 2)->assertJsonPath('has_more', true);
     $this->getJson('/v1/admin/products?filter[is_active]=maybe')->assertBadRequest();
+});
+
+describe('the change log', function () {
+    it('records who changed what', function () {
+        $productItem = ProductItem::factory()->create(['sku' => 'PHN-1', 'price' => 100, 'name' => ['vi' => 'Cũ', 'en' => 'Old']]);
+
+        $this->patchJson("/v1/admin/products/{$productItem->id}", ['price' => 200, 'name' => ['en' => 'New']])->assertOk();
+
+        $adminChange = AdminChange::query()->sole();
+        expect(readLastChange())->toEqual(['product.updated', [
+            'name' => ['old' => ['vi' => 'Cũ', 'en' => 'Old'], 'new' => ['vi' => 'Cũ', 'en' => 'New']],
+            'price' => ['old' => 100, 'new' => 200],
+        ]]);
+        expect($adminChange)
+            ->admin_id->toBe(auth()->id())
+            ->target_id->toBe($productItem->id)
+            ->target_label->toBe('PHN-1')
+            ->ip_address->toBe('127.0.0.1')
+            ->trace_id->toHaveLength(32);
+    });
+
+    it('records a new and a deleted product', function () {
+        $productId = $this->postJson('/v1/admin/products', makeProductBody(['price' => 100]))->assertCreated()->json('id');
+        expect(readLastChange()[0])->toBe('product.created')->and(readLastChange()[1]['price'])->toBe(['old' => null, 'new' => 100]);
+
+        $this->deleteJson("/v1/admin/products/{$productId}")->assertNoContent();
+        expect(readLastChange()[0])->toBe('product.deleted')->and(readLastChange()[1]['price'])->toBe(['old' => 100, 'new' => null]);
+
+        $this->getJson("/v1/admin/changes?filter[target_id]={$productId}")->assertJsonPath('items.*.action', ['product.deleted', 'product.created']);
+    });
+
+    it('has no record when nothing changed or the change was refused', function () {
+        $productItem = ProductItem::factory()->create(['price' => 100, 'name' => ['vi' => 'Tên', 'en' => 'Name']]);
+
+        $this->patchJson("/v1/admin/products/{$productItem->id}", ['price' => 100, 'name' => ['en' => 'Name', 'vi' => 'Tên']])->assertOk();
+        $this->patchJson("/v1/admin/products/{$productItem->id}", ['price' => -1])->assertUnprocessable();
+        $this->deleteJson('/v1/admin/products/01938b6e-7c1a-7d2e-9f00-5a1b2c3d4e5f')->assertNotFound();
+
+        $this->assertDatabaseCount('admin_changes', 0);
+    });
+
+    it('takes the change back when the record cannot be saved', function (string $httpMethod, array $bodyMap) {
+        $productItem = ProductItem::factory()->create(['price' => 100]);
+        Schema::drop('admin_changes');
+
+        $this->json($httpMethod, "/v1/admin/products/{$productItem->id}", $bodyMap)->assertInternalServerError();
+
+        expect($productItem->refresh())->price->toBe(100)->deleted_at->toBeNull();
+    })->with([['PATCH', ['price' => 200]], ['DELETE', []]]);
 });

@@ -9,6 +9,7 @@ use App\Services\FieldError;
 use App\Services\UniqueFieldGuard;
 use Illuminate\Support\Facades\DB;
 use Modules\ProductCatalog\Models\ProductCategory;
+use Modules\UserAccount\Services\AdminChangeLog;
 
 /**
  * Creates or updates a category, keeping the tree one level deep: a parent has
@@ -17,6 +18,8 @@ use Modules\ProductCatalog\Models\ProductCategory;
  */
 final class SaveProductCategory
 {
+    public function __construct(private readonly AdminChangeLog $changeLog) {}
+
     /**
      * @param  array<string, mixed>  $attributeMap  Validated fields; those left out do not change, nor do
      *                                              the languages left out of "name".
@@ -36,6 +39,8 @@ final class SaveProductCategory
                 $productCategory = $lockedCategoryItems->findOrFail($productCategory->id);
             }
 
+            $oldValueMap = $productCategory->exists ? $this->changeLog->readValues($productCategory) : null;
+
             if (isset($attributeMap['name'])) {
                 $attributeMap['name'] = [...$productCategory->getAttribute('name') ?? [], ...$attributeMap['name']];
             }
@@ -47,6 +52,7 @@ final class SaveProductCategory
             }
 
             $productCategory->save();
+            $this->changeLog->recordSave($productCategory, $oldValueMap);
 
             return $productCategory;
         }));

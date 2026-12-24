@@ -6,6 +6,7 @@ namespace Modules\ProductCatalog\Models;
 
 use App\Enums\CurrencyCode;
 use App\Models\BaseModel;
+use App\Models\RecordedModel;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -33,7 +34,7 @@ use Modules\ProductCatalog\Database\Factories\ProductItemFactory;
  * @property Carbon|null $deleted_at
  */
 #[UseFactory(ProductItemFactory::class)]
-final class ProductItem extends BaseModel
+final class ProductItem extends BaseModel implements RecordedModel
 {
     /** @use HasFactory<ProductItemFactory> */
     use HasFactory;
@@ -85,6 +86,23 @@ final class ProductItem extends BaseModel
     public function isPurchasable(): bool
     {
         return $this->is_active && ! $this->trashed();
+    }
+
+    public function getRecordedType(): string
+    {
+        return 'product';
+    }
+
+    public function getRecordedLabel(): string
+    {
+        return $this->sku;
+    }
+
+    public function getRecordedValues(): array
+    {
+        return $this->only([
+            'category_id', 'sku', 'name', 'description', 'price', 'currency', 'stock_quantity', 'image_url', 'is_active',
+        ]);
     }
 
     /**

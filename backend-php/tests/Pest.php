@@ -3,6 +3,7 @@
 use Illuminate\Testing\TestResponse;
 use Modules\UserAccount\Database\Factories\UserAccountFactory;
 use Modules\UserAccount\Http\AdminSessionCookie;
+use Modules\UserAccount\Models\AdminChange;
 use Modules\UserAccount\Services\Base32Text;
 use Modules\UserAccount\Services\TimeCodeCalculator;
 use Tests\TestCase;
@@ -41,4 +42,12 @@ function makeTimeCode(string $secretText, int $stepOffset = 0): string
     $codeCalculator = new TimeCodeCalculator;
 
     return $codeCalculator->calculate(Base32Text::decode($secretText), $codeCalculator->getCurrentStep() + $stepOffset);
+}
+
+/** The newest record of an admin change: its action and what changed. */
+function readLastChange(): array
+{
+    $adminChange = AdminChange::query()->latest('id')->firstOrFail();
+
+    return [$adminChange->action, $adminChange->changed_fields];
 }

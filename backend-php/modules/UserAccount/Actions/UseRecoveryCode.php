@@ -6,11 +6,13 @@ namespace Modules\UserAccount\Actions;
 
 use App\Exceptions\InvalidFieldException;
 use App\Services\FieldError;
+use Illuminate\Support\Facades\DB;
 use Modules\UserAccount\Enums\SignInStep;
 use Modules\UserAccount\Exceptions\InvalidSignInStepException;
 use Modules\UserAccount\Models\AdminSession;
 use Modules\UserAccount\Models\RecoveryCode;
 use Modules\UserAccount\Models\UserAccount;
+use Modules\UserAccount\Services\AdminChangeLog;
 use Modules\UserAccount\Services\SecondStepLimiter;
 
 /**
@@ -18,7 +20,10 @@ use Modules\UserAccount\Services\SecondStepLimiter;
  */
 final class UseRecoveryCode
 {
-    public function __construct(private readonly SecondStepLimiter $stepLimiter) {}
+    public function __construct(
+        private readonly SecondStepLimiter $stepLimiter,
+        private readonly AdminChangeLog $changeLog,
+    ) {}
 
     public function execute(UserAccount $userAccount, AdminSession $adminSession, string $plainCode): void
     {
@@ -35,12 +40,18 @@ final class UseRecoveryCode
             ->update(['used_at' => now()]);
 
         if ($usedCodeCount !== 1) {
+            $this->changeLog->recordSignIn('sign_in_failed', $userAccount);
+
             throw new InvalidFieldException(new FieldError(
                 'recovery_code', 'invalid_code', (string) __('problem.field_errors.invalid_recovery_code'),
             ));
         }
 
         $this->stepLimiter->clearAttempts($adminSession);
-        $adminSession->completeSignIn();
+
+        DB::transaction(function () use ($userAccount, $adminSession): void {
+            $adminSession->completeSignIn();
+            $this->changeLog->recordSignIn('recovery_code_used', $userAccount);
+        });
     }
 }

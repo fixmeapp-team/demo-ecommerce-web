@@ -556,6 +556,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List what admins did
+         * @description Every change that an admin made, and every sign-in. Records are written together
+         *     with the change, and nothing can change or delete them.
+         *
+         *     - **Sort**: `created_at`. Default `-created_at`.
+         *     - **Filter**: `filter[admin_id]`, `filter[action]` and `filter[target_type]` (comma
+         *       for any of several), `filter[target_id]`, `filter[created_at][gte]`,
+         *       `filter[created_at][lte]`.
+         *     - **Search**: `q` matches the `target_label`.
+         *     - **Include**: none. `include_total=true` adds `total_count`.
+         */
+        get: operations["adminListChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/categories": {
         parameters: {
             query?: never;
@@ -1017,6 +1045,56 @@ export interface components {
              * @description When the session ends in any case.
              */
             latest_end_at: string;
+        };
+        AdminChange: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description `product.created`, `product.updated`, `product.deleted`, the same for `category`,
+             *     `order.shipped`, `order.delivered`, `order.canceled`. About an admin's sign-in:
+             *     `admin.signed_in`, `admin.signed_out`, `admin.sign_in_failed`,
+             *     `admin.recovery_code_used` (signed in with it), `admin.second_step_set_up` (the
+             *     first sign-in), `admin.second_step_reset`. New ones may be added.
+             */
+            action: string;
+            /** @description Who did it. `null` when it was done on the server. */
+            admin: {
+                /** Format: uuid */
+                id: string;
+                first_name: string;
+                middle_name: string | null;
+                last_name: string;
+                email: string;
+            } | null;
+            /** @description `product`, `category`, `order` or `user`. New ones may be added. */
+            target_type: string;
+            /** Format: uuid */
+            target_id: string;
+            /** @description What people know it by, at that time: SKU, slug, order code or email. */
+            target_label: string;
+            /**
+             * @description Each changed field with its old and new value. Empty when no field changed, such as at a sign-in.
+             * @example {
+             *       "price": {
+             *         "old": 5990000,
+             *         "new": 5490000
+             *       }
+             *     }
+             */
+            changed_fields: {
+                [key: string]: {
+                    old: unknown;
+                    new: unknown;
+                };
+            };
+            ip_address: string | null;
+            /** @description Leads to the log lines of the request. */
+            trace_id: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AdminChangeList: components["schemas"]["ListPage"] & {
+            items: components["schemas"]["AdminChange"][];
         };
         TwoFactorSetup: {
             /**
@@ -2678,6 +2756,52 @@ export interface operations {
             409: components["responses"]["WrongSignInStep"];
             422: components["responses"]["InvalidSignInCode"];
             429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    adminListChanges: {
+        parameters: {
+            query?: {
+                /** @description Page size. Outside 1–100 answers `400 bad_request`. */
+                limit?: components["parameters"]["Limit"];
+                /**
+                 * @description `next_cursor` from the previous page. Opaque. Only valid with the same `sort`
+                 *     and filters; otherwise, or when expired or changed, `400 invalid_cursor`.
+                 */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Allowed fields: `created_at`. Default `-created_at`. */
+                sort?: string;
+                "filter[admin_id]"?: string;
+                /** @description Such as `product.updated`. */
+                "filter[action]"?: string;
+                /** @description Such as `product`. */
+                "filter[target_type]"?: string;
+                "filter[target_id]"?: string;
+                "filter[created_at][gte]"?: string;
+                "filter[created_at][lte]"?: string;
+                /** @description Free-text search. What it matches is stated on each endpoint. */
+                q?: components["parameters"]["Search"];
+                /** @description `true` adds `total_count` to the answer. */
+                include_total?: components["parameters"]["IncludeTotal"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of records. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminChangeList"];
+                };
+            };
+            400: components["responses"]["BadListQuery"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
             500: components["responses"]["InternalError"];
         };
     };

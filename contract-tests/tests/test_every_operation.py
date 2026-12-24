@@ -102,6 +102,7 @@ def test_every_operation_succeeds_as_documented(shop_contract, anonymous_client,
     call(third_session, "adminEndSession", expect=204)
     third_session.expect_problem(401, "unauthenticated", "adminGetSession")
     assert call(second_session, "adminGetSession")["next_step"] is None
+    assert call(admin_client, "adminListChanges", query={"filter[admin_id]": new_admin.user["id"]})["items"][0]["action"] == "admin.signed_out"
 
     # Removal and sign-out
     call(admin_client, "adminDeleteProduct", product_path, expect=204)

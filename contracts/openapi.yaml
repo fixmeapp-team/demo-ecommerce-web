@@ -58,6 +58,8 @@ tags:
     description: Checkout and the signed-in customer's orders.
   - name: Admin session
     description: Signing in to the admin area.
+  - name: Admin changes
+    description: What admins did, and when. Read only.
   - name: Admin catalog
     description: Category and product management. Admin role only.
   - name: Admin orders
@@ -1088,6 +1090,83 @@ paths:
           $ref: "#/components/responses/InvalidSignInCode"
         "429":
           $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/admin/changes:
+    get:
+      tags: [Admin changes]
+      operationId: adminListChanges
+      summary: List what admins did
+      description: |
+        Every change that an admin made, and every sign-in. Records are written together
+        with the change, and nothing can change or delete them.
+
+        - **Sort**: `created_at`. Default `-created_at`.
+        - **Filter**: `filter[admin_id]`, `filter[action]` and `filter[target_type]` (comma
+          for any of several), `filter[target_id]`, `filter[created_at][gte]`,
+          `filter[created_at][lte]`.
+        - **Search**: `q` matches the `target_label`.
+        - **Include**: none. `include_total=true` adds `total_count`.
+      security:
+        - adminSession: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - name: sort
+          in: query
+          description: "Allowed fields: `created_at`. Default `-created_at`."
+          schema:
+            type: string
+            pattern: "^-?(created_at)$"
+            default: -created_at
+        - name: filter[admin_id]
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: filter[action]
+          in: query
+          description: Such as `product.updated`.
+          schema:
+            type: string
+            minLength: 1
+        - name: filter[target_type]
+          in: query
+          description: Such as `product`.
+          schema:
+            type: string
+            minLength: 1
+        - name: filter[target_id]
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: filter[created_at][gte]
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: filter[created_at][lte]
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - $ref: "#/components/parameters/Search"
+        - $ref: "#/components/parameters/IncludeTotal"
+      responses:
+        "200":
+          description: A page of records.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminChangeList"
+        "400":
+          $ref: "#/components/responses/BadListQuery"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "500":
           $ref: "#/components/responses/InternalError"
   /v1/admin/categories:
@@ -2303,6 +2382,77 @@ components:
           type: string
           format: date-time
           description: When the session ends in any case.
+    AdminChange:
+      type: object
+      required: [id, action, admin, target_type, target_id, target_label, changed_fields, ip_address, trace_id, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        action:
+          type: string
+          description: |
+            `product.created`, `product.updated`, `product.deleted`, the same for `category`,
+            `order.shipped`, `order.delivered`, `order.canceled`. About an admin's sign-in:
+            `admin.signed_in`, `admin.signed_out`, `admin.sign_in_failed`,
+            `admin.recovery_code_used` (signed in with it), `admin.second_step_set_up` (the
+            first sign-in), `admin.second_step_reset`. New ones may be added.
+        admin:
+          description: Who did it. `null` when it was done on the server.
+          oneOf:
+            - type: object
+              required: [id, first_name, middle_name, last_name, email]
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                first_name:
+                  type: string
+                middle_name:
+                  type: [string, "null"]
+                last_name:
+                  type: string
+                email:
+                  type: string
+            - type: "null"
+        target_type:
+          type: string
+          description: "`product`, `category`, `order` or `user`. New ones may be added."
+        target_id:
+          type: string
+          format: uuid
+        target_label:
+          type: string
+          description: "What people know it by, at that time: SKU, slug, order code or email."
+        changed_fields:
+          type: object
+          description: Each changed field with its old and new value. Empty when no field changed, such as at a sign-in.
+          additionalProperties:
+            type: object
+            required: [old, new]
+            properties:
+              old: {}
+              new: {}
+          examples:
+            - price: { old: 5990000, new: 5490000 }
+        ip_address:
+          type: [string, "null"]
+        trace_id:
+          type: [string, "null"]
+          description: Leads to the log lines of the request.
+        created_at:
+          type: string
+          format: date-time
+    AdminChangeList:
+      allOf:
+        - $ref: "#/components/schemas/ListPage"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/AdminChange"
     TwoFactorSetup:
       type: object
       required: [secret, otpauth_uri]

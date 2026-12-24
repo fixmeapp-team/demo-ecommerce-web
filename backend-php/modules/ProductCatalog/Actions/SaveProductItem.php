@@ -10,6 +10,7 @@ use App\Services\UniqueFieldGuard;
 use Illuminate\Support\Facades\DB;
 use Modules\ProductCatalog\Models\ProductCategory;
 use Modules\ProductCatalog\Models\ProductItem;
+use Modules\UserAccount\Services\AdminChangeLog;
 
 /**
  * Creates or updates a product. An update works on the row as it is now, not
@@ -18,6 +19,8 @@ use Modules\ProductCatalog\Models\ProductItem;
  */
 final class SaveProductItem
 {
+    public function __construct(private readonly AdminChangeLog $changeLog) {}
+
     /**
      * @param  array<string, mixed>  $attributeMap  Validated fields; those left out do not change, nor do
      *                                              the languages left out of "name" and "description".
@@ -34,6 +37,8 @@ final class SaveProductItem
                 $productItem = ProductItem::query()->lockForUpdate()->findOrFail($productItem->id);
             }
 
+            $oldValueMap = $productItem->exists ? $this->changeLog->readValues($productItem) : null;
+
             foreach (['name', 'description'] as $fieldName) {
                 if (isset($attributeMap[$fieldName])) {
                     $attributeMap[$fieldName] = [...$productItem->getAttribute($fieldName) ?? [], ...$attributeMap[$fieldName]];
@@ -41,6 +46,7 @@ final class SaveProductItem
             }
 
             $productItem->fill($attributeMap)->save();
+            $this->changeLog->recordSave($productItem, $oldValueMap);
 
             return $productItem;
         }));

@@ -11,6 +11,7 @@ use Modules\UserAccount\Exceptions\InvalidSignInStepException;
 use Modules\UserAccount\Models\AdminSession;
 use Modules\UserAccount\Models\RecoveryCode;
 use Modules\UserAccount\Models\UserAccount;
+use Modules\UserAccount\Services\AdminChangeLog;
 use Modules\UserAccount\Services\Base32Text;
 
 /**
@@ -24,7 +25,10 @@ final class ConfirmTwoFactorSetup
     /** 80 bits: too many to guess, even for someone who has read the hashes. */
     private const int RECOVERY_CODE_LENGTH = 10;
 
-    public function __construct(private readonly CheckTimeCode $checkTimeCode) {}
+    public function __construct(
+        private readonly CheckTimeCode $checkTimeCode,
+        private readonly AdminChangeLog $changeLog,
+    ) {}
 
     /**
      * @return list<string> The recovery codes, which are not shown again.
@@ -37,7 +41,7 @@ final class ConfirmTwoFactorSetup
             throw new InvalidSignInStepException;
         }
 
-        $this->checkTimeCode->execute($adminSession, $twoFactorSecret, $typedCode);
+        $this->checkTimeCode->execute($userAccount, $adminSession, $twoFactorSecret, $typedCode);
 
         return DB::transaction(function () use ($userAccount, $adminSession, $twoFactorSecret): array {
             $twoFactorSecret->update(['confirmed_at' => now()]);
@@ -49,6 +53,7 @@ final class ConfirmTwoFactorSetup
             }
 
             $adminSession->completeSignIn();
+            $this->changeLog->recordSignIn('second_step_set_up', $userAccount);
 
             return $plainCodeItems;
         });

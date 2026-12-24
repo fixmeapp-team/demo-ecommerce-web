@@ -27,6 +27,7 @@ The three backends also share one MySQL 8.4 database, `demo_ecommerce` by defaul
 | Cart | `GET /v1/me/cart`, `DELETE /v1/me/cart`, `POST /v1/me/cart/items`, `PATCH /v1/me/cart/items/{cart_item_id}`, `DELETE /v1/me/cart/items/{cart_item_id}` | Yes |
 | Orders | `POST /v1/me/orders`, `GET /v1/me/orders`, `GET /v1/me/orders/{order_id}`, `POST /v1/me/orders/{order_id}/pay`, `POST /v1/me/orders/{order_id}/cancel` | Yes |
 | Admin session | `POST /v1/admin/session`, `GET /v1/admin/session`, `DELETE /v1/admin/session`, `POST /v1/admin/session/two-factor-setup`, `POST /v1/admin/session/two-factor-setup/confirm`, `POST /v1/admin/session/two-factor-code`, `POST /v1/admin/session/recovery-code` | Signing in: no |
+| Admin changes | `GET /v1/admin/changes` | Admin |
 | Admin catalog | `GET/POST /v1/admin/categories`, `PATCH/DELETE /v1/admin/categories/{category_id}`, `GET/POST /v1/admin/products`, `GET/PATCH/DELETE /v1/admin/products/{product_id}` | Admin |
 | Admin orders | `GET /v1/admin/orders`, `GET /v1/admin/orders/{order_id}`, `POST /v1/admin/orders/{order_id}/ship`, `POST /v1/admin/orders/{order_id}/deliver`, `POST /v1/admin/orders/{order_id}/cancel` | Admin |
 
@@ -92,6 +93,14 @@ The codes are TOTP (RFC 6238) with SHA-1, six digits and 30 seconds. The codes o
 An admin who lost the app and the recovery codes needs someone with access to the server: `php artisan admin:reset-second-step <username or email>`. The next sign-in starts the setup again.
 
 The secrets are encrypted with `TWO_FACTOR_KEY`, the same on every backend. Keep a copy: without it, every admin has to set up the app again.
+
+### Change log
+
+Every change in the admin area leaves one record in `admin_changes`: who, when, from where, and the old and new values. A changing request that has no effect, or is refused, leaves none. Sign-ins of admins are recorded too, failed ones included.
+
+1. The record is saved in the transaction of the change. If it cannot be saved, the change does not happen.
+2. Only listed fields are recorded (`database.md`). Passwords, codes and secrets never are.
+3. The API can only read records. They are kept until someone decides how long is right: they hold names and addresses.
 
 ## Testing
 

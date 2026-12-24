@@ -31,10 +31,20 @@ def buyer_client(shop_data):
     return buyer_client
 
 
+@pytest.fixture(scope="module")
+def base_queries(admin_client, shop_data) -> dict[str, dict]:
+    """The change log grows with every admin request of the suite, so its tests look at one product's records."""
+    product = shop_data.create_product()
+    for price in range(1, PAGE_SIZE + 2):
+        admin_client.call_operation("adminUpdateProduct", {"product_id": product["id"]}, body={"price": price})
+    return {"adminListChanges": {"filter[target_id]": product["id"]}}
+
+
 @pytest.fixture
-def call_list(anonymous_client, admin_client, buyer_client, operation):
+def call_list(anonymous_client, admin_client, buyer_client, base_queries, operation):
     client = admin_client if operation.needs_admin else buyer_client if operation.needs_token else anonymous_client
-    return lambda query=None, **options: client.call_operation(operation.operation_id, query=query, **options)
+    base_query = base_queries.get(operation.operation_id, {})
+    return lambda query=None, **options: client.call_operation(operation.operation_id, query={**base_query, **(query or {})}, **options)
 
 
 def read_every_page(call_list, query=None) -> list[dict]:
