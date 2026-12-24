@@ -12,6 +12,8 @@ type AdminSection = { sectionPath: string; getLabel: (texts: InterfaceTexts) => 
 /** The parts of the dashboard, in the order of the navigation. */
 const ADMIN_SECTIONS: AdminSection[] = [
   { sectionPath: "/admin", getLabel: (texts) => texts.admin.dashboardTitle },
+  { sectionPath: "/admin/products", getLabel: (texts) => texts.adminCatalog.productsTitle },
+  { sectionPath: "/admin/categories", getLabel: (texts) => texts.adminCatalog.categoriesTitle },
 ];
 
 export function AdminLayout() {

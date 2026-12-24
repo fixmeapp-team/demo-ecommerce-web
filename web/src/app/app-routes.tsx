@@ -32,6 +32,42 @@ export const appRoutes: RouteObject[] = [
             path: "/admin",
             lazy: async () => ({ Component: (await import("@/features/admin/DashboardPage")).DashboardPage }),
           },
+          {
+            path: "/admin/products",
+            lazy: async () => ({
+              Component: (await import("@/features/admin-catalog/AdminProductListPage")).AdminProductListPage,
+            }),
+          },
+          {
+            path: "/admin/products/new",
+            lazy: async () => ({
+              Component: (await import("@/features/admin-catalog/AdminProductPage")).NewProductPage,
+            }),
+          },
+          {
+            path: "/admin/products/:productId",
+            lazy: async () => ({
+              Component: (await import("@/features/admin-catalog/AdminProductPage")).EditProductPage,
+            }),
+          },
+          {
+            path: "/admin/categories",
+            lazy: async () => ({
+              Component: (await import("@/features/admin-catalog/CategoryListPage")).CategoryListPage,
+            }),
+          },
+          {
+            path: "/admin/categories/new",
+            lazy: async () => ({
+              Component: (await import("@/features/admin-catalog/AdminCategoryPage")).AdminCategoryPage,
+            }),
+          },
+          {
+            path: "/admin/categories/:categoryId",
+            lazy: async () => ({
+              Component: (await import("@/features/admin-catalog/AdminCategoryPage")).AdminCategoryPage,
+            }),
+          },
         ],
       },
       {
