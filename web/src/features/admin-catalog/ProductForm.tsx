@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useNavigate } from "react-router";
+import { ChangesLink } from "@/features/admin-change/ChangesLink";
 import { useCategoryList } from "@/features/catalog/catalog-api";
 import type { AdminProduct, UpdateProductRequest } from "@/shared/api/contract-models";
 import { ActionButton } from "@/shared/components/ActionButton";
@@ -119,6 +120,7 @@ export function ProductForm({ loadedProduct }: ProductFormProps) {
     <>
       {savedProduct !== undefined && (
         <PageHeading title={translate(savedProduct.name)}>
+          <ChangesLink targetId={savedProduct.id} />
           <DeleteButton
             explanation={texts.adminCatalog.deleteProductText}
             question={texts.adminCatalog.deleteProductQuestion}

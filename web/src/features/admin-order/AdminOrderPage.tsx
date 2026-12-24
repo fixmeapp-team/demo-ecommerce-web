@@ -1,4 +1,5 @@
 import { Link, useParams } from "react-router";
+import { ChangesLink } from "@/features/admin-change/ChangesLink";
 import { OrderActionButton } from "@/features/order/OrderActionButton";
 import { OrderLoader } from "@/features/order/OrderLoader";
 import { OrderSections } from "@/features/order/OrderSections";
@@ -31,6 +32,7 @@ function AdminOrderDetails({ shownOrder }: AdminOrderDetailsProps) {
   return (
     <>
       <PageHeading title={texts.order.title(shownOrder.code)}>
+        <ChangesLink targetId={shownOrder.id} />
         <OrderStatusBadge orderStatus={orderStatus} />
       </PageHeading>
       <p className="mb-4 text-ink-soft">

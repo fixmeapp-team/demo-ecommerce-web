@@ -4,4 +4,4 @@ import { startApp } from "./app/start-app";
 
 const rootElement = document.getElementById("app-root");
 if (rootElement === null) throw new Error("index.html has no #app-root");
-startApp(rootElement, import.meta.env, { appRoutes: adminRoutes });
+void startApp(rootElement, import.meta.env, { appRoutes: adminRoutes });

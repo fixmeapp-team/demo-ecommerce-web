@@ -197,6 +197,6 @@ it("leads from the overview to each part", async () => {
   renderAdminApp("/");
   const overviewList = within(await screen.findByRole("main"));
   expect((await overviewList.findAllByRole("link")).map((partLink) => partLink.getAttribute("href"))).toEqual(
-    ["/orders", "/users", "/products", "/categories"],
+    ["/orders", "/users", "/products", "/categories", "/settings", "/changes"],
   );
 });

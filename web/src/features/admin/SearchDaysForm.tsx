@@ -3,14 +3,17 @@ import { MAX_SEARCH_LENGTH } from "@/features/catalog/product-filter";
 import { ActionButton } from "@/shared/components/ActionButton";
 import { TextField } from "@/shared/components/FormField";
 import { useLanguage } from "@/shared/language/use-language";
-import { isWrongRange, type AdminOrderFilter } from "./admin-order-filter";
+import { isWrongRange, type DayRange } from "./day-range";
 
-type SearchPart = Pick<AdminOrderFilter, "searchText" | "firstDay" | "lastDay">;
+type SearchPart = DayRange & { searchText: string };
 
-type AdminOrderSearchFormProps = SearchPart & { onSearch: (searchPart: SearchPart) => void };
+type SearchDaysFormProps = SearchPart & {
+  searchLabel: string;
+  onSearch: (searchPart: SearchPart) => void;
+};
 
 /** Text and days. Give it a `key` made of the values, so that Back also changes the fields. */
-export function AdminOrderSearchForm({ onSearch, ...appliedPart }: AdminOrderSearchFormProps) {
+export function SearchDaysForm({ searchLabel, onSearch, ...appliedPart }: SearchDaysFormProps) {
   const { texts } = useLanguage();
   const [typedPart, setTypedPart] = useState<SearchPart>(appliedPart);
   const [rangeError, setRangeError] = useState<string>();
@@ -22,14 +25,14 @@ export function AdminOrderSearchForm({ onSearch, ...appliedPart }: AdminOrderSea
       role="search"
       onSubmit={(submitEvent) => {
         submitEvent.preventDefault();
-        const isWrong = isWrongRange(typedPart.firstDay, typedPart.lastDay);
+        const isWrong = isWrongRange(typedPart);
         setRangeError(isWrong ? texts.adminOrder.wrongRange : undefined);
         if (!isWrong) onSearch({ ...typedPart, searchText: typedPart.searchText.trim() });
       }}
     >
       <TextField
         className="w-60"
-        label={texts.adminOrder.searchLabel}
+        label={searchLabel}
         maxLength={MAX_SEARCH_LENGTH}
         type="search"
         value={typedPart.searchText}

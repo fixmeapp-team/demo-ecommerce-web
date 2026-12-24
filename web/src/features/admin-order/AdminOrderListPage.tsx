@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from "react-router";
+import { SearchDaysForm } from "@/features/admin/SearchDaysForm";
 import { OrderFilterFields } from "@/features/order/OrderFilterFields";
 import { OrderStatusBadge } from "@/features/order/OrderStatusBadge";
 import type { Order } from "@/shared/api/contract-models";
@@ -11,7 +12,6 @@ import { formatDateTime, formatNumber, formatPersonName } from "@/shared/format/
 import { useLanguage } from "@/shared/language/use-language";
 import { useAdminOrderList } from "./admin-order-api";
 import { readAdminOrderFilter, writeAdminOrderFilter, type AdminOrderFilter } from "./admin-order-filter";
-import { AdminOrderSearchForm } from "./AdminOrderSearchForm";
 
 export function AdminOrderListPage() {
   const { texts, languageCode } = useLanguage();
@@ -74,7 +74,8 @@ export function AdminOrderListPage() {
   return (
     <>
       <PageHeading title={texts.adminOrder.listTitle} />
-      <AdminOrderSearchForm
+      <SearchDaysForm
+        searchLabel={texts.adminOrder.searchLabel}
         key={[searchText, firstDay, lastDay].join("|")}
         firstDay={firstDay}
         lastDay={lastDay}

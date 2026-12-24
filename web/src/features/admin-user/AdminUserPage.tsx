@@ -1,4 +1,5 @@
 import { Link, useParams } from "react-router";
+import { ChangesLink } from "@/features/admin-change/ChangesLink";
 import { useAdminSession } from "@/features/admin-session/admin-session-api";
 import { hasProblemCode } from "@/shared/api/api-problem";
 import type { AdminUser } from "@/shared/api/contract-models";
@@ -41,6 +42,7 @@ function AdminUserDetails({ shownUser }: AdminUserDetailsProps) {
   return (
     <>
       <PageHeading title={formatPersonName(shownUser, languageCode)}>
+        <ChangesLink targetId={shownUser.id} />
         <UserStatusBadge isBlocked={shownUser.blocked_at !== null} />
       </PageHeading>
       <div className="grid items-start gap-6 lg:grid-cols-2">

@@ -1,4 +1,6 @@
-import { chosenLanguage, getLanguageCode } from "./language-code";
+import { answerRequest, makeProblem } from "@/shared/testing/fake-api";
+import { prepareLanguage } from "./default-language";
+import { chosenLanguage, defaultLanguage, getLanguageCode } from "./language-code";
 import { interfaceTextMap, translateText } from "./use-language";
 
 describe("getLanguageCode", () => {
@@ -24,8 +26,44 @@ describe("getLanguageCode", () => {
   });
 });
 
+describe("the default language of the shop", () => {
+  const defaultItems = (defaultCode: string) => ({
+    items: ["en", "vi"].map((code) => ({ code, name: code, is_default: code === defaultCode })),
+  });
+
+  beforeEach(() => {
+    chosenLanguage.writeText(null);
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["fr-FR"]);
+  });
+
+  it("is known before the first page, and kept for a visit when the API does not answer", async () => {
+    answerRequest("get", "/v1/languages", defaultItems("en"));
+    await prepareLanguage();
+    expect(getLanguageCode()).toBe("en");
+    answerRequest("get", "/v1/languages", () => makeProblem(500, "internal_error"));
+    await prepareLanguage();
+    expect(getLanguageCode()).toBe("en");
+  });
+
+  it("is Vietnamese as long as the API has never answered", async () => {
+    answerRequest("get", "/v1/languages", () => makeProblem(500, "internal_error"));
+    await prepareLanguage();
+    expect(getLanguageCode()).toBe("vi");
+  });
+
+  it("is not waited for when the browser asks for a language of the shop", async () => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["vi"]);
+    const languageRequests = answerRequest("get", "/v1/languages", defaultItems("en"));
+    await prepareLanguage();
+    expect(defaultLanguage.readText()).toBeNull();
+    await vi.waitFor(() => expect(defaultLanguage.readText()).toBe("en"));
+    expect(languageRequests).toHaveLength(1);
+    expect(getLanguageCode()).toBe("vi");
+  });
+});
+
 describe("translateText", () => {
-  it("falls back to Vietnamese", () => {
+  it("falls back to the default language, then to any other", () => {
     expect(translateText({ vi: "Loa", en: "Speaker" }, "en")).toBe("Speaker");
     expect(translateText({ vi: "Loa" }, "en")).toBe("Loa");
     expect(translateText({ en: "Speaker" }, "vi")).toBe("Speaker");

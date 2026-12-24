@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import type { LocalizedText } from "@/shared/api/contract-models";
-import { DEFAULT_LANGUAGE, chosenLanguage, getLanguageCode, type LanguageCode } from "./language-code";
+import { getDefaultLanguage, getLanguageCode, watchLanguage, type LanguageCode } from "./language-code";
 import { englishTexts, type InterfaceTexts } from "./text-en";
 import { vietnameseTexts } from "./text-vi";
 
@@ -13,7 +13,7 @@ export const interfaceTextMap: Record<LanguageCode, InterfaceTexts> = {
 export function translateText(localizedText: LocalizedText, languageCode: LanguageCode): string {
   return (
     localizedText[languageCode] ??
-    localizedText[DEFAULT_LANGUAGE] ??
+    localizedText[getDefaultLanguage()] ??
     Object.values(localizedText).find((anyText) => anyText !== undefined) ??
     ""
   );
@@ -21,12 +21,17 @@ export function translateText(localizedText: LocalizedText, languageCode: Langua
 
 /** The current language, the interface texts in it, and `translate` for texts from the API. */
 export function useLanguage() {
-  const languageCode = useSyncExternalStore(chosenLanguage.watchText, getLanguageCode);
+  const languageCode = useSyncExternalStore(watchLanguage, getLanguageCode);
   return {
     languageCode,
     texts: interfaceTextMap[languageCode],
     translate: (localizedText: LocalizedText) => translateText(localizedText, languageCode),
   };
+}
+
+/** The language that every name must have. Admins can change it. */
+export function useDefaultLanguage(): LanguageCode {
+  return useSyncExternalStore(watchLanguage, getDefaultLanguage);
 }
 
 /** Tells the browser and screen readers which language the page is in. */

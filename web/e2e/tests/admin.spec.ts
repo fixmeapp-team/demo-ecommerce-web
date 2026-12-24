@@ -19,7 +19,7 @@ test("the shop follows when an admin creates, changes and hides a product", asyn
   await adminPage.goto(`${adminAddress}/products`);
   await adminPage.getByRole("link", { name: texts.adminCatalog.newProduct }).click();
   await adminPage
-    .getByLabel(`${texts.adminCatalog.name} (${texts.adminCatalog.inVietnamese})`)
+    .getByLabel(`${texts.adminCatalog.name} (${texts.adminSettings.languageNames.vi})`)
     .fill(productName);
   await adminPage.getByLabel(texts.adminCatalog.sku, { exact: true }).fill(`E2E-${makeUniqueCode()}`);
   await adminPage.getByLabel(texts.adminCatalog.category, { exact: true }).selectOption({ index: 1 });

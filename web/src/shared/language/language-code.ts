@@ -3,19 +3,41 @@ import { createStoredText } from "@/shared/storage/stored-text";
 export const LANGUAGE_CODES = ["vi", "en"] as const;
 export type LanguageCode = (typeof LANGUAGE_CODES)[number];
 
-export const DEFAULT_LANGUAGE: LanguageCode = "vi";
+const FIRST_DEFAULT: LanguageCode = "vi";
 
 /** What the user chose with the language switch. */
 export const chosenLanguage = createStoredText("language");
+/** The shop's default language as this browser last heard of it. */
+export const defaultLanguage = createStoredText("default-language");
 
-function isLanguageCode(languageText: string | null | undefined): languageText is LanguageCode {
+export function isLanguageCode(languageText: string | null | undefined): languageText is LanguageCode {
   return LANGUAGE_CODES.some((languageCode) => languageCode === languageText);
 }
 
-/** The chosen language, or else the first one of the browser that the shop has, or else Vietnamese. */
-export function getLanguageCode(): LanguageCode {
+/** The chosen language, or else the first one of the browser that the shop has. */
+function findOwnLanguage(): LanguageCode | undefined {
   const chosenCode = chosenLanguage.readText();
   if (isLanguageCode(chosenCode)) return chosenCode;
-  const browserCodes = navigator.languages.map((languageTag) => languageTag.split("-")[0]?.toLowerCase());
-  return browserCodes.find(isLanguageCode) ?? DEFAULT_LANGUAGE;
+  return navigator.languages
+    .map((languageTag) => languageTag.split("-")[0]?.toLowerCase())
+    .find(isLanguageCode);
+}
+
+export const hasOwnLanguage = () => findOwnLanguage() !== undefined;
+
+export function getDefaultLanguage(): LanguageCode {
+  const defaultCode = defaultLanguage.readText();
+  return isLanguageCode(defaultCode) ? defaultCode : FIRST_DEFAULT;
+}
+
+export function getLanguageCode(): LanguageCode {
+  return findOwnLanguage() ?? getDefaultLanguage();
+}
+
+/** Tells when either of the two may have changed. Returns the function that stops it. */
+export function watchLanguage(notifyListener: () => void): () => void {
+  const stopItems = [chosenLanguage.watchText(notifyListener), defaultLanguage.watchText(notifyListener)];
+  return () => {
+    for (const stopWatching of stopItems) stopWatching();
+  };
 }

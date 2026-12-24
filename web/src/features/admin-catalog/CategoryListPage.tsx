@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { useCategoryList } from "@/features/catalog/catalog-api";
 import { buildCategoryTree } from "@/features/catalog/category-tree";
 import type { Category } from "@/shared/api/contract-models";
@@ -7,10 +7,15 @@ import { DataTable } from "@/shared/components/DataTable";
 import { PageHeading } from "@/shared/components/PageHeading";
 import { EmptyState, LoadingState, ProblemState } from "@/shared/components/PageState";
 import { useLanguage } from "@/shared/language/use-language";
+import { readMissingLanguage } from "./admin-product-filter";
+import { MissingNameField } from "./MissingNameField";
 
 export function CategoryListPage() {
   const { texts } = useLanguage();
   const { data: categoryItems, error: categoryError, refetch: reloadCategories } = useCategoryList();
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const missingLanguage = readMissingLanguage(searchParams);
 
   const renderCategories = () => {
     if (categoryItems === undefined) {
@@ -21,17 +26,24 @@ export function CategoryListPage() {
       );
     }
     if (categoryItems.length === 0) return <EmptyState title={texts.adminCatalog.noCategories} />;
+    const shownRows = buildCategoryTree(categoryItems)
+      .flatMap(({ category: topCategory, childItems }) => [
+        { categoryItem: topCategory, isChild: false },
+        ...childItems.map((childCategory) => ({ categoryItem: childCategory, isChild: true })),
+      ])
+      .filter(
+        ({ categoryItem }) =>
+          missingLanguage === undefined || categoryItem.name[missingLanguage] === undefined,
+      );
+    if (shownRows.length === 0) return <EmptyState title={texts.adminCatalog.noNameMissing} />;
     return (
       <DataTable
         caption={texts.adminCatalog.categoriesTitle}
         columnTitles={[texts.adminCatalog.name, texts.adminCatalog.slug, texts.adminCatalog.position]}
       >
-        {buildCategoryTree(categoryItems).flatMap(({ category: topCategory, childItems }) => [
-          <CategoryRow key={topCategory.id} categoryItem={topCategory} />,
-          ...childItems.map((childCategory) => (
-            <CategoryRow key={childCategory.id} categoryItem={childCategory} isChild />
-          )),
-        ])}
+        {shownRows.map(({ categoryItem, isChild }) => (
+          <CategoryRow key={categoryItem.id} categoryItem={categoryItem} isChild={isChild} />
+        ))}
       </DataTable>
     );
   };
@@ -41,6 +53,14 @@ export function CategoryListPage() {
       <PageHeading title={texts.adminCatalog.categoriesTitle}>
         <ButtonLink to="/categories/new">{texts.adminCatalog.newCategory}</ButtonLink>
       </PageHeading>
+      <div className="mb-6">
+        <MissingNameField
+          missingLanguage={missingLanguage}
+          onLanguageChange={(newLanguage) =>
+            setSearchParams(newLanguage === undefined ? {} : { missing: newLanguage })
+          }
+        />
+      </div>
       {renderCategories()}
     </>
   );
