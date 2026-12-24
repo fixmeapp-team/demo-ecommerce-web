@@ -24,9 +24,13 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Global, not in the "api" group: a request that matches no route
         // (404, 405) must still get a trace id and an answer in its language.
-        $middleware->append([
+        // The first two run before Laravel's own middleware, whose errors
+        // (maintenance mode, a malformed path) need them as well.
+        $middleware->prepend([
             AssignTraceId::class,
             SetRequestLanguage::class,
+        ]);
+        $middleware->append([
             RejectMalformedJson::class,
         ]);
 

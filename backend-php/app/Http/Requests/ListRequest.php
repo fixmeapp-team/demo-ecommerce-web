@@ -280,7 +280,7 @@ abstract class ListRequest extends BaseRequest
 
         foreach (explode(',', $sortText) as $sortField) {
             $isDescending = str_starts_with($sortField, '-');
-            $fieldName = ltrim($sortField, '-');
+            $fieldName = $isDescending ? substr($sortField, 1) : $sortField;
 
             if (! isset($sortableFieldMap[$fieldName])) {
                 $this->addFieldError('sort', 'not_sortable', 'problem.list_query.not_sortable', ['field' => $fieldName]);

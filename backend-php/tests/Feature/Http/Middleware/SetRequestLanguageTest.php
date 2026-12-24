@@ -41,3 +41,23 @@ it('translates validation messages', function () {
         ->assertJsonPath('errors.0.message', 'The email field is required.')
         ->assertJsonPath('detail', '1 field is invalid');
 });
+
+it('covers errors raised by Laravel\'s own global middleware', function () {
+    $this->getJson('/v1/%FF', ['Accept-Language' => 'en'])
+        ->assertBadRequest()
+        ->assertHeader('Content-Language', 'en')
+        ->assertJsonPath('title', 'Invalid request');
+
+    $this->app->maintenanceMode()->activate([]);
+
+    try {
+        $maintenanceResponse = $this->getJson('/v1/languages', ['Accept-Language' => 'en']);
+    } finally {
+        $this->app->maintenanceMode()->deactivate();
+    }
+
+    $maintenanceResponse
+        ->assertServiceUnavailable()
+        ->assertHeader('Content-Language', 'en')
+        ->assertJsonPath('title', 'Service unavailable');
+});

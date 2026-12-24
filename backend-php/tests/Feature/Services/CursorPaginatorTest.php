@@ -222,6 +222,7 @@ it('answers wrong parameters with 400 bad_request and one error each', function 
         ->assertJsonPath('errors', $expectedErrorItems);
 })->with([
     'not sortable' => ['sort=stock_quantity', [['field' => 'sort', 'code' => 'not_sortable', 'message' => 'Cannot sort by stock_quantity']]],
+    'two minus signs' => ['sort=--price', [['field' => 'sort', 'code' => 'not_sortable', 'message' => 'Cannot sort by -price']]],
     'sorted twice' => ['sort=price,-price', [['field' => 'sort', 'code' => 'invalid_value', 'message' => 'Sort by price only once.']]],
     'not filterable' => ['filter[secret]=1', [['field' => 'filter[secret]', 'code' => 'not_filterable', 'message' => 'Cannot filter by secret']]],
     'unknown enum value' => ['filter[status]=deleted', [['field' => 'filter[status]', 'code' => 'invalid_value', 'message' => 'The value of filter[status] is not valid.']]],
