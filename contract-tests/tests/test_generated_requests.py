@@ -119,6 +119,9 @@ def test_any_request(case, fuzz_targets):
         headers=fuzz_targets.make_headers(case),
         checks=[*CONFORMANCE_CHECKS, reject_wrong_data],
     )
+    if case.operation.label == "PATCH /v1/admin/settings":
+        # The next tests expect the default that every backend starts with.
+        fuzz_targets.shop_data.set_default_language("vi")
 
 
 @api_schema.include(path_regex=r"\{").parametrize()

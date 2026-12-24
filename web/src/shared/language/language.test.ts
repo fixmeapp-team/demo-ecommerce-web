@@ -28,6 +28,7 @@ describe("translateText", () => {
   it("falls back to Vietnamese", () => {
     expect(translateText({ vi: "Loa", en: "Speaker" }, "en")).toBe("Speaker");
     expect(translateText({ vi: "Loa" }, "en")).toBe("Loa");
+    expect(translateText({ en: "Speaker" }, "vi")).toBe("Speaker");
   });
 });
 

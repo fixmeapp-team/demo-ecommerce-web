@@ -10,7 +10,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
  * Fails with "missing_default_language" when a multi-language text would have
- * no Vietnamese ("LocalizedText" in contracts/openapi.yaml).
+ * no text in the default language of the shop ("LocalizedText" in contracts/openapi.yaml).
  */
 final readonly class MissingDefaultLanguage implements ValidationRule
 {

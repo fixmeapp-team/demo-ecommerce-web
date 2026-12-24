@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Sets the app locale from Accept-Language: "vi" or "en", falling back to
- * "vi". Server-made text (error titles, validation messages) then comes back
+ * the default language of the shop. Server-made text (error titles, validation messages) then comes back
  * in that language, and the response says which one in Content-Language.
  */
 final class SetRequestLanguage

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use Modules\ProductCatalog\Http\Controllers\AdminProductCategoryController;
 use Modules\ProductCatalog\Http\Controllers\AdminProductItemController;
+use Modules\ProductCatalog\Http\Controllers\AdminShopSettingController;
 use Modules\ProductCatalog\Http\Controllers\ProductCategoryController;
 use Modules\ProductCatalog\Http\Controllers\ProductItemController;
 
@@ -15,6 +16,9 @@ Route::get('products', [ProductItemController::class, 'listProducts'])->name('pr
 Route::get('products/{product_id}', [ProductItemController::class, 'showProduct'])->whereUuid('product_id')->name('products.show');
 
 Route::middleware('admin')->prefix('admin')->name('admin.')->group(function (): void {
+    Route::get('settings', [AdminShopSettingController::class, 'showSettings'])->name('settings.show');
+    Route::patch('settings', [AdminShopSettingController::class, 'updateSettings'])->name('settings.update');
+
     Route::get('categories', [AdminProductCategoryController::class, 'listCategories'])->name('categories.list');
     Route::post('categories', [AdminProductCategoryController::class, 'createCategory'])->name('categories.create');
     Route::patch('categories/{category_id}', [AdminProductCategoryController::class, 'updateCategory'])->whereUuid('category_id')->name('categories.update');

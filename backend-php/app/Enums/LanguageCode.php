@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
+use App\Services\DefaultLanguage;
+
 /**
  * The languages the API supports (contracts/openapi.yaml, GET /v1/languages).
- * Vietnamese is the default: it is used when Accept-Language is missing or
- * names no supported language. Adding a case adds a language everywhere.
+ * One of them is the default, which admins choose: it is used when Accept-Language
+ * is missing or names no supported language. Adding a case adds a language everywhere.
  */
 enum LanguageCode: string
 {
@@ -16,7 +18,7 @@ enum LanguageCode: string
 
     public static function getDefault(): self
     {
-        return self::Vietnamese;
+        return app(DefaultLanguage::class)->read();
     }
 
     /**

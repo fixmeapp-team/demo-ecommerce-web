@@ -12,8 +12,9 @@ use App\Enums\FilterValueType;
  * - filter[status]=paid,pending_payment   one value or any of several (comma);
  * - filter[price][gte]=1000               for integer and timestamp fields;
  * - filter[price][lte]=5000;
- * - filter[parent_id]=null                rows without a value, for nullable fields.
- * - filter[is_blocked]=true              rows with a value, for presence filters.
+ * - filter[parent_id]=null                rows without a value, for nullable fields;
+ * - filter[is_blocked]=true              rows with a value, with PRESENT_OPERATOR;
+ * - filter[missing_language]=en          rows without a text in this language, with MISSING_TEXT_OPERATOR.
  */
 final readonly class ListFilterField
 {
@@ -23,7 +24,7 @@ final readonly class ListFilterField
      * @param  bool  $isNullable  Whether "null" is accepted, for rows where the column is NULL.
      * @param  int|null  $minimumValue  The lowest number an IntegerValue field accepts.
      * @param  string|null  $relationName  The Eloquent relation that has the column: rows with any matching related row.
-     * @param  bool  $isPresenceFilter  "true" means rows where the column has a value, "false" the others.
+     * @param  string  $filterOperator  How plain values are compared: one of the constants of FilterCondition.
      */
     public function __construct(
         public string $columnName,
@@ -32,6 +33,6 @@ final readonly class ListFilterField
         public bool $isNullable = false,
         public ?int $minimumValue = null,
         public ?string $relationName = null,
-        public bool $isPresenceFilter = false,
+        public string $filterOperator = FilterCondition::IN_OPERATOR,
     ) {}
 }

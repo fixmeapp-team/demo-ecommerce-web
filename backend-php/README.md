@@ -121,7 +121,7 @@ The key is saved in the same transaction as the request's changes. Failed reques
 
 ### Language
 
-`Accept-Language` picks `vi` or `en` (default `vi`) for every request, and the response says which in `Content-Language`. Titles and messages come from `lang/{vi,en}/` (`problem.php`, `validation.php`). `GET /v1/languages` lists the supported languages; `App\Enums\LanguageCode` is the one list to change.
+`Accept-Language` picks `vi` or `en` for every request, or the default language that admins set (`shop_settings`, read by `App\Services\DefaultLanguage`), and the response says which in `Content-Language`. Titles and messages come from `lang/{vi,en}/` (`problem.php`, `validation.php`). `GET /v1/languages` lists the supported languages; `App\Enums\LanguageCode` is the one list to change.
 
 ### Lists
 
@@ -160,7 +160,8 @@ public function listProducts(ListProductRequest $listRequest, CursorPaginator $c
 - Anything not declared, not valid, or sent empty (`?cursor=`) is `400 bad_request` with one `errors` item each (`not_sortable`, `not_filterable`, `not_includable`, `invalid_value`); it is never ignored.
 - `next_cursor` is signed with `APP_KEY`, lasts 24 hours and only works with the same `sort`, filters and `q`; otherwise `400 invalid_cursor`.
 - `filter[field]=null` finds rows without a value, for fields declared with `new ListFilterField('parent_id', FilterValueType::UuidValue, isNullable: true)`.
-- Sort columns are plain columns. For a multi-language column, use `TranslatedText::forRequestLanguage('name')` to sort by the request language (falling back to `vi`), and `...TranslatedText::forEveryLanguage('name')` to search it. A cursor of a name sort only works in the language it was made for.
+- `filterOperator: FilterCondition::PRESENT_OPERATOR` makes a true/false filter on "has a value", `MISSING_TEXT_OPERATOR` finds multi-language texts without a language, and `relationName` filters by a column of related rows.
+- Sort columns are plain columns. For a multi-language column, use `TranslatedText::forRequestLanguage('name')` to sort by the request language (falling back to the default language, then to any other), and `...TranslatedText::forEveryLanguage('name')` to search it. A cursor of a name sort only works in the language it was made for.
 - Rows with `NULL` come first ascending and last descending.
 - A detail endpoint that accepts `include` takes a `DetailRequest` subclass, which gives `getIncludeRelationItems()`.
 

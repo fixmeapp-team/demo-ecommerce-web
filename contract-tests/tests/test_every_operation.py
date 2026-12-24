@@ -104,6 +104,10 @@ def test_every_operation_succeeds_as_documented(shop_contract, anonymous_client,
     assert call(second_session, "adminGetSession")["next_step"] is None
     assert call(admin_client, "adminListChanges", query={"filter[admin_id]": new_admin.user["id"]})["items"][0]["action"] == "admin.signed_out"
 
+    # Settings
+    assert call(admin_client, "adminGetSettings")["default_language"] == "vi"
+    call(admin_client, "adminUpdateSettings", body={"default_language": "vi"})
+
     # Users
     user_path = {"user_id": registered_user["id"]}
     call(admin_client, "adminConfirmPassword", expect=204, body={"password": admin_account["password"]})
