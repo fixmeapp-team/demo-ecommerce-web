@@ -1,0 +1,69 @@
+# Checks for the web app on every pull request and on main: formatting, lint,
+# types, tests and the production build.
+name: web
+
+on:
+  # Every pull request, so that these can be required checks: a check that is
+  # skipped because of a path filter would block the merge forever.
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - web/**
+      - contracts/**
+      - .github/workflows/web.yml
+  workflow_dispatch:
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: web
+
+env:
+  NODE_VERSION: "24"
+
+jobs:
+  tests:
+    name: Tests (Vitest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+
+      - name: Run Vitest
+        run: npm test
+
+  code-quality:
+    name: Lint, types and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+
+      - name: Prettier, Oxlint and TypeScript
+        run: npm run lint
+
+      - name: Production build
+        run: npm run build
