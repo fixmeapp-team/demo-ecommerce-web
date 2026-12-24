@@ -5,8 +5,6 @@ import { changeGuestItem, readGuestCart, removeGuestItem } from "./guest-cart";
 import { sendCartItem } from "./customer-cart";
 
 export type MergeResult = {
-  /** The customer's cart after the merge, `undefined` when there was nothing to do. */
-  mergedCart: Cart | undefined;
   /** Products that the API refused: no longer sold, out of stock, or over a limit. */
   refusedIds: string[];
   /** The API could not be reached. The rest is still in the guest's cart, for another try. */
@@ -28,8 +26,11 @@ function countProduct(customerCart: Cart, productId: string): number {
   return customerCart.items.find((cartItem) => cartItem.product_id === productId)?.quantity ?? 0;
 }
 
-async function moveGuestItems(): Promise<MergeResult> {
-  const mergeResult: MergeResult = { mergedCart: undefined, refusedIds: [], isInterrupted: false };
+/** Shows the customer's cart as it is now. */
+type KeepCart = (customerCart: Cart) => Promise<void> | void;
+
+async function moveGuestItems(keepCart: KeepCart): Promise<MergeResult> {
+  const mergeResult: MergeResult = { refusedIds: [], isInterrupted: false };
   if (readGuestCart().length === 0) return mergeResult;
   try {
     let customerCart = await readAnswer(shopApi.GET("/v1/me/cart"));
@@ -46,8 +47,9 @@ async function moveGuestItems(): Promise<MergeResult> {
           mergeResult.refusedIds.push(productId);
         }
       }
+      // Before the item leaves the guest's cart, so that no page sees it in neither of them.
+      await keepCart(customerCart);
       removeGuestItem(productId);
-      mergeResult.mergedCart = customerCart;
     }
   } catch {
     mergeResult.isInterrupted = true;
@@ -56,6 +58,6 @@ async function moveGuestItems(): Promise<MergeResult> {
 }
 
 /** Moves the guest's cart into the cart of the customer who signed in. Safe to call again and again. */
-export function mergeGuestCart(): Promise<MergeResult> {
-  return runAlone(moveGuestItems);
+export function mergeGuestCart(keepCart: KeepCart): Promise<MergeResult> {
+  return runAlone(() => moveGuestItems(keepCart));
 }
