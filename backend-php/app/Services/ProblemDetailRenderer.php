@@ -59,6 +59,7 @@ final class ProblemDetailRenderer
     public const array RULE_CODE_MAP = [
         'email' => 'invalid_email',
         'exists' => 'not_found',
+        'required_with' => 'required',
         'regex' => 'invalid_format',
         'not_regex' => 'invalid_format',
         'unique' => 'already_taken',

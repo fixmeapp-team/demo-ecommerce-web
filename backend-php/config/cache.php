@@ -1,7 +1,5 @@
 <?php
 
-use Illuminate\Support\Str;
-
 return [
 
     /*
@@ -118,7 +116,9 @@ return [
     |
     */
 
-    'prefix' => env('CACHE_PREFIX', Str::slug((string) env('APP_NAME', 'laravel')).'-cache-'),
+    // contracts/database.md, rule 7: the cache table is shared, so each backend
+    // uses its own prefix.
+    'prefix' => env('CACHE_PREFIX', 'php:'),
 
     /*
     |--------------------------------------------------------------------------

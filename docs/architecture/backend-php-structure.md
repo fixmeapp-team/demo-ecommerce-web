@@ -12,7 +12,7 @@ Code with no business meaning that every module uses (base classes, error format
 
 | Module | Owns | Tables |
 |---|---|---|
-| `UserAccount` | Users, roles, sign-in, profile | `user_accounts`, `user_roles`, `user_account_roles` |
+| `UserAccount` | Users, roles, sign-in, profile | `users`, `roles`, `user_roles`, `personal_access_tokens` |
 | `ProductCatalog` | Product items and their terms (categories, tags) | `product_items`, `product_terms`, `product_item_terms` |
 | `OrderProcessing` | Orders and order line items | `sales_orders`, `order_line_items` |
 
@@ -30,9 +30,15 @@ backend-php/
 │   │   └── FilterValueType.php                  # how a list filter's value is checked
 │   ├── Exceptions/
 │   │   ├── BaseException.php                    # parent of every business exception
+│   │   ├── InvalidFieldException.php            # 422 from a business rule, naming the field
 │   │   ├── InvalidListQueryException.php        # 400 bad_request for list parameters
 │   │   └── InvalidCursorException.php           # 400 invalid_cursor
+│   ├── Rules/                                   # validation rules, named after their error code
+│   │   ├── InvalidPhone.php                     # invalid_phone unless E.164
+│   │   └── TooLong.php                          # too_long, counted in bytes
 │   ├── Services/
+│   │   ├── CheckConstraint.php                  # CHECK constraints for migrations
+│   │   ├── UniqueFieldGuard.php                 # lost race on a unique column → already_taken
 │   │   ├── ProblemDetailRenderer.php            # every error as RFC 9457 problem+json
 │   │   ├── FieldError.php                       # one item of a problem's "errors"
 │   │   ├── CursorPaginator.php                  # one page of a ListQuery, keyset pagination
@@ -73,24 +79,25 @@ backend-php/
 └── modules/                                     # business modules, namespace Modules\
     ├── UserAccount/
     │   ├── Actions/
-    │   │   ├── RegisterCustomer.php             # creates the account and assigns the customer role
-    │   │   └── AssignUserRole.php
+    │   │   ├── RegisterCustomer.php             # creates the account, always as a customer
+    │   │   ├── UpdateProfile.php                # changes the own account
+    │   │   ├── VerifyCredentials.php            # username or email, and password → account, or 401
+    │   │   └── IssueAccessToken.php             # signs in: a token for all three backends
     │   ├── Enums/RoleCode.php                   # customer, admin
+    │   ├── Exceptions/InvalidCredentialsException.php
     │   ├── Models/
-    │   │   ├── UserAccount.php                  # the auth model (config/auth.php)
-    │   │   └── UserRole.php
-    │   ├── Policies/UserAccountPolicy.php
+    │   │   ├── UserAccount.php                  # the auth model (config/auth.php), table users
+    │   │   └── AccountRole.php                  # table roles; an account has any number of them
     │   ├── Http/
     │   │   ├── Middleware/EnsureUserRole.php    # role:admin, used by other modules
-    │   │   ├── Controllers/AuthSessionController.php, ProfileController.php, AdminUserController.php
-    │   │   ├── Requests/RegisterCustomerRequest.php, LoginUserRequest.php, UpdateProfileRequest.php
-    │   │   └── Resources/UserAccountResource.php, AdminUserAccountResource.php
+    │   │   ├── Controllers/AuthSessionController.php, ProfileController.php
+    │   │   ├── Requests/BaseProfileRequest.php, RegisterCustomerRequest.php, LoginUserRequest.php, UpdateProfileRequest.php
+    │   │   └── Resources/UserAccountResource.php, AccessTokenResource.php
     │   ├── Database/
-    │   │   ├── Migrations/
-    │   │   ├── Factories/UserAccountFactory.php
-    │   │   └── Seeders/UserRoleSeeder.php, DemoUserSeeder.php
+    │   │   ├── Migrations/                      # personal_access_tokens, roles; users is in database/migrations
+    │   │   └── Factories/UserAccountFactory.php
     │   ├── Providers/UserAccountServiceProvider.php
-    │   ├── Routes/api_v1.php                    # /v1/auth/*, /v1/me, /v1/admin/users
+    │   ├── Routes/api_v1.php                    # /v1/auth/*, /v1/me
     │   └── Tests/Feature/, Tests/Unit/
     │
     ├── ProductCatalog/
@@ -251,4 +258,4 @@ Reads skip the Action: `Controller → List…Request → query → Resource`.
 
 ## Table and API names
 
-Model and table names follow the naming rule (`UserAccount`/`user_accounts`, `SalesOrder`/`sales_orders`, `ProductItem`/`product_items`). The API uses the names in the contract (`/v1/products`, `category_id`, `orders`). Requests and Resources translate between them, so table names never reach the clients.
+Table names come from `contracts/database.md`, because the three backends share the tables. Model names follow the naming rule, so a model names its table: `UserAccount` is stored in `users`. The API uses the names in `contracts/openapi.yaml`. Requests and Resources translate between them, so model names never reach the clients.

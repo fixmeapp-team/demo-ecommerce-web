@@ -14,14 +14,14 @@ This file is part of the contract, like `openapi.yaml`. A schema change updates 
    - timestamps: `timestamp`, always written in UTC (every connection sets `time_zone = '+00:00'`);
    - money: `bigint` đồng;
    - multi-language text: `json` objects keyed by language, `{"vi": "...", "en": "..."}`;
-   - enums: `varchar` with a `CHECK` constraint listing the values (no MySQL `ENUM` columns, so adding a value is a plain migration);
+   - enums: `varchar` with a `CHECK` constraint listing the values (no MySQL `ENUM` columns, so adding a value is a plain migration). Every `CHECK` constraint is named `<table>_<column>_check`, for example `orders_status_check`;
    - polymorphic types: short aliases such as `user`, never class names like `App\Models\User`.
 5. **Passwords** are bcrypt hashes with cost 12 and the `$2y$` prefix, which Laravel writes. Rust and Go verify `$2y$` hashes as `$2b$`.
-6. **Access tokens** use Sanctum's format, so a token from any backend works on the others. The client gets `<id>|<plain>`, where `<id>` is the `personal_access_tokens.id` and `<plain>` is 40 random characters. The `token` column stores the SHA-256 hex digest of `<plain>`. A backend accepts a token when the row with that `id` exists, its `token` matches, and `expires_at` is null or in the future.
+6. **Access tokens** use Sanctum's format, so a token from any backend works on the others. The client gets `<id>|<plain>`, where `<id>` is the `personal_access_tokens.id` and `<plain>` is the secret: 40 random characters, then their CRC-32 checksum as 8 hex characters. A backend never checks the length or the checksum, only the hash. The `token` column stores the SHA-256 hex digest of `<plain>`. A backend accepts a token when the row with that `id` exists, its `token` matches, and `expires_at` is null or in the future.
 7. **Framework tables are shared but separated by name.** `cache`, `cache_locks`, `jobs`, `job_batches` and `failed_jobs` keep Laravel's layout, so the migration history stays the same. Each backend writes only its own entries:
    - cache keys start with the backend name (`php:`, `rust:`, `go:`);
    - queue names are the backend name (`php`, `rust`, `go`), so a worker never picks up another backend's job.
-8. **Storage settings**: InnoDB tables, `utf8mb4` with the `utf8mb4_unicode_ci` collation (Laravel's MySQL default). The collation compares text case-insensitively, so unique emails and slugs are case-insensitive too; emails are still stored lowercase. Column names avoid MySQL reserved words (no `key`, `year_month`, `order`).
+8. **Storage settings**: InnoDB tables, `utf8mb4` with the `utf8mb4_unicode_ci` collation (Laravel's MySQL default). The collation compares text case-insensitively, so unique emails, usernames and slugs are case-insensitive too; emails and usernames are still stored lowercase. It also ignores accents, so code that looks a user up by email or username must compare the found value exactly before it checks the password. Column names avoid MySQL reserved words (no `key`, `year_month`, `order`).
 9. **Concurrency is handled in the database**, not in one backend's memory. Stock changes lock product rows (`SELECT … FOR UPDATE`), order codes come from `order_code_sequences` under a row lock, and idempotency keys rely on a unique index.
 
 ## Migrations
@@ -39,8 +39,9 @@ Run in this order. Every backend uses these exact names.
 | 7 | `2026_12_07_000004_create_carts_table` | `carts`, `cart_items` |
 | 8 | `2026_12_07_000005_create_orders_table` | `orders`, `order_items`, `order_code_sequences` |
 | 9 | `2026_12_07_000006_create_idempotency_keys_table` | `idempotency_keys` |
+| 10 | `2026_12_07_000007_create_roles_table` | `roles` with its two rows, `user_roles` |
 
-Numbers 1–3 are Laravel's defaults with UUID user ids. Tickets #6–#10 add numbers 4–9.
+Numbers 1–3 are Laravel's defaults with UUID user ids. Tickets #6–#10 add numbers 4–10.
 
 ## Tables
 
@@ -51,14 +52,41 @@ Numbers 1–3 are Laravel's defaults with UUID user ids. Tickets #6–#10 add nu
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | id | char(36) | no | primary key |
-| name | varchar(100) | no | |
+| username | varchar(255) | yes | unique; stored lowercase; never contains `@` |
+| first_name | varchar(255) | no | |
+| middle_name | varchar(255) | yes | |
+| last_name | varchar(255) | no | |
 | email | varchar(255) | no | unique; stored lowercase |
 | email_verified_at | timestamp | yes | |
 | password | varchar(255) | no | bcrypt, see rule 5 |
-| role | varchar(20) | no | `CHECK (role IN ('customer','admin'))`, default `customer` |
 | phone | varchar(20) | yes | E.164, e.g. `+84901234567` |
+| phone_country_code | char(2) | yes | ISO 3166-1 alpha-2, e.g. `VN`; set exactly when `phone` is |
 | remember_token | varchar(100) | yes | unused by the API; kept from Laravel's default |
 | timestamps | | | |
+
+### roles (#6)
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| id | char(36) | no | primary key |
+| code | varchar(255) | no | unique; e.g. `customer` |
+| timestamps | | | |
+
+The migration inserts these rows, because signing up needs them, with the same ids everywhere. A new role is a new row, added by a migration on all three backends.
+
+- `customer`: `01940000-0000-7000-8000-000000000001`
+- `admin`: `01940000-0000-7000-8000-000000000002`
+
+### user_roles (#6)
+
+A user has any number of roles.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| user_id | char(36) | no | → `users.id`, `ON DELETE CASCADE` |
+| role_id | char(36) | no | → `roles.id`, `ON DELETE RESTRICT` |
+
+Primary key: (`user_id`, `role_id`).
 
 ### password_reset_tokens, sessions
 

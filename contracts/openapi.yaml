@@ -149,8 +149,9 @@ paths:
       operationId: register
       summary: Sign up as a customer
       description: |
-        Creates a `customer` account and signs it in. Admin accounts are never created
-        here; they come from the seeder. Rate-limited per IP address.
+        Creates an account with the `customer` role and signs it in. Admin accounts are
+        never created here; they come from the seeder. `phone` and `phone_country_code`
+        are sent together or not at all. Rate-limited per IP address.
       requestBody:
         required: true
         content:
@@ -158,10 +159,14 @@ paths:
             schema:
               $ref: "#/components/schemas/RegisterRequest"
             example:
-              name: Nguyễn Văn An
+              username: an.nguyen
+              first_name: An
+              middle_name: Văn
+              last_name: Nguyễn
               email: an.nguyen@example.com
               password: correct-horse-battery
               phone: "+84901234567"
+              phone_country_code: VN
       responses:
         "201":
           description: The account was created. The answer carries a token for it.
@@ -173,9 +178,10 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "422":
           description: |
-            Code `validation_failed`. Field error codes: `required`, `invalid_email`,
-            `already_taken` (email), `too_short` (password under 8 characters),
-            `too_long`, `invalid_phone`.
+            Code `validation_failed`. Field error codes: `required` (also `phone` or
+            `phone_country_code` sent without the other), `invalid_email`, `already_taken`
+            (email, username), `too_short` (password under 8 characters), `too_long`,
+            `invalid_format` (username, phone_country_code), `invalid_phone`.
           content:
             application/problem+json:
               schema:
@@ -200,8 +206,9 @@ paths:
       operationId: login
       summary: Sign in
       description: |
-        Exchanges an email and password for an access token. Works for customers and
-        admins. Email is matched case-insensitively. Rate-limited per email and IP address.
+        Exchanges a username or email and a password for an access token. Works for every
+        role. The username or email is matched case-insensitively. Rate-limited per account
+        and IP address, whichever of the two is used.
       requestBody:
         required: true
         content:
@@ -209,7 +216,7 @@ paths:
             schema:
               $ref: "#/components/schemas/LoginRequest"
             example:
-              email: an.nguyen@example.com
+              login: an.nguyen@example.com
               password: correct-horse-battery
       responses:
         "200":
@@ -222,7 +229,8 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           description: |
-            Code `invalid_credentials`: the email is unknown or the password is wrong.
+            Code `invalid_credentials`: the username or email is unknown, or the password
+            is wrong.
             The answer never says which.
           content:
             application/problem+json:
@@ -230,7 +238,7 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
               example:
                 type: /problems/invalid_credentials
-                title: Wrong email or password
+                title: Wrong username, email or password
                 status: 401
                 code: invalid_credentials
         "422":
@@ -278,8 +286,9 @@ paths:
       operationId: updateMe
       summary: Update my profile
       description: |
-        Updates only the fields sent. `phone: null` removes the phone number. Changing
-        email or password is not part of v1.
+        Updates only the fields sent. `null` removes the username, the middle name or the
+        phone number. `phone` and `phone_country_code` change together: send both, or
+        `null` for either to remove both. Changing email or password is not part of v1.
       security:
         - bearerAuth: []
       requestBody:
@@ -290,6 +299,7 @@ paths:
               $ref: "#/components/schemas/UpdateMeRequest"
             example:
               phone: "+84912345678"
+              phone_country_code: VN
       responses:
         "200":
           description: The updated user.
@@ -303,8 +313,10 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "422":
           description: |
-            Code `validation_failed`. Field error codes: `required` (name sent as null
-            or empty), `too_long`, `invalid_phone`.
+            Code `validation_failed`. Field error codes: `required` (first or last name
+            sent as null or empty; `phone` or `phone_country_code` sent without the other),
+            `already_taken` (username), `too_long`, `invalid_format` (username,
+            phone_country_code), `invalid_phone`.
           content:
             application/problem+json:
               schema:
@@ -1458,7 +1470,7 @@ components:
 
   responses:
     BadRequest:
-      description: "Code `bad_request`: malformed JSON, or an unknown or invalid parameter."
+      description: "Code `bad_request`: malformed JSON, a body that is not `application/json`, or an unknown or invalid parameter."
       content:
         application/problem+json:
           schema:
@@ -1652,6 +1664,21 @@ components:
       description: Phone number in E.164 format.
       pattern: "^\\+[1-9][0-9]{7,14}$"
       examples: ["+84901234567"]
+    CountryCode:
+      type: string
+      description: |
+        Country as an ISO 3166-1 alpha-2 code. It tells apart countries that share a
+        dialing code, such as the US and Canada (`+1`).
+      pattern: "^[A-Z]{2}$"
+      examples: [VN]
+    Username:
+      type: string
+      description: |
+        Unique, compared case-insensitively and stored lowercase. Letters without accents,
+        digits, dots, dashes and underscores, starting with a letter or digit.
+      maxLength: 255
+      pattern: "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+      examples: [an.nguyen]
     ListPage:
       type: object
       required: [next_cursor, has_more]
@@ -1777,13 +1804,23 @@ components:
       enum: [customer, admin]
     User:
       type: object
-      required: [id, name, email, phone, role, created_at, updated_at]
+      required: [id, username, first_name, middle_name, last_name, email, phone, phone_country_code, roles, created_at, updated_at]
       properties:
         id:
           $ref: "#/components/schemas/Id"
-        name:
+        username:
+          oneOf:
+            - $ref: "#/components/schemas/Username"
+            - type: "null"
+        first_name:
           type: string
-          examples: [Nguyễn Văn An]
+          examples: [An]
+        middle_name:
+          type: [string, "null"]
+          examples: [Văn]
+        last_name:
+          type: string
+          examples: [Nguyễn]
         email:
           type: string
           format: email
@@ -1792,8 +1829,16 @@ components:
           oneOf:
             - $ref: "#/components/schemas/Phone"
             - type: "null"
-        role:
-          $ref: "#/components/schemas/Role"
+        phone_country_code:
+          oneOf:
+            - $ref: "#/components/schemas/CountryCode"
+            - type: "null"
+        roles:
+          type: array
+          description: Every role of the user, sorted by name. A user may have several.
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/Role"
         created_at:
           $ref: "#/components/schemas/Timestamp"
         updated_at:
@@ -1801,11 +1846,15 @@ components:
     CustomerSummary:
       type: object
       description: The customer who placed an order, as admins see it.
-      required: [id, name, email, phone]
+      required: [id, first_name, middle_name, last_name, email, phone, phone_country_code]
       properties:
         id:
           $ref: "#/components/schemas/Id"
-        name:
+        first_name:
+          type: string
+        middle_name:
+          type: [string, "null"]
+        last_name:
           type: string
         email:
           type: string
@@ -1814,15 +1863,30 @@ components:
           oneOf:
             - $ref: "#/components/schemas/Phone"
             - type: "null"
+        phone_country_code:
+          oneOf:
+            - $ref: "#/components/schemas/CountryCode"
+            - type: "null"
     RegisterRequest:
       type: object
-      required: [name, email, password]
+      required: [first_name, last_name, email, password]
       additionalProperties: false
       properties:
-        name:
+        username:
+          oneOf:
+            - $ref: "#/components/schemas/Username"
+            - type: "null"
+        first_name:
           type: string
           minLength: 1
-          maxLength: 100
+          maxLength: 255
+        middle_name:
+          type: [string, "null"]
+          maxLength: 255
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 255
         email:
           type: string
           format: email
@@ -1831,18 +1895,26 @@ components:
         password:
           type: string
           minLength: 8
-          maxLength: 255
+          maxLength: 72
+          description: At most 72 bytes in UTF-8, because bcrypt ignores the rest. Accented letters take 2 or 3 bytes.
           writeOnly: true
         phone:
-          $ref: "#/components/schemas/Phone"
+          oneOf:
+            - $ref: "#/components/schemas/Phone"
+            - type: "null"
+        phone_country_code:
+          oneOf:
+            - $ref: "#/components/schemas/CountryCode"
+            - type: "null"
     LoginRequest:
       type: object
-      required: [email, password]
+      required: [login, password]
       additionalProperties: false
       properties:
-        email:
+        login:
           type: string
-          format: email
+          minLength: 1
+          description: The username or the email.
         password:
           type: string
           writeOnly: true
@@ -1851,13 +1923,28 @@ components:
       minProperties: 1
       additionalProperties: false
       properties:
-        name:
+        username:
+          oneOf:
+            - $ref: "#/components/schemas/Username"
+            - type: "null"
+        first_name:
           type: string
           minLength: 1
-          maxLength: 100
+          maxLength: 255
+        middle_name:
+          type: [string, "null"]
+          maxLength: 255
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 255
         phone:
           oneOf:
             - $ref: "#/components/schemas/Phone"
+            - type: "null"
+        phone_country_code:
+          oneOf:
+            - $ref: "#/components/schemas/CountryCode"
             - type: "null"
     AuthToken:
       type: object

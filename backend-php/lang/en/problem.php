@@ -13,7 +13,7 @@ return [
         'bad_request' => 'Invalid request',
         'forbidden' => 'You are not allowed to do this',
         'internal_error' => 'Something went wrong',
-        'invalid_credentials' => 'Wrong email or password',
+        'invalid_credentials' => 'Wrong username, email or password',
         'invalid_cursor' => 'This page link is no longer valid',
         'invalid_query' => 'Invalid query parameter',
         'invalid_state' => 'This action is not allowed now',
@@ -29,7 +29,12 @@ return [
     'invalid_field_count' => ':count field is invalid|:count fields are invalid',
     'failed_health_check_count' => ':count health check failed|:count health checks failed',
     'invalid_cursor' => 'Start again from the first page.',
+    'json_expected' => 'Send the request body as JSON, with Content-Type: application/json.',
     'malformed_json' => 'The request body is not valid JSON.',
+    'field_errors' => [
+        'invalid_phone' => 'The :attribute must be a phone number in international format, such as +84901234567.',
+        'too_long' => 'The :attribute must not be longer than :max bytes. Accented letters take 2 or 3 bytes.',
+    ],
     'list_query' => [
         'invalid_cursor_format' => 'The cursor is not valid.',
         'invalid_value' => 'The value of :field is not valid.',

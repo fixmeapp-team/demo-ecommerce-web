@@ -1,5 +1,7 @@
 <?php
 
+use Modules\UserAccount\Models\UserAccount;
+
 return [
 
     /*
@@ -62,8 +64,7 @@ return [
     'providers' => [
         'users' => [
             'driver' => 'eloquent',
-            // No user model yet: the user module sets it (#6).
-            'model' => env('AUTH_MODEL'),
+            'model' => UserAccount::class,
         ],
 
         // 'users' => [
@@ -112,5 +113,20 @@ return [
     */
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Rate Limits
+    |--------------------------------------------------------------------------
+    |
+    | Per minute. Sign-in counts failed attempts per email and IP address;
+    | sign-up counts every attempt per IP address (contracts/openapi.yaml).
+    |
+    */
+
+    'rate_limits' => [
+        'login' => (int) env('AUTH_LOGIN_RATE_LIMIT', 5),
+        'register' => (int) env('AUTH_REGISTER_RATE_LIMIT', 10),
+    ],
 
 ];

@@ -11,7 +11,7 @@ return [
         'bad_request' => 'Yêu cầu không hợp lệ',
         'forbidden' => 'Bạn không có quyền thực hiện thao tác này',
         'internal_error' => 'Đã có lỗi xảy ra',
-        'invalid_credentials' => 'Sai email hoặc mật khẩu',
+        'invalid_credentials' => 'Sai tên đăng nhập, email hoặc mật khẩu',
         'invalid_cursor' => 'Liên kết trang này không còn hợp lệ',
         'invalid_query' => 'Tham số truy vấn không hợp lệ',
         'invalid_state' => 'Không thể thực hiện thao tác này lúc này',
@@ -27,7 +27,12 @@ return [
     'invalid_field_count' => ':count trường không hợp lệ|:count trường không hợp lệ',
     'failed_health_check_count' => ':count kiểm tra sức khỏe bị lỗi|:count kiểm tra sức khỏe bị lỗi',
     'invalid_cursor' => 'Hãy tải lại từ trang đầu tiên.',
+    'json_expected' => 'Hãy gửi nội dung yêu cầu dưới dạng JSON, với Content-Type: application/json.',
     'malformed_json' => 'Nội dung yêu cầu không phải là JSON hợp lệ.',
+    'field_errors' => [
+        'invalid_phone' => ':attribute phải là số điện thoại theo định dạng quốc tế, ví dụ +84901234567.',
+        'too_long' => ':attribute không được dài quá :max byte. Chữ có dấu chiếm 2 hoặc 3 byte.',
+    ],
     'list_query' => [
         'invalid_cursor_format' => 'Cursor không hợp lệ.',
         'invalid_value' => 'Giá trị của :field không hợp lệ.',
