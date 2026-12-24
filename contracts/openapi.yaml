@@ -1458,7 +1458,7 @@ components:
 
   responses:
     BadRequest:
-      description: "Code `bad_request`: malformed JSON, or an unknown or invalid parameter."
+      description: "Code `bad_request`: malformed JSON, a body that is not `application/json`, or an unknown or invalid parameter."
       content:
         application/problem+json:
           schema:
@@ -1831,7 +1831,8 @@ components:
         password:
           type: string
           minLength: 8
-          maxLength: 255
+          maxLength: 72
+          description: At most 72 bytes in UTF-8, because bcrypt ignores the rest. Accented letters take 2 or 3 bytes.
           writeOnly: true
         phone:
           $ref: "#/components/schemas/Phone"
