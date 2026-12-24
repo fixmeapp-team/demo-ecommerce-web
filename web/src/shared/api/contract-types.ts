@@ -71,6 +71,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/markets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List markets
+         * @description Where the shop sells, without the markets that are switched off. Always one page:
+         *     `has_more` is `false`. Sorted with the default market first.
+         */
+        get: operations["listMarkets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/register": {
         parameters: {
             query?: never;
@@ -999,12 +1020,12 @@ export interface components {
          */
         NullableTimestamp: string | null;
         /**
-         * @description ISO 4217 code. v1 only accepts `VND`.
+         * @description ISO 4217 code. Digits after the decimal point: `VND` has none, `USD` has two.
          * @enum {string}
          */
-        Currency: "VND";
+        Currency: "VND" | "USD";
         /**
-         * @description Whole đồng, no decimals.
+         * @description In the smallest unit of its currency, so never with decimals.
          * @example 5990000
          */
         Amount: number;
@@ -1121,6 +1142,29 @@ export interface components {
         };
         LanguageList: components["schemas"]["ListPage"] & {
             items: components["schemas"]["Language"][];
+        };
+        Market: {
+            /**
+             * @description What `X-Market` takes. Never changes.
+             * @example vn
+             */
+            code: string;
+            /**
+             * @description In the market's own language.
+             * @example Việt Nam
+             */
+            name: string;
+            /**
+             * @description BCP 47 language and region, for texts, numbers and dates.
+             * @example vi-VN
+             */
+            locale: string;
+            currency: components["schemas"]["Currency"];
+            /** @description The market of requests without `X-Market`. Always exactly one. */
+            is_default: boolean;
+        };
+        MarketList: components["schemas"]["ListPage"] & {
+            items: components["schemas"]["Market"][];
         };
         /**
          * @description `customer` signs up publicly; `admin` is only created by the seeder.
@@ -1557,6 +1601,52 @@ export interface components {
                 "application/problem+json": components["schemas"]["ProblemDetail"];
             };
         };
+        /** @description Code `unknown_market`: `X-Market` names no open market. */
+        UnknownMarket: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "type": "/problems/unknown_market",
+                 *       "title": "Unknown market",
+                 *       "status": 400,
+                 *       "code": "unknown_market",
+                 *       "detail": "X-Market names no market of this shop. GET /v1/markets lists them."
+                 *     }
+                 */
+                "application/problem+json": components["schemas"]["ProblemDetail"];
+            };
+        };
+        /**
+         * @description Code `bad_request`: an unknown or invalid parameter.
+         *     Code `unknown_market`: `X-Market` names no open market.
+         */
+        BadRequestOrMarket: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetail"];
+            };
+        };
+        /**
+         * @description Code `bad_request`: unknown `sort`, `filter` or `include` field, a value of the
+         *     wrong type, or `limit` outside 1–100. Field error codes: `not_sortable`,
+         *     `not_filterable`, `not_includable`, `invalid_value`.
+         *     Code `invalid_cursor`: the cursor is expired, changed, or used with different
+         *     `sort`, filters or market.
+         *     Code `unknown_market`: `X-Market` names no open market.
+         */
+        BadMarketListQuery: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetail"];
+            };
+        };
         /**
          * @description Code `bad_request`: unknown `sort`, `filter` or `include` field, a value of the
          *     wrong type, or `limit` outside 1–100. Field error codes: `not_sortable`,
@@ -1828,6 +1918,8 @@ export interface components {
         };
     };
     parameters: {
+        /** @description Code of a market (`GET /v1/markets`). Without it, the default market. */
+        Market: string;
         CategoryId: string;
         ProductId: string;
         CartItemId: string;
@@ -1874,6 +1966,10 @@ export interface components {
          *     Other directives may be present too (Laravel, for example, sends `no-store, private`).
          */
         NoStore: string;
+        /** @description Code of the market that the answer is for. */
+        ContentMarket: string;
+        /** @description Names `X-Market`, so that caches keep one answer per market. Others may be named too. */
+        VaryMarket: string;
         /** @description Seconds to wait before trying again. */
         RetryAfter: number;
     };
@@ -1999,6 +2095,49 @@ export interface operations {
                     "application/json": components["schemas"]["LanguageList"];
                 };
             };
+        };
+    };
+    listMarkets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The open markets. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "code": "vn",
+                     *           "name": "Việt Nam",
+                     *           "locale": "vi-VN",
+                     *           "currency": "VND",
+                     *           "is_default": true
+                     *         },
+                     *         {
+                     *           "code": "intl",
+                     *           "name": "International",
+                     *           "locale": "en-US",
+                     *           "currency": "USD",
+                     *           "is_default": false
+                     *         }
+                     *       ],
+                     *       "next_cursor": null,
+                     *       "has_more": false
+                     *     }
+                     */
+                    "application/json": components["schemas"]["MarketList"];
+                };
+            };
+            500: components["responses"]["InternalError"];
         };
     };
     register: {
@@ -2238,7 +2377,10 @@ export interface operations {
                 /** @description Only children of this category, or `null` for top-level categories. */
                 "filter[parent_id]"?: string;
             };
-            header?: never;
+            header?: {
+                /** @description Code of a market (`GET /v1/markets`). Without it, the default market. */
+                "X-Market"?: components["parameters"]["Market"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2247,20 +2389,25 @@ export interface operations {
             /** @description A page of categories. */
             200: {
                 headers: {
+                    "Content-Market": components["headers"]["ContentMarket"];
+                    Vary: components["headers"]["VaryMarket"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["CategoryList"];
                 };
             };
-            400: components["responses"]["BadListQuery"];
+            400: components["responses"]["BadMarketListQuery"];
             500: components["responses"]["InternalError"];
         };
     };
     getCategory: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Code of a market (`GET /v1/markets`). Without it, the default market. */
+                "X-Market"?: components["parameters"]["Market"];
+            };
             path: {
                 category_id: components["parameters"]["CategoryId"];
             };
@@ -2271,12 +2418,15 @@ export interface operations {
             /** @description The category. */
             200: {
                 headers: {
+                    "Content-Market": components["headers"]["ContentMarket"];
+                    Vary: components["headers"]["VaryMarket"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Category"];
                 };
             };
+            400: components["responses"]["UnknownMarket"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
         };
@@ -2304,7 +2454,10 @@ export interface operations {
                 /** @description Allowed: `category`. */
                 include?: "category";
             };
-            header?: never;
+            header?: {
+                /** @description Code of a market (`GET /v1/markets`). Without it, the default market. */
+                "X-Market"?: components["parameters"]["Market"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2313,13 +2466,15 @@ export interface operations {
             /** @description A page of products. */
             200: {
                 headers: {
+                    "Content-Market": components["headers"]["ContentMarket"];
+                    Vary: components["headers"]["VaryMarket"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ProductList"];
                 };
             };
-            400: components["responses"]["BadListQuery"];
+            400: components["responses"]["BadMarketListQuery"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -2329,7 +2484,10 @@ export interface operations {
                 /** @description Allowed: `category`. */
                 include?: "category";
             };
-            header?: never;
+            header?: {
+                /** @description Code of a market (`GET /v1/markets`). Without it, the default market. */
+                "X-Market"?: components["parameters"]["Market"];
+            };
             path: {
                 product_id: components["parameters"]["ProductId"];
             };
@@ -2340,13 +2498,15 @@ export interface operations {
             /** @description The product. */
             200: {
                 headers: {
+                    "Content-Market": components["headers"]["ContentMarket"];
+                    Vary: components["headers"]["VaryMarket"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Product"];
                 };
             };
-            400: components["responses"]["BadRequest"];
+            400: components["responses"]["BadRequestOrMarket"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
         };

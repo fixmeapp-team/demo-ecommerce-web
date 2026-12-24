@@ -29,6 +29,7 @@ return [
         'second_step_required' => 'Enter the code from your authenticator app',
         'service_unavailable' => 'Service unavailable',
         'unauthenticated' => 'Sign in to continue',
+        'unknown_market' => 'Unknown market',
         'validation_failed' => 'Some fields are invalid',
     ],
     'account_blocked' => 'An admin has blocked this account. Contact the shop if you think this is a mistake.',
@@ -56,6 +57,7 @@ return [
         'too_long' => 'The :attribute must not be longer than :max bytes. Accented letters take 2 or 3 bytes.',
         'wrong_password' => 'The password is wrong.',
     ],
+    'unknown_market' => 'X-Market names no market of this shop. GET /v1/markets lists them.',
     'names_missing' => [
         'detail' => 'Every name that shoppers see must exist in the default language. Add the missing ones first.',
         'products' => '{1} 1 active product has no :language name.|[2,*] :count active products have no :language name.',

@@ -17,7 +17,7 @@ it('lets the web app read answers', function () {
     $this->getJson('/v1/languages')
         ->assertOk()
         ->assertHeader('Access-Control-Allow-Origin', WEB_APP_ORIGIN)
-        ->assertHeader('Access-Control-Expose-Headers', 'Content-Language, Retry-After')
+        ->assertHeader('Access-Control-Expose-Headers', 'Content-Language, Content-Market, Retry-After')
         ->assertHeaderMissing('Access-Control-Allow-Credentials');
 });
 
@@ -68,7 +68,7 @@ it('lets the web app read how long to wait', function () {
         ->assertTooManyRequests()
         ->assertHeader('Retry-After')
         ->assertHeader('Access-Control-Allow-Origin', WEB_APP_ORIGIN)
-        ->assertHeader('Access-Control-Expose-Headers', 'Content-Language, Retry-After');
+        ->assertHeader('Access-Control-Expose-Headers', 'Content-Language, Content-Market, Retry-After');
 });
 
 it('lets the web app read a server error', function () {

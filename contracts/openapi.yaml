@@ -16,15 +16,19 @@ info:
     **Rules that apply to every endpoint**
 
     - Send `Accept-Language: vi` or `en`. Server-made text (error `title`, `detail` and
-      `message`) comes back in that language, or in the shop's default language when the header is missing or
-      not supported.
+      `message`) comes back in that language. When the header is missing or not supported, it
+      is the language of the market in `X-Market`, or else the shop's default language.
+    - The shop sells in several markets (`GET /v1/markets`), each with one language and one
+      currency. Endpoints with the `X-Market` parameter answer for that market, or for the
+      default one without it. They repeat it in `Content-Market` and name `X-Market` in `Vary`.
+      A market that is unknown or switched off is `400 unknown_market`, never another market.
     - Text that admins write (`name`, `description`) is an object keyed by language:
       `{"vi": "...", "en": "..."}`. A missing language is left out, never empty.
     - Text in a request body is trimmed, except passwords. Text that is then empty
       counts as `null`: it clears an optional field, and is `required` in a required one.
     - Ids are UUID v7 strings. Timestamps are RFC 3339 in UTC with `Z`.
-    - Money is an integer number of đồng with one `currency` field per resource.
-      v1 only accepts `VND`.
+    - Money is an integer in the smallest unit of its currency, with one `currency` field
+      per resource: `125000` with `VND` is 125.000 ₫, `1999` with `USD` is $19.99.
     - Enum values are lowercase `snake_case`. New values may be added within v1, so
       clients must handle values they do not know.
     - Every error is `application/problem+json` (RFC 9457) with a stable `code`.
@@ -154,6 +158,37 @@ paths:
                     is_default: false
                 next_cursor: null
                 has_more: false
+  /v1/markets:
+    get:
+      tags: [System]
+      operationId: listMarkets
+      summary: List markets
+      description: |
+        Where the shop sells, without the markets that are switched off. Always one page:
+        `has_more` is `false`. Sorted with the default market first.
+      responses:
+        "200":
+          description: The open markets.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketList"
+              example:
+                items:
+                  - code: vn
+                    name: Việt Nam
+                    locale: vi-VN
+                    currency: VND
+                    is_default: true
+                  - code: intl
+                    name: International
+                    locale: en-US
+                    currency: USD
+                    is_default: false
+                next_cursor: null
+                has_more: false
+        "500":
+          $ref: "#/components/responses/InternalError"
 
   # ---------------------------------------------------------------- Accounts
   /v1/auth/register:
@@ -357,6 +392,7 @@ paths:
         - **Filter**: `filter[parent_id]` (a category id, or `null` for top-level categories).
         - **Include**: none.
       parameters:
+        - $ref: "#/components/parameters/Market"
         - $ref: "#/components/parameters/Limit"
         - $ref: "#/components/parameters/Cursor"
         - name: sort
@@ -375,12 +411,17 @@ paths:
       responses:
         "200":
           description: A page of categories.
+          headers:
+            Content-Market:
+              $ref: "#/components/headers/ContentMarket"
+            Vary:
+              $ref: "#/components/headers/VaryMarket"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/CategoryList"
         "400":
-          $ref: "#/components/responses/BadListQuery"
+          $ref: "#/components/responses/BadMarketListQuery"
         "500":
           $ref: "#/components/responses/InternalError"
   /v1/categories/{category_id}:
@@ -390,14 +431,22 @@ paths:
       summary: Get a category
       description: One category by id. No token needed.
       parameters:
+        - $ref: "#/components/parameters/Market"
         - $ref: "#/components/parameters/CategoryId"
       responses:
         "200":
           description: The category.
+          headers:
+            Content-Market:
+              $ref: "#/components/headers/ContentMarket"
+            Vary:
+              $ref: "#/components/headers/VaryMarket"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Category"
+        "400":
+          $ref: "#/components/responses/UnknownMarket"
         "404":
           $ref: "#/components/responses/NotFound"
         "500":
@@ -415,6 +464,7 @@ paths:
         - **Search**: `q` matches the name (any language) and the SKU.
         - **Include**: `category`.
       parameters:
+        - $ref: "#/components/parameters/Market"
         - $ref: "#/components/parameters/Limit"
         - $ref: "#/components/parameters/Cursor"
         - $ref: "#/components/parameters/ProductSort"
@@ -431,12 +481,17 @@ paths:
       responses:
         "200":
           description: A page of products.
+          headers:
+            Content-Market:
+              $ref: "#/components/headers/ContentMarket"
+            Vary:
+              $ref: "#/components/headers/VaryMarket"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProductList"
         "400":
-          $ref: "#/components/responses/BadListQuery"
+          $ref: "#/components/responses/BadMarketListQuery"
         "500":
           $ref: "#/components/responses/InternalError"
   /v1/products/{product_id}:
@@ -446,6 +501,7 @@ paths:
       summary: Get a product
       description: An inactive or deleted product answers `404`.
       parameters:
+        - $ref: "#/components/parameters/Market"
         - $ref: "#/components/parameters/ProductId"
         - name: include
           in: query
@@ -456,12 +512,17 @@ paths:
       responses:
         "200":
           description: The product.
+          headers:
+            Content-Market:
+              $ref: "#/components/headers/ContentMarket"
+            Vary:
+              $ref: "#/components/headers/VaryMarket"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Product"
         "400":
-          $ref: "#/components/responses/BadRequest"
+          $ref: "#/components/responses/BadRequestOrMarket"
         "404":
           $ref: "#/components/responses/NotFound"
         "500":
@@ -2019,6 +2080,17 @@ components:
         type: string
         pattern: "(^|,)\\s*no-store\\s*(,|$)"
         examples: ["no-store", "no-store, private"]
+    ContentMarket:
+      description: Code of the market that the answer is for.
+      schema:
+        type: string
+        examples: [vn]
+    VaryMarket:
+      description: Names `X-Market`, so that caches keep one answer per market. Others may be named too.
+      schema:
+        type: string
+        pattern: "(^|,)\\s*X-Market\\s*(,|$)"
+        examples: [X-Market]
     RetryAfter:
       description: Seconds to wait before trying again.
       schema:
@@ -2026,6 +2098,13 @@ components:
         minimum: 1
 
   parameters:
+    Market:
+      name: X-Market
+      in: header
+      description: Code of a market (`GET /v1/markets`). Without it, the default market.
+      schema:
+        type: string
+        examples: [vn]
     CategoryId:
       name: category_id
       in: path
@@ -2179,6 +2258,38 @@ components:
             status: 400
             code: bad_request
             detail: The request body is not valid JSON
+    UnknownMarket:
+      description: "Code `unknown_market`: `X-Market` names no open market."
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+          example:
+            type: /problems/unknown_market
+            title: Unknown market
+            status: 400
+            code: unknown_market
+            detail: X-Market names no market of this shop. GET /v1/markets lists them.
+    BadRequestOrMarket:
+      description: |
+        Code `bad_request`: an unknown or invalid parameter.
+        Code `unknown_market`: `X-Market` names no open market.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+    BadMarketListQuery:
+      description: |
+        Code `bad_request`: unknown `sort`, `filter` or `include` field, a value of the
+        wrong type, or `limit` outside 1–100. Field error codes: `not_sortable`,
+        `not_filterable`, `not_includable`, `invalid_value`.
+        Code `invalid_cursor`: the cursor is expired, changed, or used with different
+        `sort`, filters or market.
+        Code `unknown_market`: `X-Market` names no open market.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
     BadListQuery:
       description: |
         Code `bad_request`: unknown `sort`, `filter` or `include` field, a value of the
@@ -2381,12 +2492,13 @@ components:
       description: RFC 3339 in UTC with `Z`, or `null` when it has not happened.
     Currency:
       type: string
-      description: ISO 4217 code. v1 only accepts `VND`.
-      enum: [VND]
+      description: |
+        ISO 4217 code. Digits after the decimal point: `VND` has none, `USD` has two.
+      enum: [VND, USD]
     Amount:
       type: integer
       minimum: 0
-      description: Whole đồng, no decimals.
+      description: In the smallest unit of its currency, so never with decimals.
       examples: [5990000]
     LocalizedText:
       type: object
@@ -2560,6 +2672,37 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/Language"
+    Market:
+      type: object
+      required: [code, name, locale, currency, is_default]
+      properties:
+        code:
+          type: string
+          description: What `X-Market` takes. Never changes.
+          examples: [vn]
+        name:
+          type: string
+          description: In the market's own language.
+          examples: [Việt Nam]
+        locale:
+          type: string
+          description: BCP 47 language and region, for texts, numbers and dates.
+          examples: [vi-VN]
+        currency:
+          $ref: "#/components/schemas/Currency"
+        is_default:
+          type: boolean
+          description: The market of requests without `X-Market`. Always exactly one.
+    MarketList:
+      allOf:
+        - $ref: "#/components/schemas/ListPage"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Market"
 
     # ------------------------------------------------------------ Accounts
     Role:

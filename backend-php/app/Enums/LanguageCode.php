@@ -24,12 +24,12 @@ enum LanguageCode: string
     /**
      * Picks the supported language the client prefers most, following the
      * q-values of an Accept-Language header such as "en-US,en;q=0.9,vi;q=0.8".
-     * A region ("en-US") matches its base language ("en").
+     * A region ("en-US") matches its base language ("en"). Null when there is none.
      */
-    public static function findFromAcceptLanguage(?string $headerText): self
+    public static function findFromAcceptLanguage(?string $headerText): ?self
     {
         if ($headerText === null || trim($headerText) === '') {
-            return self::getDefault();
+            return null;
         }
 
         $weightMap = [];
@@ -60,7 +60,7 @@ enum LanguageCode: string
         }
 
         if ($weightMap === []) {
-            return self::getDefault();
+            return null;
         }
 
         arsort($weightMap);

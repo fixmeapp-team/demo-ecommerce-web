@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Services\CurrentMarket;
 use App\Services\DatabaseHealthCheck;
 use App\Services\DefaultLanguage;
 use App\Services\HealthCheckRunner;
@@ -19,6 +20,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // One answer per request, and never the answer of an earlier one.
         $this->app->scoped(DefaultLanguage::class);
+        $this->app->scoped(CurrentMarket::class);
 
         // Checks run by GET /v1/health. Modules add theirs through
         // BaseServiceProvider::$healthCheckItems.
