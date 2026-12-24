@@ -10,7 +10,8 @@ use Modules\UserAccount\Models\AdminSession;
 use Modules\UserAccount\Models\UserAccount;
 
 /**
- * Signs an admin in to the admin area.
+ * Starts signing an admin in to the admin area. The session opens nothing
+ * until the second step completes it.
  */
 final class StartAdminSession
 {
@@ -38,7 +39,7 @@ final class StartAdminSession
         $adminSession->forceFill([
             'name' => AdminSession::TOKEN_NAME,
             'token' => hash('sha256', $plainSecret),
-            'abilities' => [AdminSession::TOKEN_NAME],
+            'abilities' => [AdminSession::UNFINISHED_ABILITY],
             'created_at' => now(),
         ])->extendTime();
 

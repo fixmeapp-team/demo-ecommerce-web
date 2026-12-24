@@ -26,7 +26,7 @@ The three backends also share one MySQL 8.4 database, `demo_ecommerce` by defaul
 | Catalog | `GET /v1/categories`, `GET /v1/categories/{category_id}`, `GET /v1/products`, `GET /v1/products/{product_id}` | No |
 | Cart | `GET /v1/me/cart`, `DELETE /v1/me/cart`, `POST /v1/me/cart/items`, `PATCH /v1/me/cart/items/{cart_item_id}`, `DELETE /v1/me/cart/items/{cart_item_id}` | Yes |
 | Orders | `POST /v1/me/orders`, `GET /v1/me/orders`, `GET /v1/me/orders/{order_id}`, `POST /v1/me/orders/{order_id}/pay`, `POST /v1/me/orders/{order_id}/cancel` | Yes |
-| Admin session | `POST /v1/admin/session`, `GET /v1/admin/session`, `DELETE /v1/admin/session` | Signing in: no |
+| Admin session | `POST /v1/admin/session`, `GET /v1/admin/session`, `DELETE /v1/admin/session`, `POST /v1/admin/session/two-factor-setup`, `POST /v1/admin/session/two-factor-setup/confirm`, `POST /v1/admin/session/two-factor-code`, `POST /v1/admin/session/recovery-code` | Signing in: no |
 | Admin catalog | `GET/POST /v1/admin/categories`, `PATCH/DELETE /v1/admin/categories/{category_id}`, `GET/POST /v1/admin/products`, `GET/PATCH/DELETE /v1/admin/products/{product_id}` | Admin |
 | Admin orders | `GET /v1/admin/orders`, `GET /v1/admin/orders/{order_id}`, `POST /v1/admin/orders/{order_id}/ship`, `POST /v1/admin/orders/{order_id}/deliver`, `POST /v1/admin/orders/{order_id}/cancel` | Admin |
 
@@ -77,6 +77,21 @@ The admin area does not use the shop's bearer tokens, which last until sign-out 
 | Failed sign-ins | 5 per minute for an account and address; `ADMIN_LOGIN_FAILURE_LIMIT` (20) per 15 minutes for an account from all addresses |
 
 `SameSite=Strict` means that the admin app and the API must share a site, such as `admin.example.com` and `api.example.com`.
+
+### Second step
+
+A password alone does not open the admin area. After it, `next_step` of the session is:
+
+1. `two_factor_setup` for an admin without an authenticator app. `POST …/two-factor-setup` gives the secret, and `POST …/two-factor-setup/confirm` with a first code completes the session and gives ten recovery codes. Both are shown once.
+2. `two_factor_code` for everybody else. `POST …/two-factor-code` or `POST …/recovery-code` completes the session.
+
+Until then, every other admin endpoint answers `403 second_step_required`.
+
+The codes are TOTP (RFC 6238) with SHA-1, six digits and 30 seconds. The codes of one step before and after work too, and every code works once. After five wrong codes the next attempt ends the session and answers `429`; the account then waits up to 15 minutes.
+
+An admin who lost the app and the recovery codes needs someone with access to the server: `php artisan admin:reset-second-step <username or email>`. The next sign-in starts the setup again.
+
+The secrets are encrypted with `TWO_FACTOR_KEY`, the same on every backend. Keep a copy: without it, every admin has to set up the app again.
 
 ## Testing
 

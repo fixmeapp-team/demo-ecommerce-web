@@ -7,6 +7,8 @@ from urllib.parse import unquote
 
 from support.api_client import ADMIN_COOKIE_NAME, ApiClient
 from support.shop_contract import CONTRACTS_FOLDER, ShopContract
+from support.shop_database import open_connection
+from support.time_codes import make_time_code, wait_for_next_code
 
 UNKNOWN_ID = "01938b6e-7c1a-7d2e-9f00-5a1b2c3d4e5f"
 CUSTOMER_PASSWORD = "contract-test-password"
@@ -29,11 +31,24 @@ def read_demo_account(role: str) -> dict[str, Any]:
     return next(account for account in demo_shop["accounts"] if role in account["roles"])
 
 
-def start_admin_session(shop_contract: ShopContract, login: str, password: str) -> ApiClient:
-    """Signs in to the admin area, as the admin app does."""
+def enter_password(shop_contract: ShopContract, login: str, password: str) -> ApiClient:
+    """The first step of signing in to the admin area. The session opens nothing yet."""
     response = ApiClient(shop_contract).send_request("adminStartSession", body={"login": login, "password": password})
     assert response.status_code == 201, f"adminStartSession answered {response.status_code}: {response.text[:500]}"
     return ApiClient(shop_contract, user=response.json()["user"], session_cookie=unquote(response.cookies[ADMIN_COOKIE_NAME]))
+
+
+def start_demo_admin_session(shop_contract: ShopContract) -> ApiClient:
+    """Signs the demo admin in, as the admin app does. A code that another sign-in has just used makes it wait for the next one."""
+    admin_account = read_demo_account("admin")
+    admin_client = enter_password(shop_contract, admin_account["email"], admin_account["password"])
+    for _ in range(4):
+        response = admin_client.send_request("adminVerifyTwoFactorCode", body={"code": make_time_code(admin_account["two_factor_secret"])})
+        if response.status_code != 422:
+            break
+        wait_for_next_code()
+    assert response.status_code == 200, f"adminVerifyTwoFactorCode answered {response.status_code}: {response.text[:500]}"
+    return admin_client
 
 
 class ShopData:
@@ -56,6 +71,13 @@ class ShopData:
             },
         )
         return ApiClient(self.shop_contract, auth_token["access_token"], auth_token["user"])
+
+    def register_admin(self) -> ApiClient:
+        """A new admin who has not signed in to the admin area yet, with a shop token."""
+        admin_client = self.register_customer()
+        with open_connection() as connection, connection.cursor() as cursor:
+            cursor.execute("insert into user_roles (user_id, role_id) select %s, id from roles where code = 'admin'", admin_client.user["id"])
+        return admin_client
 
     def create_category(self, **overrides: Any) -> dict[str, Any]:
         category = self.admin_client.call_operation(

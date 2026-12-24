@@ -67,6 +67,8 @@ services:
       ADMIN_WEB_ORIGINS: ${ADMIN_WEB_ORIGINS:-http://localhost:${ADMIN_WEB_PORT:-5174}}
       # Local development runs over HTTP, where Safari refuses Secure cookies.
       ADMIN_COOKIE_SECURE: "false"
+      # Encrypts the secrets of authenticator apps. The default is public: for local use only.
+      TWO_FACTOR_KEY: ${TWO_FACTOR_KEY:-ZGVtby1rZXktZm9yLWxvY2FsLXVzZS1vbmx5LTMyYiE=}
     ports:
       - "${PHP_PORT:-8001}:8000"
     depends_on:
@@ -195,6 +197,7 @@ services:
       BASE_URL: http://backend-php:8000
       WEB_ORIGIN: http://localhost:${WEB_PORT:-5173}
       ADMIN_WEB_ORIGIN: http://localhost:${ADMIN_WEB_PORT:-5174}
+      TWO_FACTOR_KEY: ${TWO_FACTOR_KEY:-ZGVtby1rZXktZm9yLWxvY2FsLXVzZS1vbmx5LTMyYiE=}
       FUZZ_SEED: ${FUZZ_SEED:-1}
       FUZZ_EXAMPLES: ${FUZZ_EXAMPLES:-20}
       DB_HOST: mysql

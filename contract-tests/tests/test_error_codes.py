@@ -4,7 +4,7 @@ import uuid
 
 import pytest
 
-from support.shop_data import CUSTOMER_PASSWORD, ORDER_BODY, UNKNOWN_ID, make_unique_text
+from support.shop_data import CUSTOMER_PASSWORD, ORDER_BODY, UNKNOWN_ID, enter_password, make_unique_text, read_demo_account
 
 # A test cannot make a healthy backend answer these two.
 UNTESTED_CODES = {"internal_error", "service_unavailable"}
@@ -27,6 +27,9 @@ def test_every_documented_code(shop_contract, shop_data, anonymous_client, admin
     expect(anonymous_client, 400, "invalid_cursor", "listProducts", query={"cursor": "changed"})
     expect(anonymous_client, 401, "unauthenticated", "getMe")
     expect(customer_client, 403, "forbidden", "adminListOrders")
+    admin_account = read_demo_account("admin")
+    waiting_session = enter_password(shop_contract, admin_account["email"], admin_account["password"])
+    expect(waiting_session, 403, "second_step_required", "adminListOrders")
     expect(anonymous_client, 404, "not_found", "getProduct", {"product_id": UNKNOWN_ID})
     expect(customer_client, 409, "invalid_state", "cancelMyOrder", {"order_id": create_canceled_order(shop_data, customer_client, product)})
     expect(customer_client, 422, "validation_failed", "addMyCartItem", body={})

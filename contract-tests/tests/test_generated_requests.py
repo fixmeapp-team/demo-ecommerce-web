@@ -13,12 +13,7 @@ from schemathesis.core.failures import AcceptedNegativeData
 
 from support.api_client import ADMIN_WEB_ORIGIN, BASE_URL, ApiClient
 from support.shop_contract import CONTRACT_PATH
-from support.shop_data import (
-    CUSTOMER_PASSWORD,
-    ShopData,
-    read_demo_account,
-    start_admin_session,
-)
+from support.shop_data import CUSTOMER_PASSWORD, ShopData, read_demo_account, enter_password
 
 FUZZ_SEED = int(os.environ.get("FUZZ_SEED", "1"))
 FUZZ_EXAMPLE_COUNT = int(os.environ.get("FUZZ_EXAMPLES", "20"))
@@ -85,7 +80,8 @@ class FuzzTargets:
             return {"Authorization": self.customer_client.make_headers()["Authorization"]}
         client = self.shop_data.admin_client
         if case.operation.label == "DELETE /v1/admin/session":
-            client = start_admin_session(self.shop_data.shop_contract, self.admin_account["email"], self.admin_account["password"])
+            # The password alone starts a session that can be ended.
+            client = enter_password(self.shop_data.shop_contract, self.admin_account["email"], self.admin_account["password"])
         return {"Cookie": client.make_headers()["Cookie"], "Origin": ADMIN_WEB_ORIGIN}
 
     def find_path_values(self, case: schemathesis.Case) -> dict[str, str]:

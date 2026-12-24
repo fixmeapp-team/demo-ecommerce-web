@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Modules\UserAccount\Models;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Support\Carbon;
 use Laravel\Sanctum\PersonalAccessToken;
+use Modules\UserAccount\Enums\SignInStep;
 
 /**
  * A session of the admin area: a row of personal_access_tokens that only the
@@ -16,13 +18,20 @@ use Laravel\Sanctum\PersonalAccessToken;
  * @property int $id
  * @property string $name
  * @property string $token
+ * @property string $tokenable_id
+ * @property list<string>|null $abilities
  * @property Carbon $created_at
  * @property Carbon $expires_at
  */
 final class AdminSession extends PersonalAccessToken
 {
-    /** Name and ability of the row. Tokens of the shop have the name "web" and the ability "*". */
+    /** Name of the row. Tokens of the shop have the name "web". */
     public const string TOKEN_NAME = 'admin';
+
+    /** The only ability of a session, which says how far signing in has come. */
+    public const string COMPLETE_ABILITY = 'admin';
+
+    public const string UNFINISHED_ABILITY = 'admin:second-step';
 
     protected $table = 'personal_access_tokens';
 
@@ -41,6 +50,39 @@ final class AdminSession extends PersonalAccessToken
             ->find((int) $secretParts[1]);
 
         return $adminSession !== null && hash_equals($adminSession->token, hash('sha256', $secretParts[2])) ? $adminSession : null;
+    }
+
+    /**
+     * The session that this account's request came with. These endpoints are
+     * about the cookie's session, never about a bearer token.
+     */
+    public static function requireCurrent(?UserAccount $userAccount): self
+    {
+        $currentToken = $userAccount?->currentAccessToken();
+
+        return $currentToken instanceof self ? $currentToken : throw new AuthenticationException;
+    }
+
+    public function isComplete(): bool
+    {
+        return $this->abilities === [self::COMPLETE_ABILITY];
+    }
+
+    /**
+     * What is left to do after the password, or null when signing in is complete.
+     */
+    public function findNextStep(UserAccount $userAccount): ?SignInStep
+    {
+        return match (true) {
+            $this->isComplete() => null,
+            $userAccount->twoFactorSecret?->confirmed_at !== null => SignInStep::TwoFactorCode,
+            default => SignInStep::TwoFactorSetup,
+        };
+    }
+
+    public function completeSignIn(): void
+    {
+        $this->forceFill(['abilities' => [self::COMPLETE_ABILITY]])->save();
     }
 
     /**

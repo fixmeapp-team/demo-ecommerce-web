@@ -23,6 +23,13 @@ return [
         'is_cookie_secure' => (bool) env('ADMIN_COOKIE_SECURE', true),
     ],
 
+    'two_factor' => [
+        // 32 random bytes in base64, the same for every backend. Changing it makes the saved secrets useless.
+        'encryption_key' => env('TWO_FACTOR_KEY'),
+        // Wrong codes of one account within 15 minutes.
+        'attempt_limit' => (int) env('ADMIN_SECOND_STEP_ATTEMPT_LIMIT', 5),
+    ],
+
     // Failed sign-ins of one account within 15 minutes, from all addresses together.
     'login_failure_limit' => (int) env('ADMIN_LOGIN_FAILURE_LIMIT', 20),
 

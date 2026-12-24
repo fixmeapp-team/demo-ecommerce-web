@@ -21,6 +21,7 @@ return [
         'out_of_stock' => 'Một số sản phẩm không thể đặt hàng',
         'payment_failed' => 'Thanh toán bị từ chối',
         'rate_limited' => 'Bạn đã thử quá nhiều lần',
+        'second_step_required' => 'Nhập mã từ ứng dụng xác thực',
         'service_unavailable' => 'Dịch vụ tạm thời không khả dụng',
         'unauthenticated' => 'Vui lòng đăng nhập để tiếp tục',
         'validation_failed' => 'Một số trường không hợp lệ',
@@ -35,6 +36,8 @@ return [
     'json_expected' => 'Hãy gửi nội dung yêu cầu dưới dạng JSON, với Content-Type: application/json.',
     'malformed_json' => 'Nội dung yêu cầu không phải là JSON hợp lệ.',
     'field_errors' => [
+        'invalid_code' => 'Mã không đúng hoặc đã được dùng. Hãy chờ mã tiếp theo.',
+        'invalid_recovery_code' => 'Mã khôi phục không đúng hoặc đã được dùng.',
         'invalid_phone' => ':attribute phải là số điện thoại theo định dạng quốc tế, ví dụ +84901234567.',
         'missing_default_language' => ':attribute cần có nội dung tiếng Việt (vi).',
         'not_supported' => ':attribute chỉ hỗ trợ: :values.',

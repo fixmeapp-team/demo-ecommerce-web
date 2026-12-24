@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
+use Modules\UserAccount\Console\ResetSecondStepCommand;
+use Modules\UserAccount\Console\ShowDemoCodeCommand;
 use Modules\UserAccount\Http\Middleware\EnsureAdminOrigin;
 use Modules\UserAccount\Http\Middleware\EnsureAdminSession;
 use Modules\UserAccount\Models\AdminSession;
@@ -33,6 +35,7 @@ final class UserAccountServiceProvider extends BaseServiceProvider
             fn (PersonalAccessToken $accessToken, bool $isValid): bool => $isValid && $accessToken->getAttribute('name') !== AdminSession::TOKEN_NAME,
         );
 
+        $this->commands([ResetSecondStepCommand::class, ShowDemoCodeCommand::class]);
         $this->registerRateLimits();
     }
 

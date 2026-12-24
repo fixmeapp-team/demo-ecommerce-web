@@ -4,7 +4,7 @@
 
 | Section | Notes |
 |---|---|
-| `accounts` | `password` is plain text here and stored as a bcrypt hash (`../database.md`, rule 5). `roles` holds `code` values of the `roles` table; an account gets exactly these roles. Demo only: never seed a production database. |
+| `accounts` | `password` is plain text here and stored as a bcrypt hash (`../database.md`, rule 5). `roles` holds `code` values of the `roles` table; an account gets exactly these roles. `two_factor_secret` is the secret of the admin's authenticator app in base32, stored encrypted (rule 10) and already confirmed; an account without it has no row. Demo only: never seed a production database. |
 | `categories` | Parents come before their children. |
 | `products` | `stock_quantity` is what is left after the demo orders; seeding an order does not take stock. |
 | `orders` | Oldest first. Written directly, not placed through the API. |
