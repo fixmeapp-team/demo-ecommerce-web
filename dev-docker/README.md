@@ -55,6 +55,21 @@ Services are named `php`, `rust`, `go`, `web` and `db` on the command line. A co
 
 Containers run as your host user (`HOST_UID`/`HOST_GID`), so files they create in the repo belong to you. Until a project has been scaffolded, its container stays idle and prints a hint.
 
+## Limit the admin API to a network
+
+`ADMIN_ALLOWED_NETWORKS` lists the IP addresses and ranges that reach `/v1/admin`, IPv4 or IPv6, separated by commas. Everyone else gets `404 not_found`, before the sign-in is checked. The shop works from everywhere.
+
+```sh
+ADMIN_ALLOWED_NETWORKS=203.0.113.7,10.0.0.0/8,2001:db8::/32
+```
+
+1. Empty means no limit, which is fine for local use. Before going online, set the list or decide against it.
+2. A wrong value, such as `10.0.0.0/99`, stops the backend at the start. The log names the value: `./dev logs backend-php`.
+3. Behind a load balancer every request comes from its address. List it in `TRUSTED_PROXIES`, in the same format, so that its `X-Forwarded-For` header counts. From anyone else the header is ignored.
+4. In Docker, requests from your computer come from the network's gateway, such as `172.18.0.1`, not from `127.0.0.1`.
+
+**Locked yourself out?** It is a server setting on purpose: nobody can lock everybody out from the admin app. Correct or empty the value in `.env`, then run `./dev up` again. Sessions keep running.
+
 ## Health checks
 
 Docker reports a backend as `healthy` only when its readiness endpoint `GET /v1/health` answers `200` (see `contracts/README.md`). It checks every 10 seconds and turns `unhealthy` after 5 failures in a row, about a minute after, for example, MySQL stops. The first start gets 2 minutes for `composer install`.

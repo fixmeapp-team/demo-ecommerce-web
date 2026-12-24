@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Services\DatabaseHealthCheck;
 use App\Services\HealthCheckRunner;
+use App\Services\NetworkList;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -21,10 +22,11 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Bootstrap any application services.
+     * A wrong list of networks stops the backend here, at the start.
      */
     public function boot(): void
     {
-        //
+        NetworkList::parse('ADMIN_ALLOWED_NETWORKS', config('admin.allowed_networks'));
+        NetworkList::parse('TRUSTED_PROXIES', config('trustedproxy.proxies'));
     }
 }

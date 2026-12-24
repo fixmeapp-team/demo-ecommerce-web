@@ -3,12 +3,14 @@
 use App\Http\Middleware\AllowAdminCookie;
 use App\Http\Middleware\AssignTraceId;
 use App\Http\Middleware\HandleIdempotencyKey;
+use App\Http\Middleware\LimitAdminNetwork;
 use App\Http\Middleware\RejectMalformedJson;
 use App\Http\Middleware\SetRequestLanguage;
 use App\Services\ProblemDetailRenderer;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -33,8 +35,12 @@ return Application::configure(basePath: dirname(__DIR__))
             AllowAdminCookie::class,
         ]);
         $middleware->append([
+            LimitAdminNetwork::class,
             RejectMalformedJson::class,
         ]);
+
+        // The proxies are in config/trustedproxy.php. The host name is not needed from them.
+        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
 
         $middleware->alias(['idempotency' => HandleIdempotencyKey::class]);
 
