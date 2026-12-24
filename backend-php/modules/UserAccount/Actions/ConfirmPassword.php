@@ -25,7 +25,7 @@ final class ConfirmPassword
 
     public function execute(UserAccount $userAccount, AdminSession $adminSession, string $plainPassword): void
     {
-        $this->stepLimiter->countAttempt($adminSession);
+        $this->stepLimiter->countPassword($adminSession);
 
         try {
             $this->verifyCredentials->execute($userAccount->email, $plainPassword);
@@ -38,7 +38,7 @@ final class ConfirmPassword
             ));
         }
 
-        $this->stepLimiter->clearAttempts($adminSession);
+        $this->stepLimiter->clearPasswords($adminSession);
         $adminSession->forceFill(['password_confirmed_at' => now()])->save();
     }
 }

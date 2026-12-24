@@ -572,7 +572,7 @@ export interface paths {
          *     `403 password_confirmation_required`.
          *
          *     After five wrong passwords the next attempt answers `429` and ends the session.
-         *     Shares its limit with the codes of the second step.
+         *     They are counted for this session only.
          */
         post: operations["adminConfirmPassword"];
         delete?: never;

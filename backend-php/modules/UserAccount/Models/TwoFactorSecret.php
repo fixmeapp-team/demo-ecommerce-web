@@ -37,6 +37,18 @@ final class TwoFactorSecret extends BaseModel
     }
 
     /**
+     * False when another secret has taken its place, or it was confirmed before.
+     */
+    public function confirmSecret(): bool
+    {
+        return self::query()
+            ->whereKey($this->user_id)
+            ->whereNull('confirmed_at')
+            ->where('encrypted_secret', $this->encrypted_secret)
+            ->update(['confirmed_at' => now()]) === 1;
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

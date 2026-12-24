@@ -76,7 +76,7 @@ The admin area does not use the shop's bearer tokens, which last until sign-out 
 | Ends | `ADMIN_SESSION_IDLE_MINUTES` (30) after the last request; `ADMIN_SESSION_LIFETIME_MINUTES` (720) after signing in at the latest |
 | Changing requests | `Origin` must be one of `ADMIN_WEB_ORIGINS`; else `403 forbidden`. `SameSite` alone does not stop other sites on the same domain. |
 | Role | Read from the database on every request, so removing it works at once |
-| Failed sign-ins | 5 per minute for an account and address; `ADMIN_LOGIN_FAILURE_LIMIT` (20) per 15 minutes for an account from all addresses |
+| Failed sign-ins | 5 per minute for an account and address; `ADMIN_LOGIN_FAILURE_LIMIT` (20) per 15 minutes for an account from all addresses. The shop's sign-in counts 20 per 15 minutes for admins too, and then answers even the right password with `401 invalid_credentials`. |
 
 `SameSite=Strict` means that the admin app and the API must share a site, such as `admin.example.com` and `api.example.com`.
 
@@ -93,7 +93,7 @@ A password alone does not open the admin area. After it, `next_step` of the sess
 
 Until then, every other admin endpoint answers `403 second_step_required`.
 
-The codes are TOTP (RFC 6238) with SHA-1, six digits and 30 seconds. The codes of one step before and after work too, and every code works once. After five wrong codes the next attempt ends the session and answers `429`; the account then waits up to 15 minutes.
+The codes are TOTP (RFC 6238) with SHA-1, six digits and 30 seconds. The codes of one step before and after work too, and every code works once. After five wrong codes the next attempt ends the session and answers `429`; the account then waits up to 15 minutes. Wrong passwords at `confirm-password` are counted for that session only.
 
 An admin who lost the app and the recovery codes needs someone with access to the server: `php artisan admin:reset-second-step <username or email>`. The next sign-in starts the setup again.
 

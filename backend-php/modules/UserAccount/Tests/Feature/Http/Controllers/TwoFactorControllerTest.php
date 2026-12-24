@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Modules\UserAccount\Database\Factories\UserAccountFactory;
 use Modules\UserAccount\Models\AdminSession;
 use Modules\UserAccount\Models\UserAccount;
 use Modules\UserAccount\Services\Base32Text;
@@ -90,6 +91,16 @@ describe('the setup', function () {
         callWithCookie($cookieText, 'POST', '/v1/admin/session/two-factor-setup/confirm', ['code' => makeTimeCode($secondSecret)])->assertOk();
     });
 
+    it('confirms only the secret that the code was checked with', function () {
+        $cookieText = readSessionCookie(signInAdmin());
+        callWithCookie($cookieText, 'POST', '/v1/admin/session/two-factor-setup')->assertOk();
+        $checkedSecret = $this->adminAccount->twoFactorSecret()->sole();
+        callWithCookie($cookieText, 'POST', '/v1/admin/session/two-factor-setup')->assertOk();
+
+        expect($checkedSecret->confirmSecret())->toBeFalse()
+            ->and($this->adminAccount->twoFactorSecret()->sole()->confirmed_at)->toBeNull();
+    });
+
     it('cannot be started again with the password alone', function () {
         [$completeCookie] = setUpSecondStep();
         $cookieText = readSessionCookie(signInAdmin()->assertJsonPath('next_step', 'two_factor_code'));
@@ -142,6 +153,17 @@ describe('the code at sign-in', function () {
             ->assertUnprocessable()
             ->assertJsonPath('errors.0.code', $fieldCode);
     })->with([[null, 'required'], ['12345', 'invalid_format'], ['12345a', 'invalid_format'], [123456, 'invalid_type']]);
+
+    it('leaves a running session alone when somebody guesses codes', function () {
+        sendCode($this->cookieText, makeTimeCode($this->secretText))->assertOk();
+        $otherCookie = readSessionCookie(signInAdmin());
+
+        foreach (range(1, 6) as $attemptNumber) {
+            sendCode($otherCookie, '000000');
+        }
+
+        callWithCookie($this->cookieText, 'POST', '/v1/admin/session/confirm-password', ['password' => UserAccountFactory::DEFAULT_PASSWORD])->assertNoContent();
+    });
 
     it('stops guessing, also over several sign-ins', function () {
         foreach (range(1, 3) as $attemptNumber) {

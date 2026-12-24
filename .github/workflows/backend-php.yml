@@ -73,6 +73,9 @@ jobs:
         with:
           working-directory: backend-php
 
+      - name: Known security problems in packages
+        run: composer audit --locked --ignore-severity=low --ignore-severity=medium
+
       - name: Run Larastan
         run: php vendor/bin/phpstan analyse --no-progress --memory-limit=1G --error-format=github
 

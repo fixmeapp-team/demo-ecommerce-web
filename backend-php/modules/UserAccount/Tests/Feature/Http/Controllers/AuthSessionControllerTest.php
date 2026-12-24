@@ -209,6 +209,29 @@ describe('POST /v1/auth/login', function () {
         $this->postJson('/v1/auth/login', ['login' => 'other@example.com', 'password' => 'wrong-password'])->assertUnauthorized();
     });
 
+    it('stops guessing the password of an admin from many addresses, without telling', function () {
+        config(['admin.login_failure_limit' => 3]);
+        UserAccount::factory()->asAdmin()->create(['email' => 'boss@example.com', 'username' => 'boss']);
+        UserAccount::factory()->create(['email' => 'user@example.com']);
+        $signInFrom = fn (int $addressNumber, string $loginText, string $plainPassword) => $this
+            ->withServerVariables(['REMOTE_ADDR' => "10.0.0.{$addressNumber}"])
+            ->postJson('/v1/auth/login', ['login' => $loginText, 'password' => $plainPassword]);
+
+        $signInFrom(9, 'boss', UserAccountFactory::DEFAULT_PASSWORD)->assertOk();
+
+        foreach (range(1, 3) as $addressNumber) {
+            $signInFrom($addressNumber, 'boss', 'wrong-password')->assertUnauthorized();
+            $signInFrom($addressNumber, 'user@example.com', 'wrong-password')->assertUnauthorized();
+        }
+
+        $signInFrom(4, 'boss@example.com', UserAccountFactory::DEFAULT_PASSWORD)->assertUnauthorized()->assertJsonPath('code', 'invalid_credentials');
+        // Customers are not kept out by somebody else.
+        $signInFrom(4, 'user@example.com', UserAccountFactory::DEFAULT_PASSWORD)->assertOk();
+
+        $this->travel(16)->minutes();
+        $signInFrom(4, 'boss', UserAccountFactory::DEFAULT_PASSWORD)->assertOk();
+    });
+
     it('needs the exact email, although MySQL ignores accents', function () {
         UserAccount::factory()->create(['email' => 'admin@example.com']);
 

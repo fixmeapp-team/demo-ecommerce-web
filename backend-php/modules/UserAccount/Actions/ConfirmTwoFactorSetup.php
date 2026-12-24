@@ -44,7 +44,11 @@ final class ConfirmTwoFactorSetup
         $this->checkTimeCode->execute($userAccount, $adminSession, $twoFactorSecret, $typedCode);
 
         return DB::transaction(function () use ($userAccount, $adminSession, $twoFactorSecret): array {
-            $twoFactorSecret->update(['confirmed_at' => now()]);
+            // Only the secret that the code was checked with: somebody may have started the setup again meanwhile.
+            if (! $twoFactorSecret->confirmSecret()) {
+                throw new InvalidSignInStepException;
+            }
+
             $userAccount->recoveryCodes()->delete();
             $plainCodeItems = array_map($this->makePlainCode(...), range(1, self::RECOVERY_CODE_COUNT));
 
