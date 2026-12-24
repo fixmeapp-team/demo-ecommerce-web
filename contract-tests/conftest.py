@@ -44,7 +44,7 @@ def anonymous_client(shop_contract: ShopContract) -> ApiClient:
 @pytest.fixture(scope="session")
 def admin_client(shop_contract: ShopContract, anonymous_client: ApiClient) -> ApiClient:
     admin_account = read_demo_account("admin")
-    login_response = anonymous_client.send_request("login", body={"email": admin_account["email"], "password": admin_account["password"]})
+    login_response = anonymous_client.send_request("login", body={"login": admin_account["email"], "password": admin_account["password"]})
     if login_response.status_code != 200:
         pytest.exit("The demo admin cannot sign in. Seed the demo data first (./dev fresh).", returncode=3)
     auth_token = login_response.json()

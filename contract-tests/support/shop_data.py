@@ -25,7 +25,7 @@ def make_unique_text(prefix: str) -> str:
 
 def read_demo_account(role: str) -> dict[str, Any]:
     demo_shop = json.loads((CONTRACTS_FOLDER / "fixtures" / "demo-shop.json").read_text(encoding="utf-8"))
-    return next(account for account in demo_shop["accounts"] if account["role"] == role)
+    return next(account for account in demo_shop["accounts"] if role in account["roles"])
 
 
 class ShopData:
@@ -39,7 +39,13 @@ class ShopData:
         auth_token = ApiClient(self.shop_contract).call_operation(
             "register",
             expect=201,
-            body={"name": "Contract Test", "email": f"{make_unique_text('contract')}@example.com", "password": CUSTOMER_PASSWORD},
+            body={
+                "username": make_unique_text("contract"),
+                "first_name": "Test",
+                "last_name": "Contract",
+                "email": f"{make_unique_text('contract')}@example.com",
+                "password": CUSTOMER_PASSWORD,
+            },
         )
         return ApiClient(self.shop_contract, auth_token["access_token"], auth_token["user"])
 

@@ -37,7 +37,7 @@ def test_every_documented_code(shop_contract, shop_data, anonymous_client, admin
     customer_client.call_operation("placeOrder", expect=201, body=ORDER_BODY, headers=header_map)
     expect(customer_client, 409, "idempotency_key_reused", "placeOrder", body={**ORDER_BODY, "note": "other"}, headers=header_map)
 
-    login_body = {"email": f"{make_unique_text('nobody')}@example.com", "password": "wrong-password"}
+    login_body = {"login": f"{make_unique_text('nobody')}@example.com", "password": "wrong-password"}
     expect(anonymous_client, 401, "invalid_credentials", "login", body=login_body)
     for _ in range(100):
         if anonymous_client.send_request("login", body=login_body).status_code == 429:
@@ -60,21 +60,29 @@ def create_canceled_order(shop_data, customer_client, product) -> str:
     return canceled_order["id"]
 
 
-VALID_SIGN_UP = {"name": "A", "email": "a@example.com", "password": CUSTOMER_PASSWORD}
+VALID_SIGN_UP = {"first_name": "A", "last_name": "B", "email": "a@example.com", "password": CUSTOMER_PASSWORD}
 
 
 @pytest.mark.parametrize(
     ("change", "field_errors"),
     [
-        ({"name": None, "email": None, "password": None}, {"name": "required", "email": "required", "password": "required"}),
-        ({"name": "a" * 101}, {"name": "too_long"}),
+        ({field: None for field in VALID_SIGN_UP}, {field: "required" for field in VALID_SIGN_UP}),
+        ({"first_name": "a" * 256}, {"first_name": "too_long"}),
+        ({"middle_name": "a" * 256}, {"middle_name": "too_long"}),
+        ({"last_name": "a" * 256}, {"last_name": "too_long"}),
+        ({"username": "Admin"}, {"username": "already_taken"}),
+        ({"username": "an@example.com"}, {"username": "invalid_format"}),
+        ({"username": "a" * 256}, {"username": "too_long"}),
         ({"email": "not-an-email"}, {"email": "invalid_email"}),
         ({"email": "admin@example.com"}, {"email": "already_taken"}),
         ({"email": "ADMIN@example.com"}, {"email": "already_taken"}),
         ({"password": "short"}, {"password": "too_short"}),
         ({"password": "a" * 73}, {"password": "too_long"}),
         ({"password": "ậ" * 25}, {"password": "too_long"}),
-        ({"phone": "0901234567"}, {"phone": "invalid_phone"}),
+        ({"phone": "0901234567", "phone_country_code": "VN"}, {"phone": "invalid_phone"}),
+        ({"phone": "+84901234567", "phone_country_code": "+84"}, {"phone_country_code": "invalid_format"}),
+        ({"phone": "+84901234567"}, {"phone_country_code": "required"}),
+        ({"phone_country_code": "VN"}, {"phone": "required"}),
     ],
 )
 def test_sign_up_fields(anonymous_client, change, field_errors):
@@ -172,13 +180,12 @@ def test_checkout_fields(shop_data, customer_client):
     )
 
 
-def test_sign_in_needs_the_exact_email(anonymous_client, customer_client):
+def test_sign_in_needs_the_exact_email_or_username(anonymous_client, customer_client):
     """The database ignores accents. Each spelling would otherwise get its own sign-in limit."""
-    email = customer_client.user["email"]
-    anonymous_client.call_operation("login", body={"email": email.upper(), "password": CUSTOMER_PASSWORD})
-    accented_body = {"email": email.replace("contract", "cóntract", 1), "password": CUSTOMER_PASSWORD}
-    problem_response = anonymous_client.send_request("login", body=accented_body)
-    assert problem_response.status_code in (401, 422)
+    for login_text in (customer_client.user["email"], customer_client.user["username"]):
+        anonymous_client.call_operation("login", body={"login": login_text.upper(), "password": CUSTOMER_PASSWORD})
+        accented_body = {"login": login_text.replace("contract", "cóntract", 1), "password": CUSTOMER_PASSWORD}
+        anonymous_client.expect_problem(401, "invalid_credentials", "login", body=accented_body)
 
 
 @pytest.mark.parametrize("content_type", ["application/x-www-form-urlencoded", "text/plain"])
@@ -195,10 +202,11 @@ def test_ids_are_stored_in_lowercase(shop_data, admin_client):
 
 
 def test_text_is_trimmed_and_empty_text_is_null(customer_client):
-    user = customer_client.call_operation("updateMe", body={"name": "  An  ", "phone": " +84901234567 "})
-    assert (user["name"], user["phone"]) == ("An", "+84901234567")
-    assert customer_client.call_operation("updateMe", body={"phone": " "})["phone"] is None
-    customer_client.expect_problem(422, "validation_failed", "updateMe", body={"name": " "}, field_errors={"name": "required"})
+    user = customer_client.call_operation("updateMe", body={"first_name": "  An  ", "phone": " +84901234567 ", "phone_country_code": " VN "})
+    assert (user["first_name"], user["phone"], user["phone_country_code"]) == ("An", "+84901234567", "VN")
+    user = customer_client.call_operation("updateMe", body={"phone": " "})
+    assert (user["phone"], user["phone_country_code"]) == (None, None)
+    customer_client.expect_problem(422, "validation_failed", "updateMe", body={"first_name": " "}, field_errors={"first_name": "required"})
 
 
 def test_payment_method_must_be_supported(shop_data, customer_client):

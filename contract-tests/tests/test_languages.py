@@ -11,7 +11,7 @@ from support.shop_data import UNKNOWN_ID
         (401, "unauthenticated", "getMe", None, {}),
         (404, "not_found", "getProduct", {"product_id": UNKNOWN_ID}, {}),
         (400, "bad_request", "listProducts", None, {"query": {"sort": "colour"}}),
-        (422, "validation_failed", "register", None, {"body": {"name": "A"}}),
+        (422, "validation_failed", "register", None, {"body": {"first_name": "A"}}),
     ],
 )
 def test_errors_are_translated(anonymous_client, status_code, error_code, operation_id, path_values, options):

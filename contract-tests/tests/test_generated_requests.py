@@ -69,7 +69,7 @@ class FuzzTargets:
         if case.operation.path == "/v1/auth/logout":
             # Signing out ends the token, so each request gets a new one.
             auth_token = ApiClient(self.shop_data.shop_contract).call_operation(
-                "login", body={"email": self.customer_client.user["email"], "password": CUSTOMER_PASSWORD}
+                "login", body={"login": self.customer_client.user["email"], "password": CUSTOMER_PASSWORD}
             )
             return {"Authorization": f"Bearer {auth_token['access_token']}"}
         is_admin = case.operation.path.startswith("/v1/admin/")

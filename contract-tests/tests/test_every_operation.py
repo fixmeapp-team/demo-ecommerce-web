@@ -19,12 +19,22 @@ def test_every_operation_succeeds_as_documented(shop_contract, anonymous_client,
 
     # Accounts
     email = f"{make_unique_text('tour')}@example.com"
-    call(anonymous_client, "register", expect=201, body={"name": "Tour", "email": email.upper(), "password": CUSTOMER_PASSWORD, "phone": "+84901234567"})
-    auth_token = call(anonymous_client, "login", body={"email": email, "password": CUSTOMER_PASSWORD})
+    username = make_unique_text("tour")
+    sign_up_body = {
+        "username": username.upper(), "first_name": "An", "middle_name": "Văn", "last_name": "Nguyễn",
+        "email": email.upper(), "password": CUSTOMER_PASSWORD, "phone": "+84901234567", "phone_country_code": "VN",
+    }  # fmt: skip
+    registered_user = call(anonymous_client, "register", expect=201, body=sign_up_body)["user"]
+    assert {field: registered_user[field] for field in sign_up_body if field != "password"} == {
+        field: value for field, value in {**sign_up_body, "username": username, "email": email}.items() if field != "password"
+    }
+    assert registered_user["roles"] == ["customer"]
+    call(anonymous_client, "login", body={"login": username, "password": CUSTOMER_PASSWORD})
+    auth_token = call(anonymous_client, "login", body={"login": email, "password": CUSTOMER_PASSWORD})
     assert auth_token["user"]["email"] == email
     customer_client = type(anonymous_client)(shop_contract, auth_token["access_token"], auth_token["user"])
     assert call(customer_client, "getMe") == auth_token["user"]
-    assert call(customer_client, "updateMe", body={"name": "Tour 2", "phone": None})["phone"] is None
+    assert call(customer_client, "updateMe", body={"first_name": "Tour 2", "phone": None})["phone_country_code"] is None
 
     # Admin catalog
     parent_category = call(admin_client, "adminCreateCategory", expect=201, body={"slug": make_unique_text("tour"), "name": {"vi": "Cha"}})

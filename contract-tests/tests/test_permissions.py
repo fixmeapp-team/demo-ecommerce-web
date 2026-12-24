@@ -53,7 +53,7 @@ def test_public_operations_need_no_token(anonymous_client, operation):
 
 
 def test_sign_up_never_creates_an_admin(anonymous_client, customer_client):
-    assert customer_client.user["role"] == "customer"
-    response = customer_client.send_request("updateMe", body={"name": "A", "role": "admin"})
+    assert customer_client.user["roles"] == ["customer"]
+    response = customer_client.send_request("updateMe", body={"first_name": "A", "roles": ["admin"]})
     assert response.status_code in (200, 422)
-    assert customer_client.call_operation("getMe")["role"] == "customer"
+    assert customer_client.call_operation("getMe")["roles"] == ["customer"]
