@@ -1,1 +1,59 @@
 @import "tailwindcss";
+@import "@fontsource/be-vietnam-pro/400.css";
+@import "@fontsource/be-vietnam-pro/500.css";
+@import "@fontsource/be-vietnam-pro/600.css";
+@import "@fontsource/be-vietnam-pro/700.css";
+
+/* Every color, by what it is for. Text colors have at least 4.5:1 contrast on "paper" and "surface". */
+@theme {
+  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #f6f7f4;
+  --color-surface: #ffffff;
+  --color-line: #dde1da;
+  --color-line-strong: #7d877f;
+  --color-ink: #17211d;
+  --color-ink-soft: #55615b;
+
+  --color-brand: #0f5c4a;
+  --color-brand-strong: #0a4336;
+  --color-brand-soft: #e1efea;
+  --color-danger: #b3261e;
+  --color-danger-strong: #8c1d17;
+  --color-danger-soft: #fbeae8;
+  --color-warning: #7a4b00;
+  --color-warning-soft: #fdf1d8;
+
+  --radius-control: 0.5rem;
+  --radius-panel: 0.75rem;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  button:not([aria-disabled="true"]),
+  select {
+    cursor: pointer;
+  }
+
+  dialog::backdrop {
+    background: rgb(23 33 29 / 0.5);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

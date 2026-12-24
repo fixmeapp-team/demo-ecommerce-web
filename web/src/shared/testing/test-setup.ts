@@ -3,6 +3,14 @@ import { cleanup } from "@testing-library/react";
 import { chosenLanguage } from "@/shared/language/language-code";
 import { fakeApi } from "./fake-api";
 
+// jsdom does not open dialogs. Whether the focus stays inside is tested in a real browser.
+HTMLDialogElement.prototype.showModal = function showModal() {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close = function closeDialog() {
+  this.open = false;
+};
+
 // A request that the test did not expect is an error, not a call to a real server.
 beforeAll(() => fakeApi.listen({ onUnhandledFrame: "error" }));
 beforeEach(() => chosenLanguage.writeText("en"));

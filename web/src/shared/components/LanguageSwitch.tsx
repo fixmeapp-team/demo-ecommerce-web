@@ -8,7 +8,7 @@ export function LanguageSwitch() {
   return (
     <select
       aria-label={texts.common.language}
-      className="rounded border px-2 py-1"
+      className="min-h-11 rounded-control border border-line-strong bg-surface px-2"
       value={languageCode}
       onChange={(changeEvent) => chosenLanguage.writeText(changeEvent.target.value)}
     >
