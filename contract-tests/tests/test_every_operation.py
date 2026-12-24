@@ -2,7 +2,14 @@
 
 import uuid
 
-from support.shop_data import CUSTOMER_PASSWORD, ORDER_BODY, ShopData, make_unique_text
+from support.shop_data import (
+    CUSTOMER_PASSWORD,
+    ORDER_BODY,
+    ShopData,
+    make_unique_text,
+    read_demo_account,
+    start_admin_session,
+)
 
 
 def test_every_operation_succeeds_as_documented(shop_contract, anonymous_client, admin_client, shop_data: ShopData):
@@ -83,6 +90,16 @@ def test_every_operation_succeeds_as_documented(shop_contract, anonymous_client,
     assert call(admin_client, "adminListOrders", query={"q": order["code"], "include": "customer,items"})["items"][0]["id"] == order["id"]
     call(customer_client, "cancelMyOrder", {"order_id": shop_data.place_order(customer_client, product)["id"]})
     call(admin_client, "adminCancelOrder", {"order_id": shop_data.place_order(customer_client, product)["id"]})
+
+    # Admin session
+    admin_account = read_demo_account("admin")
+    session = call(anonymous_client, "adminStartSession", expect=201, body={"login": admin_account["email"], "password": admin_account["password"]})
+    assert session["user"]["email"] == admin_account["email"]
+    second_session = start_admin_session(shop_contract, admin_account["email"], admin_account["password"])
+    assert call(second_session, "adminGetSession")["user"] == session["user"]
+    call(second_session, "adminEndSession", expect=204)
+    second_session.expect_problem(401, "unauthenticated", "adminGetSession")
+    assert call(admin_client, "adminGetSession")["user"] == session["user"]
 
     # Removal and sign-out
     call(admin_client, "adminDeleteProduct", product_path, expect=204)

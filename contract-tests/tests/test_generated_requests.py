@@ -11,9 +11,14 @@ from hypothesis import HealthCheck, Phase, seed, settings
 from schemathesis import checks
 from schemathesis.core.failures import AcceptedNegativeData
 
-from support.api_client import BASE_URL, ApiClient
+from support.api_client import ADMIN_WEB_ORIGIN, BASE_URL, ApiClient
 from support.shop_contract import CONTRACT_PATH
-from support.shop_data import CUSTOMER_PASSWORD, ShopData
+from support.shop_data import (
+    CUSTOMER_PASSWORD,
+    ShopData,
+    read_demo_account,
+    start_admin_session,
+)
 
 FUZZ_SEED = int(os.environ.get("FUZZ_SEED", "1"))
 FUZZ_EXAMPLE_COUNT = int(os.environ.get("FUZZ_EXAMPLES", "20"))
@@ -32,7 +37,10 @@ CONFORMANCE_CHECKS = [
     checks.response_schema_conformance,
 ]
 # Unknown fields in a body, and a PATCH without any field, which changes nothing.
-IGNORED_WRONG_DATA = ("object with unexpected properties", "Missing request body", "fewer properties than allowed by minProperties")
+# The session cookie is not missing: the tests add it to every request.
+IGNORED_WRONG_DATA = (
+    "object with unexpected properties", "Missing request body", "fewer properties than allowed by minProperties", "`admin_session` at cookie", "`admin_session` in cookie",
+)  # fmt: skip
 api_schema = schemathesis.openapi.from_path(CONTRACT_PATH)
 # Only the contract's own methods: PHP's development server answers 501 to newer
 # ones, such as QUERY, before the backend sees the request.
@@ -63,6 +71,7 @@ class FuzzTargets:
     def __init__(self, shop_data: ShopData) -> None:
         self.shop_data = shop_data
         self.customer_client = shop_data.register_customer()
+        self.admin_account = read_demo_account("admin")
         self.path_values_map: dict[str, dict[str, str]] = {}
 
     def make_headers(self, case: schemathesis.Case) -> dict[str, str]:
@@ -72,9 +81,12 @@ class FuzzTargets:
                 "login", body={"login": self.customer_client.user["email"], "password": CUSTOMER_PASSWORD}
             )
             return {"Authorization": f"Bearer {auth_token['access_token']}"}
-        is_admin = case.operation.path.startswith("/v1/admin/")
-        client = self.shop_data.admin_client if is_admin else self.customer_client
-        return {"Authorization": client.make_headers()["Authorization"]}
+        if not case.operation.path.startswith("/v1/admin/"):
+            return {"Authorization": self.customer_client.make_headers()["Authorization"]}
+        client = self.shop_data.admin_client
+        if case.operation.label == "DELETE /v1/admin/session":
+            client = start_admin_session(self.shop_data.shop_contract, self.admin_account["email"], self.admin_account["password"])
+        return {"Cookie": client.make_headers()["Cookie"], "Origin": ADMIN_WEB_ORIGIN}
 
     def find_path_values(self, case: schemathesis.Case) -> dict[str, str]:
         operation_label = case.operation.label

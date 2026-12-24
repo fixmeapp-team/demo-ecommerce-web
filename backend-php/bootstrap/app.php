@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AllowAdminCookie;
 use App\Http\Middleware\AssignTraceId;
 use App\Http\Middleware\HandleIdempotencyKey;
 use App\Http\Middleware\RejectMalformedJson;
@@ -29,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend([
             AssignTraceId::class,
             SetRequestLanguage::class,
+            AllowAdminCookie::class,
         ]);
         $middleware->append([
             RejectMalformedJson::class,

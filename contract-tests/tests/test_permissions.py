@@ -26,7 +26,8 @@ def make_options(operation) -> dict:
 
 
 def test_admin_operations_are_protected():
-    assert all(operation.needs_token for operation in OPERATIONS if operation.needs_admin)
+    public_operations = {operation.operation_id for operation in OPERATIONS if operation.is_admin_area and not operation.needs_token}
+    assert public_operations == {"adminStartSession"}
 
 
 @pytest.mark.parametrize("operation", PROTECTED_OPERATIONS, ids=name_operation)
@@ -40,7 +41,7 @@ def test_customers_cannot_use_admin_operations(plain_customer, operation):
     plain_customer.expect_problem(403, "forbidden", operation.operation_id, ID_VALUES, **make_options(operation))
 
 
-@pytest.mark.parametrize("operation", [operation for operation in PROTECTED_OPERATIONS if operation.operation_id != "logout"], ids=name_operation)
+@pytest.mark.parametrize("operation", [operation for operation in PROTECTED_OPERATIONS if operation.operation_id not in ("logout", "adminEndSession")], ids=name_operation)
 def test_the_right_role_gets_through(plain_customer, admin_client, operation):
     client = admin_client if operation.needs_admin else plain_customer
     assert client.send_request(operation.operation_id, ID_VALUES, **make_options(operation)).status_code not in (401, 403)

@@ -7,6 +7,7 @@ use App\Http\Resources\BaseResource;
 use App\Jobs\BaseJob;
 use App\Models\BaseModel;
 use App\Providers\BaseServiceProvider;
+use Modules\UserAccount\Models\AdminSession;
 
 /*
 | Shape rules from docs/architecture/backend-php-structure.md.
@@ -76,7 +77,8 @@ foreach ($baseClassRules as $ruleName => [$folderPattern, $namespacePattern, $ba
             ->expect($namespacePattern)
             ->classes()
             ->toExtend($baseClass)
-            ->ignoring($baseClass);
+            // A row of Sanctum's table, which has its own parent class.
+            ->ignoring([$baseClass, AdminSession::class]);
     } else {
         test($ruleName)->skip("No module has a {$folderPattern} folder yet.");
     }
