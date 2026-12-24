@@ -6,6 +6,7 @@ namespace Modules\OrderProcessing\Models;
 
 use App\Enums\CurrencyCode;
 use App\Models\BaseModel;
+use App\Models\Market;
 use App\Models\RecordedModel;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,6 +26,7 @@ use Modules\UserAccount\Models\UserAccount;
  * @property string $id
  * @property string $code For people, such as ORD-2612-0042. Never used as a key.
  * @property string $user_id
+ * @property string $market_id Where it was placed. Never changes, like its currency.
  * @property OrderStatus $status
  * @property CurrencyCode $currency
  * @property int $subtotal
@@ -39,6 +41,7 @@ use Modules\UserAccount\Models\UserAccount;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Collection<int, OrderLineItem> $lineItems
+ * @property-read Market $market
  * @property-read UserAccount $customerAccount
  */
 #[UseFactory(SalesOrderFactory::class)]
@@ -50,8 +53,21 @@ final class SalesOrder extends BaseModel implements RecordedModel
     protected $table = 'orders';
 
     protected $fillable = [
-        'code', 'user_id', 'status', 'currency', 'subtotal', 'shipping_fee', 'total', 'shipping_address', 'note',
+        'code', 'user_id', 'market_id', 'status', 'currency', 'subtotal', 'shipping_fee', 'total', 'shipping_address', 'note',
     ];
+
+    /** Every answer about an order names its market. */
+    protected $with = ['market'];
+
+    /**
+     * The orders of one market, or of all.
+     *
+     * @return Builder<self>
+     */
+    public static function queryForMarket(?Market $market): Builder
+    {
+        return self::query()->when($market, fn (Builder $orderBuilder, Market $chosenMarket) => $orderBuilder->where('market_id', $chosenMarket->id));
+    }
 
     /**
      * One user's orders. Another user's order is then simply not found.
@@ -69,6 +85,14 @@ final class SalesOrder extends BaseModel implements RecordedModel
     public function lineItems(): HasMany
     {
         return $this->hasMany(OrderLineItem::class, 'order_id')->orderBy('id');
+    }
+
+    /**
+     * @return BelongsTo<Market, $this>
+     */
+    public function market(): BelongsTo
+    {
+        return $this->belongsTo(Market::class, 'market_id');
     }
 
     /**

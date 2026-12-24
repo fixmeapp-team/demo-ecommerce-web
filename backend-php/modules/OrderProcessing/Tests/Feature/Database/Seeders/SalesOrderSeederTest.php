@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Services\CurrentMarket;
 use App\Services\DemoFixture;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Validator;
@@ -35,7 +36,10 @@ it('has orders in every status, with codes that count up and the right timestamp
 
 it('uses only addresses and notes that the API accepts', function () {
     foreach (app(DemoFixture::class)->getRows('orders') as $orderRow) {
-        $rowValidator = Validator::make($orderRow, (new PlaceOrderRequest)->rules());
+        $currentMarket = new CurrentMarket;
+        $currentMarket->choose($orderRow['market_code']);
+        $placeRequest = new PlaceOrderRequest($orderRow);
+        $rowValidator = Validator::make($orderRow, $placeRequest->rules($currentMarket));
 
         expect($rowValidator->errors()->all())->toBe([]);
     }

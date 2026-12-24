@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Models\Market;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Modules\OrderProcessing\Enums\OrderStatus;
 use Modules\OrderProcessing\Models\SalesOrder;
 use Modules\ProductCatalog\Models\ProductItem;
+use Modules\ProductCatalog\Models\ProductListing;
 use Modules\UserAccount\Models\UserAccount;
 
 uses(RefreshDatabase::class);
@@ -25,6 +27,7 @@ function makeOrderBody(array $addressOverrideMap = []): array
         'phone' => '+84901234567',
         'address_line_1' => '12 Lý Tự Trọng',
         'city' => 'Hồ Chí Minh',
+        'country_code' => 'VN',
         ...$addressOverrideMap,
     ]];
 }
@@ -62,14 +65,16 @@ describe('POST /v1/me/orders', function () {
         $orderJson = placeTestOrder([...makeOrderBody(), 'note' => 'Call first'])
             ->assertCreated()
             ->assertExactJsonStructure([
-                'id', 'code', 'user_id', 'status', 'currency', 'subtotal', 'shipping_fee', 'total',
-                'shipping_address' => ['recipient_name', 'phone', 'address_line_1', 'address_line_2', 'city'],
+                'id', 'code', 'user_id', 'status', 'market_code', 'currency', 'subtotal', 'shipping_fee', 'total',
+                'shipping_address' => ['recipient_name', 'phone', 'address_line_1', 'address_line_2', 'city', 'region', 'postal_code', 'country_code'],
                 'note', 'paid_at', 'shipped_at', 'delivered_at', 'canceled_at',
                 'items' => ['*' => ['id', 'product_id', 'sku', 'name', 'unit_price', 'quantity', 'line_total']],
                 'created_at', 'updated_at',
             ])
             ->assertJsonPath('status', 'pending_payment')
             ->assertJsonPath('user_id', $this->currentUser->id)
+            ->assertJsonPath('market_code', 'vn')
+            ->assertJsonPath('currency', 'VND')
             ->assertJsonPath('subtotal', 230_000)
             ->assertJsonPath('shipping_fee', 0)
             ->assertJsonPath('total', 230_000)
@@ -109,6 +114,9 @@ describe('POST /v1/me/orders', function () {
         'local phone' => [['phone' => '0901234567'], 'shipping_address.phone', 'invalid_phone'],
         'no address line' => [['address_line_1' => null], 'shipping_address.address_line_1', 'required'],
         'no city' => [['city' => null], 'shipping_address.city', 'required'],
+        'no country' => [['country_code' => null], 'shipping_address.country_code', 'required'],
+        'another country' => [['country_code' => 'US', 'region' => 'CA', 'postal_code' => '94016'], 'shipping_address.country_code', 'not_supported'],
+        'long postal code' => [['postal_code' => str_repeat('1', 21)], 'shipping_address.postal_code', 'too_long'],
         'long city' => [['city' => str_repeat('a', 101)], 'shipping_address.city', 'too_long'],
     ]);
 
@@ -166,6 +174,84 @@ describe('POST /v1/me/orders', function () {
         $productItem->delete();
 
         $this->getJson("/v1/me/orders/{$orderJson['id']}")->assertOk()->assertExactJson($orderJson);
+    });
+});
+
+describe('orders in another market', function () {
+    beforeEach(function () {
+        $this->productItem = ProductItem::factory()->withListing(['price' => 490_000, 'name' => 'Loa'])->create(['stock_quantity' => 5]);
+        ProductListing::factory()->for($this->productItem)->create(['price' => 1999, 'name' => 'Speaker']);
+        $this->sendTo = function (string $marketCode, string $httpMethod, string $urlPath, array $requestBody = [], ?string $idempotencyKey = null) {
+            $this->app->forgetScopedInstances();
+
+            return $this->json($httpMethod, $urlPath, $requestBody, ['X-Market' => $marketCode, 'Idempotency-Key' => $idempotencyKey ?? (string) Str::uuid()]);
+        };
+        $this->addressInUtah = ['city' => 'Provo', 'region' => 'UT', 'postal_code' => '84601', 'country_code' => 'US', 'phone' => '+18015550123'];
+        ($this->sendTo)('intl', 'POST', '/v1/me/cart/items', ['product_id' => $this->productItem->id, 'quantity' => 2])->assertOk();
+    });
+
+    it('are placed, shown and paid in its currency, from any market', function () {
+        ($this->sendTo)('vn', 'POST', '/v1/me/cart/items', ['product_id' => $this->productItem->id])->assertOk();
+        $worldOrder = ($this->sendTo)('intl', 'POST', '/v1/me/orders', makeOrderBody($this->addressInUtah))
+            ->assertCreated()
+            ->assertHeader('Content-Market', 'intl')
+            ->assertJsonPath('market_code', 'intl')
+            ->assertJsonPath('currency', 'USD')
+            ->assertJsonPath('total', 3998)
+            ->assertJsonPath('items.0.name', 'Speaker')
+            ->assertJsonPath('shipping_address.region', 'UT')
+            ->assertJsonPath('shipping_address.postal_code', '84601')
+            ->assertJsonPath('shipping_address.country_code', 'US')
+            ->json();
+        ($this->sendTo)('vn', 'POST', '/v1/me/orders', makeOrderBody())->assertCreated()->assertJsonPath('total', 490_000);
+
+        ($this->sendTo)('vn', 'GET', '/v1/me/orders?sort=created_at')
+            ->assertJsonPath('items.*.market_code', ['intl', 'vn'])->assertJsonPath('items.*.currency', ['USD', 'VND']);
+        ($this->sendTo)('vn', 'POST', "/v1/me/orders/{$worldOrder['id']}/pay", ['payment_method' => 'fake_card'])
+            ->assertOk()->assertJsonPath('status', 'paid')->assertJsonPath('currency', 'USD');
+        ($this->sendTo)('vn', 'POST', "/v1/me/orders/{$worldOrder['id']}/cancel")->assertOk();
+        expect($this->productItem->refresh()->stock_quantity)->toBe(4);
+    });
+
+    it('never change when the listing or the market does', function () {
+        $orderJson = ($this->sendTo)('intl', 'POST', '/v1/me/orders', makeOrderBody($this->addressInUtah))->assertCreated()->json();
+        $this->productItem->productListings()->update(['price' => 5, 'name' => 'Other']);
+        Market::query()->where('code', 'intl')->update(['is_active' => false]);
+
+        ($this->sendTo)('vn', 'GET', "/v1/me/orders/{$orderJson['id']}")->assertOk()->assertExactJson($orderJson);
+    });
+
+    it('check the address for its country', function (array $addressOverrideMap, ?string $fieldName, ?string $errorCode) {
+        $testResponse = ($this->sendTo)('intl', 'POST', '/v1/me/orders', makeOrderBody([...$this->addressInUtah, ...$addressOverrideMap]));
+
+        if ($fieldName === null) {
+            $testResponse->assertCreated();
+        } else {
+            $testResponse->assertUnprocessable()->assertJsonCount(1, 'errors')
+                ->assertJsonPath('errors.0.field', "shipping_address.{$fieldName}")->assertJsonPath('errors.0.code', $errorCode);
+        }
+    })->with([
+        'complete' => [[], null, null],
+        'long ZIP code' => [['postal_code' => '84601-1234'], null, null],
+        'no state' => [['region' => null], 'region', 'required'],
+        'no ZIP code' => [['postal_code' => ''], 'postal_code', 'required'],
+        'wrong ZIP code' => [['postal_code' => '8460'], 'postal_code', 'invalid_format'],
+        'Canadian postal code' => [['country_code' => 'CA', 'region' => 'ON', 'postal_code' => 'k1a 0b1'], null, null],
+        'British postal code' => [['country_code' => 'GB', 'region' => null, 'postal_code' => 'SW1A 1AA'], null, null],
+        'country without postal codes' => [['country_code' => 'HK', 'region' => null, 'postal_code' => null], null, null],
+        'country with its own market' => [['country_code' => 'VN'], 'country_code', 'not_supported'],
+        'no such country' => [['country_code' => 'ZZ'], 'country_code', 'not_supported'],
+        'lowercase country' => [['country_code' => 'fr'], 'country_code', 'not_supported'],
+        'country as a list' => [['country_code' => ['US']], 'country_code', 'invalid_type'],
+    ]);
+
+    it('are different requests, also with the same key', function () {
+        ($this->sendTo)('vn', 'POST', '/v1/me/cart/items', ['product_id' => $this->productItem->id])->assertOk();
+        $orderBody = makeOrderBody($this->addressInUtah);
+        $orderId = ($this->sendTo)('intl', 'POST', '/v1/me/orders', $orderBody, 'click')->assertCreated()->json('id');
+
+        ($this->sendTo)('vn', 'POST', '/v1/me/orders', $orderBody, 'click')->assertConflict()->assertJsonPath('code', 'idempotency_key_reused');
+        ($this->sendTo)('intl', 'POST', '/v1/me/orders', $orderBody, 'click')->assertOk()->assertJsonPath('id', $orderId);
     });
 });
 

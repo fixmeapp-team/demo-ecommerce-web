@@ -40,7 +40,7 @@ def base_queries(admin_client, shop_data) -> dict[str, dict]:
     # Enough users for some pages.
     for _ in range(PAGE_SIZE):
         shop_data.register_customer()
-    return {"adminListChanges": {"filter[target_id]": product["id"]}, "adminListProducts": {"market": "vn"}}
+    return {"adminListChanges": {"filter[target_id]": product["id"]}, "adminListProducts": {"market": "vn"}, "adminListOrders": {"market": "vn"}}
 
 
 @pytest.fixture

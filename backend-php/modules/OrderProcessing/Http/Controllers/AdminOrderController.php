@@ -23,7 +23,7 @@ final class AdminOrderController extends BaseController
 {
     public function listOrders(ListAdminSalesOrderRequest $listRequest, CursorPaginator $cursorPaginator): JsonResponse
     {
-        return $cursorPaginator->paginate(SalesOrder::query(), $listRequest->getListQuery())
+        return $cursorPaginator->paginate(SalesOrder::queryForMarket($listRequest->getMarket()), $listRequest->getListQuery())
             ->makeJsonResponse(SalesOrderResource::class, $listRequest);
     }
 

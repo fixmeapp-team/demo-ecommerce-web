@@ -89,12 +89,17 @@ final class HandleIdempotencyKey
     }
 
     /**
-     * SHA-256 of method, path and body, one per line (contracts/database.md):
-     * the other backends must find the same hash.
+     * SHA-256 of method, path, body and, where the answer depends on it, the
+     * market, one per line (contracts/database.md): the other backends must
+     * find the same hash.
      */
     private function makeRequestHash(Request $request): string
     {
-        return hash('sha256', implode("\n", [$request->method(), '/'.$request->path(), $request->getContent()]));
+        $marketCode = $request->attributes->get(SetRequestMarket::ATTRIBUTE_NAME);
+
+        return hash('sha256', implode("\n", [
+            $request->method(), '/'.$request->path(), $request->getContent(), ...($marketCode === null ? [] : [$marketCode]),
+        ]));
     }
 
     /**

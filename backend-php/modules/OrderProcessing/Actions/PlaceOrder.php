@@ -65,7 +65,7 @@ final class PlaceOrder
             $lineAttributeItems[] = [
                 'product_id' => $productItem->id,
                 'sku' => $productItem->sku,
-                'name' => [$market->getLanguage()->value => $productListing->name],
+                'name' => $productListing->name,
                 'unit_price' => $productListing->price,
                 'quantity' => $cartItem->quantity,
                 'line_total' => $productListing->price * $cartItem->quantity,
@@ -76,6 +76,7 @@ final class PlaceOrder
         $salesOrder = SalesOrder::query()->create([
             'code' => $this->orderCodeGenerator->generate(now()),
             'user_id' => $userId,
+            'market_id' => $market->id,
             'status' => OrderStatus::PendingPayment,
             'currency' => $market->currency,
             'subtotal' => $orderSubtotal,

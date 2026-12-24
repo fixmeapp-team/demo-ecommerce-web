@@ -15,11 +15,15 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class SetRequestMarket
 {
+    /** For what runs later in the same request and depends on the market. */
+    public const string ATTRIBUTE_NAME = 'market_code';
+
     public function __construct(private readonly CurrentMarket $currentMarket) {}
 
     public function handle(Request $request, Closure $next): Response
     {
         $requestMarket = $this->currentMarket->choose($request->header(CurrentMarket::HEADER_NAME));
+        $request->attributes->set(self::ATTRIBUTE_NAME, $requestMarket->code);
 
         $response = $next($request);
         $response->headers->set('Content-Market', $requestMarket->code);

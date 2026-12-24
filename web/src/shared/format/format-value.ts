@@ -37,3 +37,8 @@ export function formatPersonName(personName: PersonName, languageCode: LanguageC
     languageCode === "vi" ? [lastName, middleName, firstName] : [firstName, middleName, lastName];
   return nameParts.filter(Boolean).join(" ");
 }
+
+/** The name of a country, such as `Hoa Kỳ` for `US`. */
+export function formatCountry(countryCode: string, languageCode: LanguageCode): string {
+  return new Intl.DisplayNames([languageCode], { type: "region" }).of(countryCode) ?? countryCode;
+}

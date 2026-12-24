@@ -24,6 +24,7 @@ final class MarketResource extends BaseResource
             'name' => $this->resource->name,
             'locale' => $this->resource->locale,
             'currency' => $this->resource->currency->value,
+            'country_code' => $this->resource->country_code,
             'is_default' => $this->resource->is_default,
         ];
     }

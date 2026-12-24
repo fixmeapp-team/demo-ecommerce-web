@@ -5,6 +5,7 @@ All changes to `openapi.yaml`. Within `/v1`, only additive changes are allowed.
 ## Unreleased
 
 ### Added
+- Orders in each market (#83): `placeOrder` takes `X-Market`, `Order` has `market_code`, addresses have `region`, `postal_code` and `country_code`, `Market` has `country_code`, and the admin list takes `market`.
 - A cart in each market (#82): the cart endpoints take `X-Market`, and `Cart` has `market_code`.
 - Admins offer products in each market on its own (#81): `PUT` and `DELETE /v1/admin/products/{product_id}/listings/{market_code}`, `listings` in `AdminProduct`, and `market` and `filter[is_offered]` in the admin list.
 - Listings (#80): the table `product_listings`, with the name, description, price and visibility of a product in each market.
@@ -27,6 +28,7 @@ All changes to `openapi.yaml`. Within `/v1`, only additive changes are allowed.
 - `NoStore` header: `Cache-Control` must include `no-store`; other directives may follow.
 
 ### Changed
+- `country_code` of a shipping address is required, and `name` of an order's item is plain text in the language of its market (#83). Sorting the admin list of orders by `total` needs `market`. The market is part of what an `Idempotency-Key` stands for.
 - `subtotal` and `total` of a cart leave out items that are not available (#82). `carts` has one row per user and market.
 - `name`, `description`, `price`, `currency` and `is_active` leave `AdminProduct`, `CreateProductRequest`, `UpdateProductRequest` and the table `products` (#81): they are in the listings. Creating a product takes at least one. In the admin list, sorting by `price` or `name` needs `market`, and `filter[is_active]` and `filter[missing_language]` are gone. `names_missing` counts categories only. The change log names the market: `price.intl`.
 - The shop shows each market its own products (#80): `name` and `description` of `Product`, and `name` of a cart's product, are plain text in the market's language, `price` and `currency` are the market's. Search, filters and sorting follow the market, and a cursor belongs to it. Categories without a name in the market's language are not listed; as `category` of a product they are `null`.
