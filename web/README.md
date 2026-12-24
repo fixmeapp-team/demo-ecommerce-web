@@ -16,6 +16,7 @@ From the repository root. Node.js is not needed on your machine.
 | `./dev lint web` | Formatting (Prettier), lint (Oxlint) and types |
 | `./dev npm run format` | Fixes formatting |
 | `./dev npm run test:watch` | Tests, again after every change |
+| `./dev npm run generate:api` | Makes the API types again. Run it after every change to `contracts/openapi.yaml`; CI checks it. |
 | `./dev build-web` | Production build in `web/dist` |
 | `./dev npm install <package>` | Adds a library |
 

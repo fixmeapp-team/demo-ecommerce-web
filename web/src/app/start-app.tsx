@@ -1,7 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
+import { createQueryClient } from "@/shared/api/query-client";
 import { MissingSettingError, readAppSettings } from "@/shared/settings/app-settings";
+import { AppProviders } from "./AppProviders";
 import { appRoutes } from "./app-routes";
 import { WrongSettingPage } from "./pages/WrongSettingPage";
 
@@ -16,7 +18,9 @@ export function startApp(rootElement: HTMLElement, environmentMap: Record<string
   }
   appRoot.render(
     <StrictMode>
-      <RouterProvider router={createBrowserRouter(appRoutes)} />
+      <AppProviders queryClient={createQueryClient()}>
+        <RouterProvider router={createBrowserRouter(appRoutes)} />
+      </AppProviders>
     </StrictMode>,
   );
   return appRoot;

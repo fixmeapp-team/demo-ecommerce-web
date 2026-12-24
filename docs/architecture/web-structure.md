@@ -34,6 +34,24 @@ Create a folder when the first file needs it.
 5. **No text in components.** Interface texts are in `shared/language`, in Vietnamese and English.
 6. **Admin pages load on demand**, so that customers do not download them.
 
+## Calling the API
+
+```ts
+const { data } = useQuery({
+  queryKey: ["product", productId],
+  queryFn: () => readAnswer(shopApi.GET("/v1/products/{product_id}", { params: { path: { product_id: productId } } })),
+});
+```
+
+1. Paths, parameters and answers are typed from the contract.
+2. Every failure is an `ApiProblem` with the contract's `code`. Show it with `describeProblem`; the API's texts are already in the user's language.
+3. `401 unauthenticated` ends the session everywhere. No page has to handle it.
+4. Reading is repeated twice after a network or server failure. Writing is never repeated.
+5. Use `usePagedList` for lists. It handles cursors, double clicks and expired cursors.
+6. Dates, money and names go through `shared/format`; texts written by admins through `translate` of `useLanguage`.
+
+In tests, `answerRequest("get", "/v1/products", …)` plays the backend. A request without an answer fails the test.
+
 ## Names
 
 The `naming-conventions` skill applies: functions start with a verb and names have two words. For React:

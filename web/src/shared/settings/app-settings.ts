@@ -13,6 +13,13 @@ export class MissingSettingError extends Error {
   }
 }
 
+/** An address to which paths can be added: without spaces, and without a slash at the end. */
+export function normalizeAddress(webAddress: unknown): string {
+  return String(webAddress ?? "")
+    .trim()
+    .replace(/\/+$/, "");
+}
+
 /** Reads the settings once, so that a wrong one is reported at the start and not by the first request. */
 export function readAppSettings(environmentMap: Record<string, unknown>): AppSettings {
   const apiAddress = String(environmentMap.VITE_API_URL ?? "").trim();
@@ -22,5 +29,5 @@ export function readAppSettings(environmentMap: Record<string, unknown>): AppSet
   if (!/^https?:\/\//.test(apiAddress) || !URL.canParse(apiAddress)) {
     throw new MissingSettingError("VITE_API_URL", `is not a web address: ${apiAddress}`);
   }
-  return { apiBaseUrl: apiAddress.replace(/\/+$/, "") };
+  return { apiBaseUrl: normalizeAddress(apiAddress) };
 }
