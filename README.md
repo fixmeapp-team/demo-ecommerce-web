@@ -8,7 +8,7 @@ A small online shop built three times, with one API and one database: the same R
 | PHP backend (reference) | [`backend-php/`](backend-php/) | Laravel 13, PHP 8.4 | Every v1 endpoint |
 | Rust backend | [`backend-rust/`](backend-rust/) | Laravel for Rust (beta) | Not started |
 | Go backend | [`backend-go/`](backend-go/) | Laravel for Go (beta) | Not started |
-| Web app | [`web/`](web/) | React + Vite | Not started |
+| Web app | [`web/`](web/) | React + Vite | In progress |
 | Dev environment | [`dev-docker/`](dev-docker/) | Docker Compose + MySQL 8.4 | Ready |
 
 ## Requirements

@@ -1,0 +1,60 @@
+# Structure of the web app
+
+`web/` is one React app (client only) with two areas: the storefront at `/` and the admin dashboard at `/admin`. It talks to any of the backends through the contract, and knows nothing about which one.
+
+## Folders
+
+```
+web/src/
+  main.tsx        starts the app
+  app/            routes, page layouts, providers, error pages, styles
+  features/       one folder per part of the shop
+    catalog/      browse and search products
+    account/      sign up, sign in, profile
+    cart/
+    order/        checkout, payment, order history
+    admin/        products, categories and orders for admins
+  shared/         used by several features; knows nothing about any of them
+    api/          the client, and the types generated from the contract
+    components/   buttons, fields, tables, dialogs
+    language/     interface texts and the chosen language
+    format/       money, dates, names
+    settings/     VITE_* settings
+    testing/      helpers for tests
+```
+
+Create a folder when the first file needs it.
+
+## Rules
+
+1. **Imports go one way**: `app` → `features` → `shared`. A feature may use another feature (checkout reads the cart), but never in a circle. The linter refuses circles.
+2. **A page calls the API through the hooks of its feature** (`features/<name>/<name>-api.ts`), never with `fetch`.
+3. **Server data lives in TanStack Query**, not in component state. Filters, search and sorting live in the address, so that Back, reload and shared links keep them.
+4. **The API decides.** The app checks fields early to save the user a round trip, but the backend's answer is what counts. Totals come from the API.
+5. **No text in components.** Interface texts are in `shared/language`, in Vietnamese and English.
+6. **Admin pages load on demand**, so that customers do not download them.
+
+## Names
+
+The `naming-conventions` skill applies: functions start with a verb and names have two words. For React:
+
+| What | Rule | Example |
+|---|---|---|
+| Component | PascalCase noun with two words, like a type. One main component per file, named after it. | `ProductCard.tsx` |
+| Hook | `use` counts as the verb | `useProductList` |
+| Component props | `<Component>Props` | `ProductCardProps` |
+| Other files | kebab-case | `api-client.ts` |
+| Test | next to the file it tests | `ProductCard.test.tsx` |
+| Folders | One word is fine, as in Laravel modules | `catalog` |
+
+Names fixed by React, HTML, a library or the contract stay as they are: `children`, `onClick`, `label`, `items`, `next_cursor`.
+
+## Tests
+
+| Level | Tool | Tests |
+|---|---|---|
+| Unit | Vitest | Functions: formatting, error handling, conversions |
+| Component | Vitest, Testing Library | Pages and components as a user sees them, against a fake API (MSW) |
+| End-to-end | Playwright | Main journeys in a real browser against a real backend |
+
+Find elements by role and name, as a user or a screen reader would.
