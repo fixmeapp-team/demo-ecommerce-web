@@ -1,17 +1,25 @@
+import { useParams } from "react-router";
 import type { Order } from "@/shared/api/contract-models";
 import { ButtonLink } from "@/shared/components/ActionButton";
 import { NoticeMessage } from "@/shared/components/NoticeMessage";
 import { PageHeading } from "@/shared/components/PageHeading";
 import { formatDateTime } from "@/shared/format/format-value";
 import { useLanguage } from "@/shared/language/use-language";
-import { useCancelOrder } from "./order-api";
+import { useCancelOrder, useMyOrder } from "./order-api";
 import { OrderActionButton } from "./OrderActionButton";
 import { OrderLoader } from "./OrderLoader";
 import { OrderSections } from "./OrderSections";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 
 export function OrderPage() {
-  return <OrderLoader renderOrder={(shownOrder) => <OrderDetails shownOrder={shownOrder} />} />;
+  const { orderId = "" } = useParams();
+  const orderQuery = useMyOrder(orderId);
+  return (
+    <OrderLoader
+      orderQuery={orderQuery}
+      renderOrder={(shownOrder) => <OrderDetails shownOrder={shownOrder} />}
+    />
+  );
 }
 
 type OrderDetailsProps = { shownOrder: Order };

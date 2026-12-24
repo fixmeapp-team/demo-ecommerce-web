@@ -33,6 +33,18 @@ export const appRoutes: RouteObject[] = [
             lazy: async () => ({ Component: (await import("@/features/admin/DashboardPage")).DashboardPage }),
           },
           {
+            path: "/admin/orders",
+            lazy: async () => ({
+              Component: (await import("@/features/admin-order/AdminOrderListPage")).AdminOrderListPage,
+            }),
+          },
+          {
+            path: "/admin/orders/:orderId",
+            lazy: async () => ({
+              Component: (await import("@/features/admin-order/AdminOrderPage")).AdminOrderPage,
+            }),
+          },
+          {
             path: "/admin/products",
             lazy: async () => ({
               Component: (await import("@/features/admin-catalog/AdminProductListPage")).AdminProductListPage,

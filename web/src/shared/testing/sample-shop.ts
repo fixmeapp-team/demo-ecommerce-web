@@ -131,3 +131,12 @@ export function makeOrder(changedPart: Partial<Order> = {}): Order {
 export function makeAdminProduct(changedPart: Partial<AdminProduct> = {}): AdminProduct {
   return { ...makeProduct(), stock_quantity: 10, is_active: true, ...changedPart };
 }
+
+/** An order as admins see it, with its customer. */
+export function makeAdminOrder(changedPart: Partial<Order> = {}): Order {
+  const { id, first_name, middle_name, last_name, email, phone, phone_country_code } = makeUser();
+  return makeOrder({
+    customer: { id, first_name, middle_name, last_name, email, phone, phone_country_code },
+    ...changedPart,
+  });
+}
