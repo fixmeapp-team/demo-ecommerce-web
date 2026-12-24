@@ -81,7 +81,7 @@ Details the tickets left open, chosen in the contract (#3). Change them in revie
 | How to force a failed fake payment (#10) | `test_outcome: failed` in the pay request. |
 | Admin cancel of a `shipped` order (#11) | Allowed, and puts the stock back. |
 | Auto-cancel of unpaid orders after 30 minutes (#10) | Kept. `POST /v1/me/orders` mentions it; no endpoint changes. |
-| Wrong email or password | `401 invalid_credentials`, never saying which one was wrong. |
+| Wrong username, email or password | `401 invalid_credentials`, never saying which one was wrong. |
 | Password length | At least 8 characters. |
 | Reusing an `Idempotency-Key` with a different body | `409 idempotency_key_reused`. |
-| Unique fields already taken (`email`, `slug`, `sku`) | `422 validation_failed` with field code `already_taken`. |
+| Unique fields already taken (`email`, `username`, `slug`, `sku`) | `422 validation_failed` with field code `already_taken`. |
