@@ -7,16 +7,27 @@ import { showToast } from "@/shared/components/toast-store";
 import { useLanguage } from "@/shared/language/use-language";
 
 type DeleteButtonProps = {
+  /** Without it, "Delete". */
+  label?: string;
+  /** What is shown afterwards. Without it, "Deleted". */
+  doneText?: string;
   question: string;
   explanation: string;
   /** Shown when the API answers `invalid_state`. */
   refusedText?: string;
-  /** Deletes, and leaves the page. */
+  /** The button may be gone afterwards, with its page. */
   onDelete: () => Promise<void>;
 };
 
-export function DeleteButton({ question, explanation, refusedText, onDelete }: DeleteButtonProps) {
+export function DeleteButton({
+  question,
+  explanation,
+  refusedText,
+  onDelete,
+  ...buttonTexts
+}: DeleteButtonProps) {
   const { texts } = useLanguage();
+  const { label = texts.adminCatalog.delete, doneText = texts.adminCatalog.deleted } = buttonTexts;
   const [isAsking, setIsAsking] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [problemText, setProblemText] = useState<string>();
@@ -25,7 +36,8 @@ export function DeleteButton({ question, explanation, refusedText, onDelete }: D
     setIsBusy(true);
     try {
       await onDelete();
-      showToast(texts.adminCatalog.deleted);
+      showToast(doneText);
+      setIsAsking(false);
     } catch (thrownError) {
       const isRefused = refusedText !== undefined && hasProblemCode(thrownError, "invalid_state");
       setProblemText(isRefused ? refusedText : describeProblem(thrownError, texts));
@@ -42,11 +54,11 @@ export function DeleteButton({ question, explanation, refusedText, onDelete }: D
           setIsAsking(true);
         }}
       >
-        {texts.adminCatalog.delete}
+        {label}
       </ActionButton>
       {isAsking && (
         <ConfirmDialog
-          confirmLabel={texts.adminCatalog.delete}
+          confirmLabel={label}
           isBusy={isBusy}
           isDangerous
           title={question}

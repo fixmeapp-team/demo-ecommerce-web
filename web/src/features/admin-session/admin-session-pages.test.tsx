@@ -5,7 +5,13 @@ import { shopApi } from "@/shared/api/api-client";
 import { answerRequest, makeListPage, makeProblem } from "@/shared/testing/fake-api";
 import { findAccessibilityProblems } from "@/shared/testing/find-accessibility-problems";
 import { renderAdminApp, startAdminTestSession } from "@/shared/testing/render-admin-app";
-import { makeAdminProduct, makeAdminSession, makeCategory, makeUser } from "@/shared/testing/sample-shop";
+import {
+  makeAdminProduct,
+  makeAdminSession,
+  makeCategory,
+  makeUser,
+  SAMPLE_MARKETS,
+} from "@/shared/testing/sample-shop";
 
 const SESSION_PATH = "/v1/admin/session";
 type CurrentUser = ReturnType<typeof renderAdminApp>["currentUser"];
@@ -34,6 +40,10 @@ async function enterPassword(currentUser: CurrentUser) {
 }
 
 const findOverview = () => screen.findByRole("heading", { name: "Overview" });
+
+beforeEach(() => {
+  answerRequest("get", "/v1/markets", { items: SAMPLE_MARKETS });
+});
 
 describe("signing in", () => {
   it("asks for the password, then for the code, and opens the page that was asked for", async () => {
@@ -80,6 +90,7 @@ describe("signing in", () => {
     expect(Object.fromEntries(cookieUse)).toEqual({
       "/v1/admin/session": true,
       "/v1/admin/products": true,
+      "/v1/markets": false,
       "/v1/admin/categories": true,
       "/v1/categories": false,
     });
@@ -156,7 +167,7 @@ describe("a session that ends", () => {
     answerRequest("get", "/v1/admin/categories", makeListPage(makeCategory()));
     answerRequest("get", "/v1/admin/products/:productId", makeAdminProduct());
     const renderedApp = renderAdminApp("/products/product-1");
-    const priceInput = await screen.findByLabelText("Price");
+    const priceInput = await screen.findByLabelText(/^Price/);
     await renderedApp.currentUser.clear(priceInput);
     await renderedApp.currentUser.type(priceInput, "5");
     return { ...signIn, ...renderedApp };
@@ -168,13 +179,13 @@ describe("a session that ends", () => {
       makeProblem(401, "unauthenticated"),
     );
     sessionState.current = null;
-    await currentUser.click(screen.getByRole("button", { name: "Save" }));
+    await currentUser.click(screen.getByRole("button", { name: "Save: Việt Nam" }));
     const signInDialog = await screen.findByRole("dialog", { name: "Sign in to the admin area" });
     expect(within(signInDialog).getByText(/Your session has ended/)).toBeVisible();
     await enterPassword(currentUser);
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(getPageAddress()).toBe("/products/product-1");
-    expect(screen.getByLabelText("Price")).toHaveValue("5");
+    expect(screen.getByLabelText(/^Price/)).toHaveValue("5");
   });
 
   it("opens new pages for another admin", async () => {
@@ -186,10 +197,10 @@ describe("a session that ends", () => {
       makeProblem(401, "unauthenticated"),
     );
     sessionState.current = null;
-    await currentUser.click(screen.getByRole("button", { name: "Save" }));
+    await currentUser.click(screen.getByRole("button", { name: "Save: Việt Nam" }));
     await enterPassword(currentUser);
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(await screen.findByLabelText("Price")).not.toHaveValue("5");
+    expect(await screen.findByLabelText(/^Price/)).not.toHaveValue("5");
   });
 
   it("does not end because of a wrong page or a missing right", async () => {
@@ -197,7 +208,7 @@ describe("a session that ends", () => {
     answerRequest("put", "/v1/admin/products/:productId/listings/:marketCode", () =>
       makeProblem(403, "forbidden"),
     );
-    await currentUser.click(screen.getByRole("button", { name: "Save" }));
+    await currentUser.click(screen.getByRole("button", { name: "Save: Việt Nam" }));
     await act(() => delay(50));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });

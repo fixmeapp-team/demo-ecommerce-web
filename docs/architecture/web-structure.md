@@ -17,6 +17,7 @@ web/src/
     admin/        sections and overview of the admin app
     admin-session/  signing in to the admin app, and the end of a session
     admin-catalog/  products and categories for admins
+    admin-market/ the markets, for the other admin pages
     admin-order/  orders for admins
     admin-user/   users, blocking and roles for admins
     admin-settings/  settings of the shop, such as the default language

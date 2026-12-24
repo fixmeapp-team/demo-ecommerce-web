@@ -41,9 +41,10 @@ export function CategoryForm({ loadedCategory, categoryItems }: CategoryFormProp
   const reloadCatalog = useReloadCatalog();
   // What the form was filled with: changes are measured against it.
   const [savedCategory] = useState(loadedCategory);
-  const { register, handleSubmit, setError, setValue, getValues, formState } = useForm<CategoryValues>({
-    defaultValues: makeCategoryValues(loadedCategory),
-  });
+  const { register, handleSubmit, setError, setValue, getValues, control, formState } =
+    useForm<CategoryValues>({
+      defaultValues: makeCategoryValues(loadedCategory),
+    });
   const { errors: fieldErrors } = formState;
 
   // Only two levels: a parent must be a top category, and one with children stays on top.
@@ -108,6 +109,7 @@ export function CategoryForm({ loadedCategory, categoryItems }: CategoryFormProp
           <NoticeMessage tone="danger">{fieldErrors.root.formProblem.message}</NoticeMessage>
         )}
         <NamePairFields
+          control={control}
           pairErrors={fieldErrors.name}
           register={register}
           savedPair={makeCategoryValues(savedCategory).name}

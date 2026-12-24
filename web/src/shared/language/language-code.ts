@@ -31,14 +31,14 @@ export function getDefaultLanguage(): LanguageCode {
   return isLanguageCode(defaultCode) ? defaultCode : FIRST_DEFAULT;
 }
 
-/** Every market has one language. `undefined` without a market, and for a language without interface texts. */
-function findMarketLanguage(): LanguageCode | undefined {
-  const marketLanguage = findCurrentMarket()?.locale.split("-")[0];
-  return isLanguageCode(marketLanguage) ? marketLanguage : undefined;
+/** The language of a locale such as `en-US`. `undefined` for one without interface texts. */
+export function findLanguage(localeTag: string | undefined): LanguageCode | undefined {
+  const languagePart = localeTag?.split("-")[0];
+  return isLanguageCode(languagePart) ? languagePart : undefined;
 }
 
 export function getLanguageCode(): LanguageCode {
-  return findMarketLanguage() ?? findOwnLanguage() ?? getDefaultLanguage();
+  return findLanguage(findCurrentMarket()?.locale) ?? findOwnLanguage() ?? getDefaultLanguage();
 }
 
 /** Tells when either of the two may have changed. Returns the function that stops it. */
