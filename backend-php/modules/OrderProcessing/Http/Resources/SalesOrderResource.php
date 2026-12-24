@@ -9,7 +9,8 @@ use Illuminate\Http\Request;
 use Modules\OrderProcessing\Models\SalesOrder;
 
 /**
- * "Order" in contracts/openapi.yaml. The items are shown when they are loaded.
+ * "Order" in contracts/openapi.yaml. The items and the customer are shown when
+ * they are loaded; only admin endpoints load the customer.
  *
  * @property SalesOrder $resource
  */
@@ -44,6 +45,7 @@ final class SalesOrderResource extends BaseResource
             'delivered_at' => $this->formatTimestamp($this->resource->delivered_at),
             'canceled_at' => $this->formatTimestamp($this->resource->canceled_at),
             'items' => OrderLineItemResource::collection($this->whenLoaded('lineItems')),
+            'customer' => new CustomerSummaryResource($this->whenLoaded('customerAccount')),
             'created_at' => $this->formatTimestamp($this->resource->created_at),
             'updated_at' => $this->formatTimestamp($this->resource->updated_at),
         ];

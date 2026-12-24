@@ -71,6 +71,13 @@ enum FilterValueType: string
             return null;
         }
 
-        return $parsedTime->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+        $utcTime = $parsedTime->setTimezone(new \DateTimeZone('UTC'));
+
+        // The offset can move the time just out of the years the database can compare.
+        return match (true) {
+            (int) $utcTime->format('Y') < 1 => '0001-01-01 00:00:00',
+            (int) $utcTime->format('Y') > 9999 => '9999-12-31 23:59:59',
+            default => $utcTime->format('Y-m-d H:i:s'),
+        };
     }
 }

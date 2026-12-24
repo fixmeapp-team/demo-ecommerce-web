@@ -55,6 +55,7 @@ return [
             'delivered' => 'The order is already delivered.',
             'canceled' => 'The order is already canceled.',
         ],
+        'not_shipped' => 'The order is not shipped yet.',
         'target' => [
             'paid' => 'This order cannot be paid now',
             'shipped' => 'This order cannot be shipped now',

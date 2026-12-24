@@ -148,7 +148,8 @@ backend-php/
         ├── Actions/
         │   ├── PlaceOrder.php                   # one transaction: stock, order, cart
         │   ├── PayOrder.php
-        │   └── CancelOrder.php                  # restores stock
+        │   ├── CancelOrder.php                  # restores stock
+        │   └── ShipOrder.php, DeliverOrder.php
         ├── Jobs/CancelUnpaidOrders.php          # scheduled; calls CancelOrder
         ├── Services/
         │   ├── OrderStatusTransition.php        # the only place status rules live
@@ -158,14 +159,14 @@ backend-php/
         ├── Enums/OrderStatus.php, CancelSource.php, PaymentMethod.php, PaymentOutcome.php
         ├── Models/SalesOrder.php, OrderLineItem.php
         ├── Http/
-        │   ├── Controllers/CustomerOrderController.php
-        │   ├── Requests/PlaceOrderRequest.php, PayOrderRequest.php, ListSalesOrderRequest.php
-        │   └── Resources/SalesOrderResource.php, OrderLineItemResource.php
+        │   ├── Controllers/CustomerOrderController.php, AdminOrderController.php
+        │   ├── Requests/PlaceOrderRequest.php, PayOrderRequest.php, ListSalesOrderRequest.php, …
+        │   └── Resources/SalesOrderResource.php, OrderLineItemResource.php, CustomerSummaryResource.php
         ├── Database/
         │   ├── Migrations/
         │   └── Factories/SalesOrderFactory.php
         ├── Providers/OrderProcessingServiceProvider.php
-        ├── Routes/api_v1.php                    # /v1/me/orders
+        ├── Routes/api_v1.php                    # /v1/me/orders, /v1/admin/orders
         └── Tests/Feature/, Tests/Unit/
 ```
 

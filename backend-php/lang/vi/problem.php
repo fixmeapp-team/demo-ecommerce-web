@@ -53,6 +53,7 @@ return [
             'delivered' => 'Đơn hàng đã được giao.',
             'canceled' => 'Đơn hàng đã bị hủy.',
         ],
+        'not_shipped' => 'Đơn hàng chưa được gửi đi.',
         'target' => [
             'paid' => 'Không thể thanh toán đơn hàng này lúc này',
             'shipped' => 'Không thể gửi đơn hàng này lúc này',

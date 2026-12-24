@@ -15,7 +15,12 @@ final class InvalidOrderStateException extends BaseException
 {
     public function __construct(OrderStatus $currentStatus, private readonly OrderStatus $targetStatus)
     {
-        parent::__construct((string) __("problem.order_state.current.{$currentStatus->value}"));
+        // "Already paid" would not explain why a paid order cannot be delivered.
+        $detailKey = $currentStatus === OrderStatus::Paid && $targetStatus === OrderStatus::Delivered
+            ? 'not_shipped'
+            : "current.{$currentStatus->value}";
+
+        parent::__construct((string) __("problem.order_state.{$detailKey}"));
     }
 
     public function getErrorCode(): string

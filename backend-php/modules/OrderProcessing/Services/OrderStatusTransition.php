@@ -33,6 +33,18 @@ final class OrderStatusTransition
         $this->saveStatus($salesOrder, OrderStatus::Paid, 'paid_at');
     }
 
+    public function markShipped(SalesOrder $salesOrder): void
+    {
+        $this->checkCurrentStatus($salesOrder, OrderStatus::Shipped, [OrderStatus::Paid]);
+        $this->saveStatus($salesOrder, OrderStatus::Shipped, 'shipped_at');
+    }
+
+    public function markDelivered(SalesOrder $salesOrder): void
+    {
+        $this->checkCurrentStatus($salesOrder, OrderStatus::Delivered, [OrderStatus::Shipped]);
+        $this->saveStatus($salesOrder, OrderStatus::Delivered, 'delivered_at');
+    }
+
     public function markCanceled(SalesOrder $salesOrder, CancelSource $cancelSource): void
     {
         $this->checkCurrentStatus($salesOrder, OrderStatus::Canceled, match ($cancelSource) {
