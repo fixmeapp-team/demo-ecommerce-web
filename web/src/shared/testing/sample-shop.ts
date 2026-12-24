@@ -1,4 +1,12 @@
-import type { Cart, CartItem, Category, Order, Product, User } from "@/shared/api/contract-models";
+import type {
+  AdminProduct,
+  Cart,
+  CartItem,
+  Category,
+  Order,
+  Product,
+  User,
+} from "@/shared/api/contract-models";
 
 const SAMPLE_TIME = "2026-12-05T08:30:00Z";
 
@@ -118,4 +126,8 @@ export function makeOrder(changedPart: Partial<Order> = {}): Order {
     updated_at: SAMPLE_TIME,
     ...changedPart,
   };
+}
+
+export function makeAdminProduct(changedPart: Partial<AdminProduct> = {}): AdminProduct {
+  return { ...makeProduct(), stock_quantity: 10, is_active: true, ...changedPart };
 }
