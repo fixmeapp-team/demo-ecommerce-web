@@ -97,6 +97,18 @@ describe('POST /v1/admin/products', function () {
         'active as text' => [['is_active' => 'yes'], 'is_active', 'invalid_type'],
     ]);
 
+    it('stores ids in lowercase, whatever was sent', function () {
+        $categoryId = ProductCategory::factory()->create()->id;
+
+        $productId = $this->postJson('/v1/admin/products', makeProductBody(['category_id' => strtoupper($categoryId)]))
+            ->assertCreated()->assertJsonPath('category_id', $categoryId)->json('id');
+        $this->patchJson("/v1/admin/products/{$productId}", ['category_id' => strtoupper($categoryId)])
+            ->assertOk()->assertJsonPath('category_id', $categoryId);
+        $this->getJson("/v1/admin/products/{$productId}?include=category")->assertJsonPath('category.id', $categoryId);
+        $this->postJson('/v1/admin/categories', ['slug' => 'con', 'name' => ['vi' => 'Con'], 'parent_id' => strtoupper($categoryId)])
+            ->assertCreated()->assertJsonPath('parent_id', $categoryId);
+    });
+
     it('refuses the SKU of any product, deleted ones too', function () {
         ProductItem::factory()->create(['sku' => 'PHN-0001'])->delete();
 

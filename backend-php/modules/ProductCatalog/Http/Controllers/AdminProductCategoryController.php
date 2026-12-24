@@ -39,7 +39,7 @@ final class AdminProductCategoryController extends BaseController
     public function updateCategory(UpdateProductCategoryRequest $updateRequest, SaveProductCategory $saveProductCategory): ProductCategoryResource
     {
         return new ProductCategoryResource(
-            $saveProductCategory->execute($updateRequest->getProductCategory(), $updateRequest->getAttributeMap()),
+            $saveProductCategory->execute($updateRequest->getProductCategory(), $updateRequest->validated()),
         );
     }
 
