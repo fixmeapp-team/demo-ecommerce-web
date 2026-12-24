@@ -16,6 +16,7 @@ use Modules\UserAccount\Console\ResetSecondStepCommand;
 use Modules\UserAccount\Console\ShowDemoCodeCommand;
 use Modules\UserAccount\Http\Middleware\EnsureAdminOrigin;
 use Modules\UserAccount\Http\Middleware\EnsureAdminSession;
+use Modules\UserAccount\Http\Middleware\EnsureRecentPassword;
 use Modules\UserAccount\Models\AdminSession;
 use Modules\UserAccount\Models\UserAccount;
 use Symfony\Component\HttpFoundation\Response;
@@ -29,10 +30,14 @@ final class UserAccountServiceProvider extends BaseServiceProvider
         Relation::enforceMorphMap([UserAccount::MORPH_ALIAS => UserAccount::class]);
         Route::aliasMiddleware('admin', EnsureAdminSession::class);
         Route::aliasMiddleware('admin-origin', EnsureAdminOrigin::class);
+        Route::aliasMiddleware('recent-password', EnsureRecentPassword::class);
 
-        // The secret of an admin session works in its cookie only, never as a bearer token.
+        // The secret of an admin session works in its cookie only, never as a bearer token. Blocking
+        // deletes the tokens, but a sign-in at the same moment could still make a new one.
         Sanctum::authenticateAccessTokensUsing(
-            fn (PersonalAccessToken $accessToken, bool $isValid): bool => $isValid && $accessToken->getAttribute('name') !== AdminSession::TOKEN_NAME,
+            fn (PersonalAccessToken $accessToken, bool $isValid): bool => $isValid
+                && $accessToken->getAttribute('name') !== AdminSession::TOKEN_NAME
+                && $accessToken->tokenable instanceof UserAccount && ! $accessToken->tokenable->isBlocked(),
         );
 
         $this->commands([ResetSecondStepCommand::class, ShowDemoCodeCommand::class]);

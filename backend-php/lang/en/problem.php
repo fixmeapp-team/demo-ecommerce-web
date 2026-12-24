@@ -9,6 +9,7 @@ declare(strict_types=1);
 */
 return [
     'titles' => [
+        'account_blocked' => 'This account is blocked',
         'already_taken' => 'Already taken',
         'bad_request' => 'Invalid request',
         'forbidden' => 'You are not allowed to do this',
@@ -21,6 +22,7 @@ return [
         'method_not_allowed' => 'This method is not allowed here',
         'not_found' => 'Not found',
         'out_of_stock' => 'Some items cannot be ordered',
+        'password_confirmation_required' => 'Enter your password again',
         'payment_failed' => 'The payment was declined',
         'rate_limited' => 'Too many attempts',
         'second_step_required' => 'Enter the code from your authenticator app',
@@ -28,6 +30,7 @@ return [
         'unauthenticated' => 'Sign in to continue',
         'validation_failed' => 'Some fields are invalid',
     ],
+    'account_blocked' => 'An admin has blocked this account. Contact the shop if you think this is a mistake.',
     'invalid_field_count' => ':count field is invalid|:count fields are invalid',
     'failed_health_check_count' => ':count health check failed|:count health checks failed',
     'invalid_cursor' => 'Start again from the first page.',
@@ -50,6 +53,13 @@ return [
         'too_many_items' => 'A cart can hold at most :max different products.',
         'too_deep' => 'Categories can only be one level deep.',
         'too_long' => 'The :attribute must not be longer than :max bytes. Accented letters take 2 or 3 bytes.',
+        'wrong_password' => 'The password is wrong.',
+    ],
+    'user_state' => [
+        'own_account' => 'You cannot block your own account.',
+        'already_blocked' => 'The user is already blocked.',
+        'not_blocked' => 'The user is not blocked.',
+        'own_admin_role' => 'You cannot remove your own admin role.',
     ],
     'order_state' => [
         'current' => [

@@ -556,6 +556,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/session/confirm-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enter the password again
+         * @description Changes that decide who gets in need a password entered in the last 5 minutes (a
+         *     setting), at the sign-in or here. Without it they answer
+         *     `403 password_confirmation_required`.
+         *
+         *     After five wrong passwords the next attempt answers `429` and ends the session.
+         *     Shares its limit with the codes of the second step.
+         */
+        post: operations["adminConfirmPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find users
+         * @description - **Sort**: `created_at`, `first_name`, `last_name`. Default `-created_at`.
+         *     - **Filter**: `filter[role]` (comma for any of several), `filter[is_blocked]`,
+         *       `filter[created_at][gte]`, `filter[created_at][lte]` (the sign-up).
+         *     - **Search**: `q` matches the full name, the email, the username and the phone.
+         *     - **Include**: none. `include_total=true` adds `total_count`.
+         */
+        get: operations["adminListUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a user
+         * @description Their orders are in `GET /v1/admin/orders` with `filter[user_id]`.
+         */
+        get: operations["adminGetUser"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{user_id}/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Block a user
+         * @description Ends all sessions of the user at once and refuses new ones. Orders already placed go
+         *     on. Refused for the own account and for a user who is already blocked.
+         *
+         *     Needs the password of the last 5 minutes, see `POST /v1/admin/session/confirm-password`.
+         */
+        post: operations["adminBlockUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{user_id}/unblock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unblock a user
+         * @description The user can sign in again. Refused for a user who is not blocked.
+         *
+         *     Needs the password of the last 5 minutes, see `POST /v1/admin/session/confirm-password`.
+         */
+        post: operations["adminUnblockUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{user_id}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace the roles of a user
+         * @description Takes the full list, and works at once. The same list again changes nothing. A new
+         *     admin sets up the second step at the first sign-in. Admins cannot remove their own
+         *     `admin` role, so there is always at least one.
+         *
+         *     Needs the password of the last 5 minutes, see `POST /v1/admin/session/confirm-password`.
+         */
+        put: operations["adminSetUserRoles"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/changes": {
         parameters: {
             query?: never;
@@ -979,6 +1117,26 @@ export interface components {
             created_at: components["schemas"]["Timestamp"];
             updated_at: components["schemas"]["Timestamp"];
         };
+        /** @description A user as admins see them. */
+        AdminUser: components["schemas"]["User"] & {
+            blocked_at: components["schemas"]["NullableTimestamp"];
+            /** @description For admins only. The user does not see it. */
+            blocked_reason: string | null;
+            /** @description Every order the user placed, canceled ones too. */
+            order_count: number;
+        };
+        AdminUserList: components["schemas"]["ListPage"] & {
+            items: components["schemas"]["AdminUser"][];
+        };
+        BlockUserRequest: {
+            reason: string;
+        };
+        UserRolesRequest: {
+            roles: components["schemas"]["Role"][];
+        };
+        ConfirmPasswordRequest: {
+            password: string;
+        };
         /** @description The customer who placed an order, as admins see it. */
         CustomerSummary: {
             id: components["schemas"]["Id"];
@@ -1057,10 +1215,12 @@ export interface components {
             id: string;
             /**
              * @description `product.created`, `product.updated`, `product.deleted`, the same for `category`,
-             *     `order.shipped`, `order.delivered`, `order.canceled`. About an admin's sign-in:
+             *     `order.shipped`, `order.delivered`, `order.canceled`, `user.blocked`,
+             *     `user.unblocked`, `user.roles_changed`. About an admin's sign-in:
              *     `admin.signed_in`, `admin.signed_out`, `admin.sign_in_failed`,
              *     `admin.recovery_code_used` (signed in with it), `admin.second_step_set_up` (the
-             *     first sign-in), `admin.second_step_reset`. New ones may be added.
+             *     first sign-in), `admin.second_step_reset`, `admin.password_refused` (wrong when
+             *     asked again). New ones may be added.
              */
             action: string;
             /** @description Who did it. `null` when it was done on the server. */
@@ -1425,6 +1585,49 @@ export interface components {
                 "application/problem+json": components["schemas"]["ProblemDetail"];
             };
         };
+        /**
+         * @description Code `password_confirmation_required`: enter the password again first. Code `forbidden`:
+         *     signed in, but not an admin; or the request does not come from a page of the admin app.
+         *     Code `second_step_required`: signing in is not complete.
+         */
+        RecentPasswordForbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetail"];
+            };
+        };
+        /**
+         * @description Code `invalid_state`: the user is already blocked, or is not blocked; or admins tried to
+         *     block themselves or to remove their own `admin` role.
+         */
+        InvalidUserState: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetail"];
+            };
+        };
+        /** @description Code `validation_failed`. Field error codes: `required`, `invalid_type`, `too_long`. */
+        BlockUserInvalid: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetail"];
+            };
+        };
+        /** @description Code `validation_failed`. Field error codes: `required` (also an empty list), `invalid_type`, `not_supported` (`roles.0`: an unknown role). */
+        UserRolesInvalid: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetail"];
+            };
+        };
         /** @description Code `forbidden`: not an admin any more, or the request does not come from a page of the admin app. */
         AdminSessionForbidden: {
             headers: {
@@ -1589,6 +1792,7 @@ export interface components {
         ProductId: string;
         CartItemId: string;
         OrderId: string;
+        UserId: string;
         /** @description Page size. Outside 1–100 answers `400 bad_request`. */
         Limit: number;
         /**
@@ -1871,6 +2075,15 @@ export interface operations {
                      *       "code": "invalid_credentials"
                      *     }
                      */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Code `account_blocked`: the password is right, but an admin has blocked the account. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
@@ -2596,7 +2809,10 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
-            /** @description Code `forbidden`: the request does not come from a page of the admin app (`Origin`). */
+            /**
+             * @description Code `forbidden`: the request does not come from a page of the admin app (`Origin`).
+             *     Code `account_blocked`: the password is right, but an admin has blocked the account.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2762,6 +2978,222 @@ export interface operations {
             409: components["responses"]["WrongSignInStep"];
             422: components["responses"]["InvalidSignInCode"];
             429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    adminConfirmPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "password": "correct-horse-battery"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ConfirmPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description The password is right. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description Code `validation_failed`. Field error codes: `required`, `invalid_type`, `wrong_password`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    adminListUsers: {
+        parameters: {
+            query?: {
+                /** @description Page size. Outside 1–100 answers `400 bad_request`. */
+                limit?: components["parameters"]["Limit"];
+                /**
+                 * @description `next_cursor` from the previous page. Opaque. Only valid with the same `sort`
+                 *     and filters; otherwise, or when expired or changed, `400 invalid_cursor`.
+                 */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Allowed fields: `created_at`, `first_name`, `last_name`. Default `-created_at`. */
+                sort?: string;
+                /** @description One role, or any of several with a comma. */
+                "filter[role]"?: string;
+                "filter[is_blocked]"?: boolean;
+                "filter[created_at][gte]"?: string;
+                "filter[created_at][lte]"?: string;
+                /** @description Free-text search. What it matches is stated on each endpoint. */
+                q?: components["parameters"]["Search"];
+                /** @description `true` adds `total_count` to the answer. */
+                include_total?: components["parameters"]["IncludeTotal"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of users. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserList"];
+                };
+            };
+            400: components["responses"]["BadListQuery"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    adminGetUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The user. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUser"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    adminBlockUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "reason": "Paid with stolen cards."
+                 *     }
+                 */
+                "application/json": components["schemas"]["BlockUserRequest"];
+            };
+        };
+        responses: {
+            /** @description The user, now blocked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUser"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["RecentPasswordForbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["InvalidUserState"];
+            422: components["responses"]["BlockUserInvalid"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    adminUnblockUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The user, not blocked any more. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUser"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["RecentPasswordForbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["InvalidUserState"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    adminSetUserRoles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "roles": [
+                 *         "customer",
+                 *         "admin"
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["UserRolesRequest"];
+            };
+        };
+        responses: {
+            /** @description The user with the new roles. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUser"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["RecentPasswordForbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["InvalidUserState"];
+            422: components["responses"]["UserRolesInvalid"];
             500: components["responses"]["InternalError"];
         };
     };

@@ -61,6 +61,7 @@ A browser lets a page read answers from another address only when the API allows
 | | |
 |---|---|
 | Allowed origins | `CORS_ALLOWED_ORIGINS`, comma-separated; `http://localhost:5173` (the web app) by default. `ADMIN_WEB_ORIGINS`, the same for the admin app; `http://localhost:5174` by default. Never `*`. |
+| Methods | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` |
 | Request headers | `Accept`, `Accept-Language`, `Authorization`, `Content-Type`, `Idempotency-Key` |
 | Readable response headers | `Content-Language`, `Retry-After` |
 | Cookies | Only for `/v1/admin` paths and only from `ADMIN_WEB_ORIGINS` (`Access-Control-Allow-Credentials: true`). Everywhere else callers send a bearer token |
@@ -97,6 +98,13 @@ The codes are TOTP (RFC 6238) with SHA-1, six digits and 30 seconds. The codes o
 An admin who lost the app and the recovery codes needs someone with access to the server: `php artisan admin:reset-second-step <username or email>`. The next sign-in starts the setup again.
 
 The secrets are encrypted with `TWO_FACTOR_KEY`, the same on every backend. Keep a copy: without it, every admin has to set up the app again.
+
+### Users
+
+1. A blocked user is signed out everywhere at once, and cannot sign in: `403 account_blocked`, only after the right password. The reason is for admins only. Orders already placed go on.
+2. Blocking, unblocking and changing roles need a password entered within `ADMIN_PASSWORD_MINUTES` (5), at the sign-in or with `POST /v1/admin/session/confirm-password`. Else `403 password_confirmation_required`.
+3. Admins cannot block themselves or remove their own `admin` role. As these changes happen one at a time, there is always at least one admin.
+4. Admins cannot see or set passwords, delete users or change their names, emails and phones.
 
 ### Change log
 

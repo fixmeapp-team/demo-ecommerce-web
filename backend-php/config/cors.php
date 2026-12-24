@@ -16,7 +16,7 @@ return [
     ))),
     'allowed_origins_patterns' => [],
 
-    'allowed_methods' => ['GET', 'POST', 'PATCH', 'DELETE'],
+    'allowed_methods' => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     'allowed_headers' => ['Accept', 'Accept-Language', 'Authorization', 'Content-Type', 'Idempotency-Key'],
     'exposed_headers' => ['Content-Language', 'Retry-After'],
 

@@ -34,7 +34,7 @@ final class EnsureAdminSession
         $adminSession = AdminSession::findRunning((string) AdminSessionCookie::read($request));
         $currentUser = $adminSession?->tokenable;
 
-        if ($adminSession === null || ! $currentUser instanceof UserAccount) {
+        if ($adminSession === null || ! $currentUser instanceof UserAccount || $currentUser->isBlocked()) {
             throw new AuthenticationException;
         }
 

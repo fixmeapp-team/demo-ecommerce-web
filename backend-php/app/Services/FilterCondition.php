@@ -7,10 +7,13 @@ namespace App\Services;
 /**
  * One parsed filter: the column, how to compare it, and the database values.
  * Operator "in" matches any of the values; "gte" and "lte" have one value.
+ * "present" has true (the column has a value), false, or both.
  */
 final readonly class FilterCondition
 {
     public const string IN_OPERATOR = 'in';
+
+    public const string PRESENT_OPERATOR = 'present';
 
     public const string GTE_OPERATOR = 'gte';
 
@@ -18,10 +21,12 @@ final readonly class FilterCondition
 
     /**
      * @param  list<int|bool|string|null>  $valueItems  Null, only with "in", matches rows without a value.
+     * @param  string|null  $relationName  The relation that has the column, when it is not the row itself.
      */
     public function __construct(
         public string $columnName,
         public string $filterOperator,
         public array $valueItems,
+        public ?string $relationName = null,
     ) {}
 }

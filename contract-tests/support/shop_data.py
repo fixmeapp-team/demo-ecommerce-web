@@ -7,7 +7,6 @@ from urllib.parse import unquote
 
 from support.api_client import ADMIN_COOKIE_NAME, ApiClient
 from support.shop_contract import CONTRACTS_FOLDER, ShopContract
-from support.shop_database import open_connection
 from support.time_codes import make_time_code, wait_for_next_code
 
 UNKNOWN_ID = "01938b6e-7c1a-7d2e-9f00-5a1b2c3d4e5f"
@@ -75,13 +74,30 @@ class ShopData:
     def register_admin(self) -> ApiClient:
         """A new admin who has not signed in to the admin area yet, with a shop token."""
         admin_client = self.register_customer()
-        with open_connection() as connection, connection.cursor() as cursor:
-            cursor.execute("insert into user_roles (user_id, role_id) select %s, id from roles where code = 'admin'", (admin_client.user["id"],))
+        self.set_roles(admin_client.user["id"], ["customer", "admin"])
         return admin_client
 
+    def start_new_admin_session(self) -> ApiClient:
+        """A new admin, signed in to the admin area."""
+        session_client = enter_password(self.shop_contract, self.register_admin().user["email"], CUSTOMER_PASSWORD)
+        secret_text = session_client.call_operation("adminStartTwoFactorSetup")["secret"]
+        session_client.call_operation("adminConfirmTwoFactorSetup", body={"code": make_time_code(secret_text)})
+        return session_client
+
+    def confirm_password(self) -> None:
+        """Changing who gets in needs a password of the last minutes, and a test run takes longer."""
+        self.admin_client.call_operation("adminConfirmPassword", expect=204, body={"password": read_demo_account("admin")["password"]})
+
+    def set_roles(self, user_id: str, role_codes: list[str]) -> dict[str, Any]:
+        self.confirm_password()
+        return self.admin_client.call_operation("adminSetUserRoles", {"user_id": user_id}, body={"roles": role_codes})
+
+    def block_user(self, user_id: str) -> dict[str, Any]:
+        self.confirm_password()
+        return self.admin_client.call_operation("adminBlockUser", {"user_id": user_id}, body={"reason": "Contract test"})
+
     def remove_admin_role(self, user_id: str) -> None:
-        with open_connection() as connection, connection.cursor() as cursor:
-            cursor.execute("delete from user_roles where user_id = %s and role_id = (select id from roles where code = 'admin')", (user_id,))
+        self.set_roles(user_id, ["customer"])
 
     def create_category(self, **overrides: Any) -> dict[str, Any]:
         category = self.admin_client.call_operation(

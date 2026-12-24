@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\UserAccount\Actions;
 
 use Illuminate\Support\Facades\Hash;
+use Modules\UserAccount\Exceptions\AccountBlockedException;
 use Modules\UserAccount\Exceptions\InvalidCredentialsException;
 use Modules\UserAccount\Models\UserAccount;
 
@@ -22,6 +23,7 @@ final class VerifyCredentials
 
     /**
      * @throws InvalidCredentialsException
+     * @throws AccountBlockedException Only with the right password, so that nobody else learns it.
      */
     public function execute(string $loginText, string $plainPassword): UserAccount
     {
@@ -33,6 +35,10 @@ final class VerifyCredentials
 
         if ($userAccount === null || ! $isPasswordCorrect) {
             throw new InvalidCredentialsException;
+        }
+
+        if ($userAccount->isBlocked()) {
+            throw new AccountBlockedException((string) __('problem.account_blocked'));
         }
 
         return $userAccount;

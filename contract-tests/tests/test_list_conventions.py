@@ -37,6 +37,9 @@ def base_queries(admin_client, shop_data) -> dict[str, dict]:
     product = shop_data.create_product()
     for price in range(1, PAGE_SIZE + 2):
         admin_client.call_operation("adminUpdateProduct", {"product_id": product["id"]}, body={"price": price})
+    # Enough users for some pages.
+    for _ in range(PAGE_SIZE):
+        shop_data.register_customer()
     return {"adminListChanges": {"filter[target_id]": product["id"]}}
 
 
@@ -76,7 +79,7 @@ def test_sorting(call_list, operation, sort_field):
     assert {item["id"] for item in ascending_items} == {item["id"] for item in descending_items}
 
     # Names follow the database's language rules, which Python does not know.
-    if sort_field != "name":
+    if not sort_field.endswith("name"):
         ascending_values = [item[sort_field] for item in ascending_items]
         assert ascending_values == sorted(ascending_values)
         assert [item[sort_field] for item in descending_items] == ascending_values[::-1]
@@ -137,6 +140,25 @@ def test_product_filters(anonymous_client, shop_data):
     assert list_prices(q=products[0]["sku"].lower()) == [100]
     assert list_prices(q=hidden_product["sku"]) == []
     assert anonymous_client.call_operation("listProducts", query={"filter[category_id]": UNKNOWN_ID})["items"] == []
+
+
+def test_user_filters(admin_client, shop_data, customer_client):
+    user = customer_client.user
+    customer_client.call_operation("updateMe", body={"first_name": "Ánh", "last_name": "Đặng", "phone": "+84987654321", "phone_country_code": "VN"})
+
+    def is_found(**query) -> bool:
+        items = admin_client.call_operation("adminListUsers", query={"limit": 100, **query})["items"]
+        return user["id"] in [item["id"] for item in items]
+
+    for search_text in (user["email"][3:], user["username"].upper(), "87654321", "Đặng Ánh", "dang anh", "anh dang"):
+        assert is_found(q=search_text), search_text
+    assert not is_found(q="nobody has this name")
+    own_filter = {"q": user["email"]}
+    assert is_found(**own_filter, **{"filter[role]": "admin,customer", "filter[is_blocked]": "false", "filter[created_at][gte]": user["created_at"]})
+    assert not is_found(**own_filter, **{"filter[role]": "admin"})
+    assert not is_found(**own_filter, **{"filter[is_blocked]": "true"})
+    assert not is_found(**own_filter, **{"filter[created_at][gte]": "2999-01-01T00:00:00Z"})
+    admin_client.expect_problem(400, "bad_request", "adminListUsers", query={"filter[role]": "owner"})
 
 
 def test_admin_order_filters(admin_client, shop_data, customer_client):

@@ -64,7 +64,7 @@ function useAdminSession(?UserAccount $adminAccount = null): UserAccount
     $adminSession->tokenable()->associate($adminAccount);
     $adminSession->forceFill([
         'name' => AdminSession::TOKEN_NAME, 'token' => hash('sha256', $plainSecret),
-        'abilities' => [AdminSession::COMPLETE_ABILITY], 'created_at' => now(),
+        'abilities' => [AdminSession::COMPLETE_ABILITY], 'created_at' => now(), 'password_confirmed_at' => now(),
     ])->extendTime();
 
     test()->withHeader('Origin', ADMIN_APP_ORIGIN)->withCredentials()

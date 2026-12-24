@@ -7,6 +7,7 @@ declare(strict_types=1);
 */
 return [
     'titles' => [
+        'account_blocked' => 'Tài khoản này đã bị khóa',
         'already_taken' => 'Đã có người dùng',
         'bad_request' => 'Yêu cầu không hợp lệ',
         'forbidden' => 'Bạn không có quyền thực hiện thao tác này',
@@ -19,6 +20,7 @@ return [
         'method_not_allowed' => 'Phương thức này không được hỗ trợ',
         'not_found' => 'Không tìm thấy',
         'out_of_stock' => 'Một số sản phẩm không thể đặt hàng',
+        'password_confirmation_required' => 'Hãy nhập lại mật khẩu',
         'payment_failed' => 'Thanh toán bị từ chối',
         'rate_limited' => 'Bạn đã thử quá nhiều lần',
         'second_step_required' => 'Nhập mã từ ứng dụng xác thực',
@@ -26,6 +28,7 @@ return [
         'unauthenticated' => 'Vui lòng đăng nhập để tiếp tục',
         'validation_failed' => 'Một số trường không hợp lệ',
     ],
+    'account_blocked' => 'Quản trị viên đã khóa tài khoản này. Hãy liên hệ cửa hàng nếu bạn cho rằng có nhầm lẫn.',
     'invalid_field_count' => ':count trường không hợp lệ|:count trường không hợp lệ',
     'failed_health_check_count' => ':count kiểm tra sức khỏe bị lỗi|:count kiểm tra sức khỏe bị lỗi',
     'invalid_cursor' => 'Hãy tải lại từ trang đầu tiên.',
@@ -48,6 +51,13 @@ return [
         'too_many_items' => 'Giỏ hàng chỉ chứa tối đa :max sản phẩm khác nhau.',
         'too_deep' => 'Danh mục chỉ được lồng nhau một cấp.',
         'too_long' => ':attribute không được dài quá :max byte. Chữ có dấu chiếm 2 hoặc 3 byte.',
+        'wrong_password' => 'Mật khẩu không đúng.',
+    ],
+    'user_state' => [
+        'own_account' => 'Bạn không thể khóa tài khoản của chính mình.',
+        'already_blocked' => 'Người dùng này đã bị khóa.',
+        'not_blocked' => 'Người dùng này không bị khóa.',
+        'own_admin_role' => 'Bạn không thể bỏ quyền quản trị của chính mình.',
     ],
     'order_state' => [
         'current' => [

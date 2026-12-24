@@ -82,6 +82,7 @@ final class ProblemDetailRenderer
         'numeric' => 'invalid_type',
         'boolean' => 'invalid_type',
         'array' => 'invalid_type',
+        'list' => 'invalid_type',
     ];
 
     /**

@@ -104,6 +104,16 @@ def test_every_operation_succeeds_as_documented(shop_contract, anonymous_client,
     assert call(second_session, "adminGetSession")["next_step"] is None
     assert call(admin_client, "adminListChanges", query={"filter[admin_id]": new_admin.user["id"]})["items"][0]["action"] == "admin.signed_out"
 
+    # Users
+    user_path = {"user_id": registered_user["id"]}
+    call(admin_client, "adminConfirmPassword", expect=204, body={"password": admin_account["password"]})
+    assert call(admin_client, "adminListUsers", query={"q": email})["items"] == [call(admin_client, "adminGetUser", user_path)]
+    assert admin_client.call_operation("adminGetUser", user_path)["order_count"] == 3
+    assert call(admin_client, "adminSetUserRoles", user_path, body={"roles": ["customer", "admin"]})["roles"] == ["admin", "customer"]
+    other_path = {"user_id": shop_data.register_customer().user["id"]}
+    assert call(admin_client, "adminBlockUser", other_path, body={"reason": "Test"})["blocked_reason"] == "Test"
+    assert call(admin_client, "adminUnblockUser", other_path)["blocked_at"] is None
+
     # Removal and sign-out
     call(admin_client, "adminDeleteProduct", product_path, expect=204)
     call(admin_client, "adminDeleteCategory", category_path, expect=204)

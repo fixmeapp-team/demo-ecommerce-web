@@ -9,7 +9,7 @@ from support.shop_data import CUSTOMER_PASSWORD, UNKNOWN_ID, enter_password
 OPERATIONS = ShopContract().operation_map.values()
 PROTECTED_OPERATIONS = [operation for operation in OPERATIONS if operation.needs_token]
 ADMIN_OPERATIONS = [operation for operation in PROTECTED_OPERATIONS if operation.needs_admin]
-ID_VALUES = {"category_id": UNKNOWN_ID, "product_id": UNKNOWN_ID, "cart_item_id": UNKNOWN_ID, "order_id": UNKNOWN_ID}
+ID_VALUES = {"category_id": UNKNOWN_ID, "product_id": UNKNOWN_ID, "cart_item_id": UNKNOWN_ID, "order_id": UNKNOWN_ID, "user_id": UNKNOWN_ID}
 
 
 def name_operation(operation) -> str:
@@ -64,7 +64,9 @@ def test_a_session_without_the_role_opens_nothing(former_admin, operation):
 
 
 @pytest.mark.parametrize("operation", [operation for operation in PROTECTED_OPERATIONS if operation.operation_id not in ("logout", "adminEndSession")], ids=name_operation)
-def test_the_right_role_gets_through(plain_customer, admin_client, operation):
+def test_the_right_role_gets_through(shop_data, plain_customer, admin_client, operation):
+    if operation.needs_admin:
+        shop_data.confirm_password()
     client = admin_client if operation.needs_admin else plain_customer
     assert client.send_request(operation.operation_id, ID_VALUES, **make_options(operation)).status_code not in (401, 403)
 

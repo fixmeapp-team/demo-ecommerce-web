@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\UserAccount\Actions;
 
 use Modules\UserAccount\Enums\RoleCode;
+use Modules\UserAccount\Exceptions\AccountBlockedException;
 use Modules\UserAccount\Exceptions\InvalidCredentialsException;
 use Modules\UserAccount\Models\AdminSession;
 use Modules\UserAccount\Models\UserAccount;
@@ -26,12 +27,13 @@ final class StartAdminSession
      *                                    the session's secret, which only the cookie may carry.
      *
      * @throws InvalidCredentialsException Also for customers, so that nobody learns who is an admin.
+     * @throws AccountBlockedException
      */
     public function execute(string $loginText, string $plainPassword): array
     {
         try {
             $userAccount = $this->verifyCredentials->execute($loginText, $plainPassword);
-        } catch (InvalidCredentialsException $thrownError) {
+        } catch (AccountBlockedException|InvalidCredentialsException $thrownError) {
             // After the answer, so that its time does not tell who is an admin.
             defer(fn () => $this->recordFailure($loginText))->always();
 
@@ -52,6 +54,7 @@ final class StartAdminSession
             'token' => hash('sha256', $plainSecret),
             'abilities' => [AdminSession::UNFINISHED_ABILITY],
             'created_at' => now(),
+            'password_confirmed_at' => now(),
         ])->extendTime();
 
         return [$userAccount->withAccessToken($adminSession), "{$adminSession->id}|{$plainSecret}"];

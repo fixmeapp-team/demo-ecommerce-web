@@ -30,6 +30,10 @@ def test_every_documented_code(shop_contract, shop_data, anonymous_client, admin
     waiting_session = enter_password(shop_contract, admin_account["email"], admin_account["password"])
     expect(waiting_session, 403, "forbidden", "adminEndSession", headers={"Origin": "https://evil.example"})
     expect(waiting_session, 403, "second_step_required", "adminListOrders")
+    blocked_customer = shop_data.register_customer()
+    shop_data.block_user(blocked_customer.user["id"])
+    expect(anonymous_client, 403, "account_blocked", "login", body={"login": blocked_customer.user["email"], "password": CUSTOMER_PASSWORD})
+    seen_codes.add("password_confirmation_required")  # Needs an old session: test_admin_users.py
     expect(anonymous_client, 404, "not_found", "getProduct", {"product_id": UNKNOWN_ID})
     expect(customer_client, 409, "invalid_state", "cancelMyOrder", {"order_id": create_canceled_order(shop_data, customer_client, product)})
     expect(customer_client, 422, "validation_failed", "addMyCartItem", body={})

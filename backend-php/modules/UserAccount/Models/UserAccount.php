@@ -35,6 +35,8 @@ use Modules\UserAccount\Enums\RoleCode;
  * @property string $password A bcrypt hash.
  * @property string|null $phone E.164.
  * @property string|null $phone_country_code ISO 3166-1 alpha-2, set when phone is.
+ * @property Carbon|null $blocked_at Set while an admin keeps the account out.
+ * @property string|null $blocked_reason
  * @property-read Collection<int, AccountRole> $accountRoles
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -64,6 +66,9 @@ final class UserAccount extends BaseModel implements AuthenticatableContract, Au
     public const string USERNAME_PATTERN = '/^[a-z0-9][a-z0-9._-]*$/D';
 
     public const string COUNTRY_CODE_PATTERN = '/^[A-Z]{2}$/D';
+
+    /** Not a column: LoadOrderCounts sets it. */
+    public int $orderCount = 0;
 
     protected $table = 'users';
 
@@ -108,6 +113,11 @@ final class UserAccount extends BaseModel implements AuthenticatableContract, Au
         return $this->hasMany(RecoveryCode::class, 'user_id');
     }
 
+    public function isBlocked(): bool
+    {
+        return $this->blocked_at !== null;
+    }
+
     public function hasRole(RoleCode $roleCode): bool
     {
         return $this->accountRoles->contains('code', $roleCode->value);
@@ -134,7 +144,12 @@ final class UserAccount extends BaseModel implements AuthenticatableContract, Au
 
     public function getRecordedValues(): array
     {
-        return $this->only(['username', 'first_name', 'middle_name', 'last_name', 'email', 'phone', 'phone_country_code']);
+        return [
+            ...$this->only(['username', 'first_name', 'middle_name', 'last_name', 'email', 'phone', 'phone_country_code']),
+            'roles' => $this->accountRoles->pluck('code')->all(),
+            'is_blocked' => $this->isBlocked(),
+            'blocked_reason' => $this->blocked_reason,
+        ];
     }
 
     /**
@@ -143,6 +158,7 @@ final class UserAccount extends BaseModel implements AuthenticatableContract, Au
     protected function casts(): array
     {
         return [
+            'blocked_at' => 'datetime',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
