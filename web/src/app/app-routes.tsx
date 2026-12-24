@@ -1,9 +1,12 @@
 import type { RouteObject } from "react-router";
+import { CategoryPage } from "@/features/catalog/CategoryPage";
+import { HomePage } from "@/features/catalog/HomePage";
+import { ProductListPage } from "@/features/catalog/ProductListPage";
+import { ProductPage } from "@/features/catalog/ProductPage";
+import { NotFoundMessage } from "@/shared/components/NotFoundMessage";
 import { AdminLayout } from "./layouts/AdminLayout";
 import { StorefrontLayout } from "./layouts/StorefrontLayout";
 import { CrashPage } from "./pages/CrashPage";
-import { NotFoundPage } from "./pages/NotFoundPage";
-import { StartPage } from "./pages/StartPage";
 
 const developerRoutes: RouteObject[] = import.meta.env.DEV
   ? [
@@ -32,9 +35,12 @@ export const appRoutes: RouteObject[] = [
       {
         Component: StorefrontLayout,
         children: [
-          { path: "/", Component: StartPage },
+          { path: "/", Component: HomePage },
+          { path: "/products", Component: ProductListPage },
+          { path: "/products/:productId", Component: ProductPage },
+          { path: "/categories/:categorySlug", Component: CategoryPage },
           ...developerRoutes,
-          { path: "*", Component: NotFoundPage },
+          { path: "*", Component: NotFoundMessage },
         ],
       },
     ],

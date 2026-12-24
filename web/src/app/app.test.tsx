@@ -1,11 +1,17 @@
 import { act, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { findAccessibilityProblems } from "@/shared/testing/find-accessibility-problems";
+import { answerRequest, makeListPage } from "@/shared/testing/fake-api";
 import { renderApp } from "@/shared/testing/render-app";
 import { CrashPage } from "./pages/CrashPage";
 import { startApp } from "./start-app";
 
 describe("the app", () => {
+  beforeEach(() => {
+    answerRequest("get", "/v1/categories", makeListPage());
+    answerRequest("get", "/v1/products", makeListPage());
+  });
+
   it("shows a page with a way home for an unknown address", async () => {
     renderApp("/nope");
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeVisible();

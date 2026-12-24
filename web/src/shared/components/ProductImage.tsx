@@ -2,7 +2,11 @@ import { useState } from "react";
 import { joinClasses } from "./join-classes";
 import { ShopIcon } from "./ShopIcon";
 
-type ProductImageProps = { imageUrl: string | null; productName: string; className?: string };
+type ProductImageProps = {
+  imageUrl: string | null; /** Empty when the name is written next to the picture. */
+  productName: string;
+  className?: string;
+};
 
 /** A square picture. Without one, or when it does not load, a drawing takes its place. */
 export function ProductImage({ imageUrl, productName, className }: ProductImageProps) {
@@ -12,8 +16,10 @@ export function ProductImage({ imageUrl, productName, className }: ProductImageP
     className,
   );
   if (imageUrl === null || imageUrl === brokenUrl) {
+    const nameProps =
+      productName === "" ? { "aria-hidden": true } : { "aria-label": productName, role: "img" };
     return (
-      <div aria-label={productName} className={joinClasses(boxClasses, "grid place-items-center")} role="img">
+      <div {...nameProps} className={joinClasses(boxClasses, "grid place-items-center")}>
         <ShopIcon className="size-1/4 text-brand" iconName="bag" />
       </div>
     );
