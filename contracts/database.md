@@ -22,7 +22,7 @@ This file is part of the contract, like `openapi.yaml`. A schema change updates 
    - cache keys start with the backend name (`php:`, `rust:`, `go:`);
    - queue names are the backend name (`php`, `rust`, `go`), so a worker never picks up another backend's job.
 8. **Storage settings**: InnoDB tables, `utf8mb4` with the `utf8mb4_unicode_ci` collation (Laravel's MySQL default). The collation compares text case-insensitively, so unique emails and slugs are case-insensitive too; emails are still stored lowercase. It also ignores accents, so code that looks a user up by email must compare the found email exactly before it checks the password. Column names avoid MySQL reserved words (no `key`, `year_month`, `order`).
-9. **Concurrency is handled in the database**, not in one backend's memory. Stock changes lock product rows (`SELECT … FOR UPDATE`), order codes come from `order_code_sequences` under a row lock, and idempotency keys rely on a unique index.
+9. **Concurrency is handled in the database**, not in one backend's memory. Stock changes lock product rows (`SELECT … FOR UPDATE`), stock that is put back stops at 2147483647 instead of failing, order codes come from `order_code_sequences` under a row lock, and idempotency keys rely on a unique index.
 
 ## Migrations
 
