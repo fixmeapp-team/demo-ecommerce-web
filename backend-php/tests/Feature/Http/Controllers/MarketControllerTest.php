@@ -20,6 +20,8 @@ it('lists the open markets with the default first', function () {
     Market::query()->where('code', 'vn')->update(['is_default' => false]);
     Market::query()->where('code', 'intl')->update(['is_default' => true]);
 
+    // The markets are kept for one request. A test's requests share the app.
+    app()->forgetScopedInstances();
     $this->getJson('/v1/markets')->assertJsonPath('items.0.code', 'intl');
 });
 
