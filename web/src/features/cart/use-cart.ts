@@ -6,7 +6,7 @@ import type { Cart, LocalizedText, Product } from "@/shared/api/contract-models"
 import { useAccessToken } from "@/shared/api/private-data";
 import { showToast } from "@/shared/components/toast-store";
 import { useLanguage } from "@/shared/language/use-language";
-import { sendCartItem, sumCart, useCartChange, useCustomerCart } from "./customer-cart";
+import { sendCartItem, sumCart, useCartChange, useCustomerCart, useIsCartIncomplete } from "./customer-cart";
 import {
   addGuestItem,
   changeGuestItem,
@@ -105,9 +105,10 @@ export function useCart(): CartView {
   const isSignedIn = useAccessToken() !== null;
   const guestView = useGuestCartView();
   const { data: customerCart, error: cartError, refetch: reloadCart } = useCustomerCart();
+  const isIncomplete = useIsCartIncomplete();
   if (!isSignedIn) return guestView;
   return {
-    cartLines: customerCart && listCustomerLines(customerCart),
+    cartLines: customerCart && !isIncomplete ? listCustomerLines(customerCart) : undefined,
     itemCount: customerCart?.item_count ?? 0,
     totalPrice: customerCart?.total ?? 0,
     cartError,
