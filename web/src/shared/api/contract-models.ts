@@ -17,6 +17,7 @@ export type Order = ContractSchemas["Order"];
 export type OrderItem = ContractSchemas["OrderItem"];
 export type OrderStatus = ContractSchemas["OrderStatus"];
 export type PlaceOrderRequest = ContractSchemas["PlaceOrderRequest"];
+export type AdminSession = ContractSchemas["AdminSession"];
 export type AdminProduct = ContractSchemas["AdminProduct"];
 export type LocalizedTextInput = ContractSchemas["LocalizedTextInput"];
 export type CreateProductRequest = ContractSchemas["CreateProductRequest"];

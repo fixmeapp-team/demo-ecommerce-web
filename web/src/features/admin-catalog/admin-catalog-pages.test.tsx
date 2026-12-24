@@ -2,14 +2,13 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse } from "msw";
 import type { AdminProduct } from "@/shared/api/contract-models";
 import { answerRequest, makeListPage, makeProblem } from "@/shared/testing/fake-api";
-import { renderApp } from "@/shared/testing/render-app";
-import { makeAdminProduct, makeCategory, makeProduct } from "@/shared/testing/sample-shop";
-import { startTestSession } from "@/shared/testing/start-test-session";
+import { renderAdminApp, startAdminTestSession } from "@/shared/testing/render-admin-app";
+import { makeAdminProduct, makeCategory } from "@/shared/testing/sample-shop";
 
 const PRODUCTS_PATH = "/v1/admin/products";
 const PRODUCT_PATH = "/v1/admin/products/:productId";
 const CATEGORY_PATH = "/v1/admin/categories/:categoryId";
-type CurrentUser = ReturnType<typeof renderApp>["currentUser"];
+type CurrentUser = ReturnType<typeof renderAdminApp>["currentUser"];
 
 const topCategory = makeCategory({ id: "category-1", slug: "audio", name: { vi: "Âm thanh", en: "Audio" } });
 const childCategory = makeCategory({
@@ -46,7 +45,7 @@ const pressSave = (currentUser: CurrentUser) =>
   currentUser.click(screen.getByRole("button", { name: "Save" }));
 
 beforeEach(() => {
-  startTestSession({ roles: ["admin"] });
+  startAdminTestSession();
   answerRequest("get", "/v1/categories", makeListPage(topCategory, childCategory, otherCategory));
   answerRequest("get", PRODUCTS_PATH, { ...makeListPage(makeAdminProduct()), total_count: 1 });
 });
@@ -58,15 +57,13 @@ describe("the product list", () => {
       PRODUCTS_PATH,
       makeListPage(makeAdminProduct({ is_active: false })),
     );
-    const { currentUser, getPageAddress } = renderApp("/admin/products");
+    const { currentUser, getPageAddress } = renderAdminApp("/products");
     await screen.findByRole("option", { name: "Audio › Speakers" });
     await currentUser.type(screen.getByRole("searchbox", { name: "Name or SKU" }), "loa{Enter}");
     await currentUser.selectOptions(screen.getByLabelText("Category"), "category-1");
     await currentUser.selectOptions(screen.getByLabelText("Status"), "false");
     await currentUser.selectOptions(screen.getByLabelText("Sort by"), "stock_quantity");
-    expect(getPageAddress()).toBe(
-      "/admin/products?q=loa&state=hidden&category=category-1&sort=stock_quantity",
-    );
+    expect(getPageAddress()).toBe("/products?q=loa&state=hidden&category=category-1&sort=stock_quantity");
     await waitFor(() =>
       expect(readQuery(listRequests.at(-1))).toEqual({
         q: "loa",
@@ -81,30 +78,15 @@ describe("the product list", () => {
     expect(productTable.getByText("Hidden")).toBeVisible();
     expect(productTable.getByRole("link", { name: "Speaker" })).toHaveAttribute(
       "href",
-      "/admin/products/product-1",
+      "/products/product-1",
     );
   });
 
   it("offers to clear the filters when nothing matches", async () => {
     answerRequest("get", PRODUCTS_PATH, makeListPage());
-    const { currentUser, getPageAddress } = renderApp("/admin/products?q=nothing");
+    const { currentUser, getPageAddress } = renderAdminApp("/products?q=nothing");
     await currentUser.click(await screen.findByRole("button", { name: "Clear the filters" }));
-    expect(getPageAddress()).toBe("/admin/products");
-  });
-
-  it.each(["/admin/products", "/admin/products/new", "/admin/categories"])(
-    "keeps customers out of %s",
-    async (path) => {
-      startTestSession({ roles: ["customer"] });
-      renderApp(path);
-      expect(await screen.findByRole("heading", { name: /no access/i })).toBeVisible();
-    },
-  );
-
-  it("asks visitors to sign in", async () => {
-    localStorage.clear();
-    const { getPageAddress } = renderApp("/admin/products");
-    await waitFor(() => expect(getPageAddress()).toBe("/sign-in?return_to=%2Fadmin%2Fproducts"));
+    expect(getPageAddress()).toBe("/products");
   });
 });
 
@@ -124,11 +106,11 @@ describe("a new product", () => {
       answerRequest("get", PRODUCT_PATH, newProduct);
       return HttpResponse.json(newProduct, { status: 201 });
     });
-    const { currentUser, getPageAddress } = renderApp("/admin/products/new");
+    const { currentUser, getPageAddress } = renderAdminApp("/products/new");
     await fillRequired(currentUser);
     await pressSave(currentUser);
     expect(await screen.findByRole("heading", { name: "Sách mới" })).toBeVisible();
-    expect(getPageAddress()).toBe("/admin/products/product-9");
+    expect(getPageAddress()).toBe("/products/product-9");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(await createRequests[0]?.json()).toEqual({
       category_id: "category-3",
@@ -144,7 +126,7 @@ describe("a new product", () => {
 
   it("needs a Vietnamese name, a SKU, a category, a price and a stock", async () => {
     const createRequests = answerRequest("post", PRODUCTS_PATH, makeAdminProduct());
-    const { currentUser } = renderApp("/admin/products/new");
+    const { currentUser } = renderAdminApp("/products/new");
     await screen.findByLabelText("SKU");
     await pressSave(currentUser);
     for (const fieldLabel of ["Name (Vietnamese)", "SKU", "Category", "Price", "Stock"]) {
@@ -157,7 +139,7 @@ describe("a new product", () => {
     ["Price", ["-1", "1000000000001", "1.5"], ["0", "1000000000000"]],
     ["Stock", ["-1", "2147483648", "2.5"], ["0", "2147483647"]],
   ])("checks the number of the field %s", async (fieldLabel, wrongNumbers, rightNumbers) => {
-    const { currentUser } = renderApp("/admin/products/new");
+    const { currentUser } = renderAdminApp("/products/new");
     await screen.findByLabelText("SKU");
     await pressSave(currentUser);
     for (const wrongNumber of wrongNumbers) {
@@ -174,7 +156,7 @@ describe("a new product", () => {
     answerRequest("post", PRODUCTS_PATH, () =>
       makeProblem(422, "validation_failed", { fieldCodes: { sku: "already_taken" } }),
     );
-    const { currentUser } = renderApp("/admin/products/new");
+    const { currentUser } = renderAdminApp("/products/new");
     await fillRequired(currentUser);
     await pressSave(currentUser);
     await waitFor(() =>
@@ -183,7 +165,7 @@ describe("a new product", () => {
   });
 
   it("shows a preview of the picture, and refuses what is no address", async () => {
-    const { currentUser } = renderApp("/admin/products/new");
+    const { currentUser } = renderAdminApp("/products/new");
     await typeInto(currentUser, /^Address of the picture/, "javascript:alert(1)");
     expect(screen.getByRole("img", { name: "Preview of the picture" })).not.toHaveAttribute("src");
     await pressSave(currentUser);
@@ -199,7 +181,7 @@ describe("a new product", () => {
 describe("changing a product", () => {
   it("sends only what was changed", async () => {
     const { changeRequests, productState } = playAdminProduct();
-    const { currentUser } = renderApp("/admin/products/product-1");
+    const { currentUser } = renderAdminApp("/products/product-1");
     await typeInto(currentUser, "Price", "1500000");
     productState.current = { ...productState.current, stock_quantity: 8 };
     await pressSave(currentUser);
@@ -210,7 +192,7 @@ describe("changing a product", () => {
 
   it("asks before it replaces a stock that changed meanwhile", async () => {
     const { changeRequests, productState } = playAdminProduct({ stock_quantity: 10 });
-    const { currentUser } = renderApp("/admin/products/product-1");
+    const { currentUser } = renderAdminApp("/products/product-1");
     await typeInto(currentUser, "Stock", "30");
     productState.current = { ...productState.current, stock_quantity: 8 };
     await pressSave(currentUser);
@@ -228,7 +210,7 @@ describe("changing a product", () => {
 
   it("explains that a saved text cannot be removed", async () => {
     const { changeRequests } = playAdminProduct();
-    const { currentUser } = renderApp("/admin/products/product-1");
+    const { currentUser } = renderAdminApp("/products/product-1");
     await typeInto(currentUser, /^Name \(English\)/, "");
     await typeInto(currentUser, /^Description \(Vietnamese\)/, "");
     await pressSave(currentUser);
@@ -238,7 +220,7 @@ describe("changing a product", () => {
 
   it("wants a Vietnamese description next to an English one", async () => {
     playAdminProduct({ description: null });
-    const { currentUser } = renderApp("/admin/products/product-1");
+    const { currentUser } = renderAdminApp("/products/product-1");
     await typeInto(currentUser, /^Description \(English\)/, "New");
     await pressSave(currentUser);
     expect(screen.getByText("Needed when there is an English text")).toBeVisible();
@@ -246,7 +228,7 @@ describe("changing a product", () => {
 
   it("hides a product, and the list shows it", async () => {
     const { changeRequests } = playAdminProduct();
-    const { currentUser } = renderApp("/admin/products/product-1");
+    const { currentUser } = renderAdminApp("/products/product-1");
     await currentUser.click(await screen.findByLabelText("Show in the shop"));
     await pressSave(currentUser);
     expect(await screen.findByText("Saved")).toBeVisible();
@@ -260,7 +242,7 @@ describe("changing a product", () => {
       PRODUCT_PATH,
       () => new HttpResponse(null, { status: 204 }),
     );
-    const { currentUser, getPageAddress } = renderApp("/admin/products/product-1");
+    const { currentUser, getPageAddress } = renderAdminApp("/products/product-1");
     await currentUser.click(await screen.findByRole("button", { name: "Delete" }));
     expect(within(screen.getByRole("dialog")).getByText(/its SKU stays taken/)).toBeVisible();
     await currentUser.click(screen.getByRole("button", { name: "Go back" }));
@@ -268,17 +250,17 @@ describe("changing a product", () => {
     await currentUser.click(screen.getByRole("button", { name: "Delete" }));
     await currentUser.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
     expect(await screen.findByRole("table")).toBeVisible();
-    expect(getPageAddress()).toBe("/admin/products");
+    expect(getPageAddress()).toBe("/products");
     expect(deleteRequests).toHaveLength(1);
   });
 
   it("asks before changes are lost", async () => {
     playAdminProduct();
-    const { currentUser, getPageAddress } = renderApp("/admin/products/product-1");
+    const { currentUser, getPageAddress } = renderAdminApp("/products/product-1");
     await typeInto(currentUser, "Price", "5");
     await currentUser.click(screen.getByRole("link", { name: "Products" }));
     await currentUser.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Go back" }));
-    expect(getPageAddress()).toBe("/admin/products/product-1");
+    expect(getPageAddress()).toBe("/products/product-1");
     expect(screen.getByLabelText("Price")).toHaveValue("5");
     await currentUser.click(screen.getByRole("link", { name: "Products" }));
     await currentUser.click(screen.getByRole("button", { name: "Leave the page" }));
@@ -287,14 +269,14 @@ describe("changing a product", () => {
 
   it("says when the product does not exist", async () => {
     answerRequest("get", PRODUCT_PATH, () => makeProblem(404, "not_found"));
-    renderApp("/admin/products/product-9");
+    renderAdminApp("/products/product-9");
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeVisible();
   });
 });
 
 describe("categories", () => {
   it("are listed with their children below them", async () => {
-    renderApp("/admin/categories");
+    renderAdminApp("/categories");
     const categoryTable = within(await screen.findByRole("table"));
     expect(categoryTable.getAllByRole("link").map((categoryLink) => categoryLink.textContent)).toEqual([
       "Audio",
@@ -307,7 +289,7 @@ describe("categories", () => {
     const createRequests = answerRequest("post", "/v1/admin/categories", () =>
       HttpResponse.json(topCategory, { status: 201 }),
     );
-    const { currentUser, getPageAddress } = renderApp("/admin/categories/new");
+    const { currentUser, getPageAddress } = renderAdminApp("/categories/new");
     await typeInto(currentUser, "Name (Vietnamese)", "Điện thoại");
     expect(screen.getByLabelText("Slug")).toHaveValue("dien-thoai");
     await typeInto(currentUser, "Slug", "phones");
@@ -316,7 +298,7 @@ describe("categories", () => {
     await currentUser.selectOptions(screen.getByLabelText("Belongs to"), "category-3");
     await pressSave(currentUser);
     expect(await screen.findByRole("table")).toBeVisible();
-    expect(getPageAddress()).toBe("/admin/categories");
+    expect(getPageAddress()).toBe("/categories");
     expect(await createRequests[0]?.json()).toEqual({
       slug: "phones",
       name: { vi: "Điện thoại mới" },
@@ -326,7 +308,7 @@ describe("categories", () => {
   });
 
   it("offer only top categories as parents, and none to a category with children", async () => {
-    const { unmount } = renderApp("/admin/categories/category-3");
+    const { unmount } = renderAdminApp("/categories/category-3");
     const listParents = () =>
       within(screen.getByLabelText("Belongs to"))
         .getAllByRole("option")
@@ -334,14 +316,14 @@ describe("categories", () => {
     await screen.findByLabelText("Belongs to");
     expect(listParents()).toEqual(["Nothing: it is a top category", "Audio"]);
     unmount();
-    renderApp("/admin/categories/category-1");
+    renderAdminApp("/categories/category-1");
     await screen.findByLabelText("Belongs to");
     expect(listParents()).toEqual(["Nothing: it is a top category"]);
   });
 
   it("send only what was changed", async () => {
     const changeRequests = answerRequest("patch", CATEGORY_PATH, topCategory);
-    const { currentUser } = renderApp("/admin/categories/category-1");
+    const { currentUser } = renderAdminApp("/categories/category-1");
     await typeInto(currentUser, "Position", "7");
     await pressSave(currentUser);
     expect(await screen.findByRole("table")).toBeVisible();
@@ -350,23 +332,9 @@ describe("categories", () => {
 
   it("explain why one in use cannot be deleted", async () => {
     answerRequest("delete", CATEGORY_PATH, () => makeProblem(409, "invalid_state"));
-    const { currentUser } = renderApp("/admin/categories/category-1");
+    const { currentUser } = renderAdminApp("/categories/category-1");
     await currentUser.click(await screen.findByRole("button", { name: "Delete" }));
     await currentUser.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
     expect(await screen.findByText(/still has products or categories in it/)).toBeVisible();
   });
-});
-
-it("shows a new price in the shop at once", async () => {
-  answerRequest("get", "/v1/products/:productId", makeProduct());
-  playAdminProduct();
-  const { currentUser, goToAddress } = renderApp("/products/product-1");
-  expect(await screen.findByText(/1,990,000/)).toBeVisible();
-  await waitFor(() => goToAddress("/admin/products/product-1"));
-  await typeInto(currentUser, "Price", "5000");
-  answerRequest("get", "/v1/products/:productId", makeProduct({ price: 5000 }));
-  await pressSave(currentUser);
-  await screen.findByText("Saved");
-  await waitFor(() => goToAddress("/products/product-1"));
-  expect(await screen.findByText(/5,000/)).toBeVisible();
 });

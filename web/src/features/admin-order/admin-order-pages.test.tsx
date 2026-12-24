@@ -2,14 +2,13 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { delay, HttpResponse } from "msw";
 import type { Order, OrderStatus } from "@/shared/api/contract-models";
 import { answerRequest, makeListPage, makeProblem } from "@/shared/testing/fake-api";
-import { renderApp } from "@/shared/testing/render-app";
+import { renderAdminApp, startAdminTestSession } from "@/shared/testing/render-admin-app";
 import { makeAdminOrder, makeOrder, makeUser } from "@/shared/testing/sample-shop";
-import { startTestSession } from "@/shared/testing/start-test-session";
 
 const ORDERS_PATH = "/v1/admin/orders";
 const ORDER_PATH = "/v1/admin/orders/:orderId";
 const ACTION_LABELS = ["Mark as shipped", "Mark as delivered", "Cancel the order"];
-type CurrentUser = ReturnType<typeof renderApp>["currentUser"];
+type CurrentUser = ReturnType<typeof renderAdminApp>["currentUser"];
 
 const readQuery = (apiRequest: Request | undefined) =>
   Object.fromEntries(new URL(apiRequest?.url ?? "http://none").searchParams);
@@ -41,7 +40,7 @@ function playAdminOrder(orderStatus: OrderStatus) {
 }
 
 beforeEach(() => {
-  startTestSession({ roles: ["admin"] });
+  startAdminTestSession();
 });
 
 describe("the order list", () => {
@@ -50,12 +49,12 @@ describe("the order list", () => {
       ...makeListPage(makeAdminOrder()),
       total_count: 1,
     });
-    const { currentUser, getPageAddress } = renderApp("/admin/orders");
+    const { currentUser, getPageAddress } = renderAdminApp("/orders");
     expect(await screen.findByText("1 order")).toBeVisible();
     const orderTable = within(screen.getByRole("table"));
     expect(orderTable.getByRole("link", { name: "ORD-2612-0001" })).toHaveAttribute(
       "href",
-      "/admin/orders/order-1",
+      "/orders/order-1",
     );
     expect(orderTable.getByText(makeUser().email)).toBeVisible();
 
@@ -65,7 +64,7 @@ describe("the order list", () => {
     await currentUser.click(screen.getByRole("button", { name: "Search" }));
     await currentUser.click(screen.getByRole("checkbox", { name: "Paid" }));
     expect(decodeURIComponent(getPageAddress())).toBe(
-      "/admin/orders?status=paid&q=an@example.com&from=2026-12-05&to=2026-12-05",
+      "/orders?status=paid&q=an@example.com&from=2026-12-05&to=2026-12-05",
     );
     await waitFor(() =>
       expect(readQuery(listRequests.at(-1))).toEqual({
@@ -82,7 +81,7 @@ describe("the order list", () => {
 
   it("refuses an end before the start, without a request", async () => {
     const listRequests = answerRequest("get", ORDERS_PATH, makeListPage(makeAdminOrder()));
-    const { currentUser } = renderApp("/admin/orders");
+    const { currentUser } = renderAdminApp("/orders");
     await screen.findByRole("table");
     fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-12-05" } });
     fireEvent.change(screen.getByLabelText("Until"), { target: { value: "2026-12-04" } });
@@ -93,30 +92,20 @@ describe("the order list", () => {
 
   it("offers to clear the filters when nothing matches", async () => {
     answerRequest("get", ORDERS_PATH, makeListPage());
-    const { currentUser, getPageAddress } = renderApp("/admin/orders?q=nothing");
+    const { currentUser, getPageAddress } = renderAdminApp("/orders?q=nothing");
     await currentUser.click(await screen.findByRole("button", { name: "Clear the filters" }));
-    expect(getPageAddress()).toBe("/admin/orders");
+    expect(getPageAddress()).toBe("/orders");
   });
 
   it("shows one customer's orders, and all again", async () => {
     const listRequests = answerRequest("get", ORDERS_PATH, makeListPage(makeAdminOrder()));
     answerRequest("get", ORDER_PATH, makeAdminOrder());
-    const { currentUser, getPageAddress } = renderApp("/admin/orders/order-1");
+    const { currentUser, getPageAddress } = renderAdminApp("/orders/order-1");
     await currentUser.click(await screen.findByRole("link", { name: "All orders of this customer" }));
     await screen.findByRole("table");
     expect(readQuery(listRequests[0])["filter[user_id]"]).toBe("user-1");
     await currentUser.click(screen.getByRole("button", { name: "Show all customers" }));
-    expect(getPageAddress()).toBe("/admin/orders");
-  });
-
-  it("is closed to customers and visitors", async () => {
-    startTestSession({ roles: ["customer"] });
-    const { unmount } = renderApp("/admin/orders");
-    expect(await screen.findByRole("heading", { name: /no access/i })).toBeVisible();
-    unmount();
-    localStorage.clear();
-    const { getPageAddress } = renderApp("/admin/orders");
-    await waitFor(() => expect(getPageAddress()).toBe("/sign-in?return_to=%2Fadmin%2Forders"));
+    expect(getPageAddress()).toBe("/orders");
   });
 });
 
@@ -130,7 +119,7 @@ describe("the order page", () => {
     ["returned", []],
   ])("offers what is possible in the status %s", async (orderStatus, offeredLabels) => {
     answerRequest("get", ORDER_PATH, makeAdminOrder({ status: orderStatus as Order["status"] }));
-    renderApp("/admin/orders/order-1");
+    renderAdminApp("/orders/order-1");
     await screen.findByRole("heading", { name: "Order ORD-2612-0001" });
     for (const actionLabel of ACTION_LABELS) {
       expect(screen.queryAllByRole("button", { name: actionLabel })).toHaveLength(
@@ -141,7 +130,7 @@ describe("the order page", () => {
 
   it("ships and then delivers, and keeps showing the customer", async () => {
     const { orderState } = playAdminOrder("paid");
-    const { currentUser } = renderApp("/admin/orders/order-1");
+    const { currentUser } = renderAdminApp("/orders/order-1");
     await confirmAction(currentUser, "Mark as shipped");
     await confirmAction(currentUser, "Mark as delivered");
     expect(await screen.findByText("Marked as delivered")).toBeVisible();
@@ -156,7 +145,7 @@ describe("the order page", () => {
     ["shipped", /before they have really returned/],
   ])("cancels in the status %s", async (orderStatus, expectedText) => {
     const { orderState } = playAdminOrder(orderStatus);
-    const { currentUser } = renderApp("/admin/orders/order-1");
+    const { currentUser } = renderAdminApp("/orders/order-1");
     await currentUser.click(await screen.findByRole("button", { name: "Cancel the order" }));
     const questionDialog = within(screen.getByRole("dialog"));
     expect(questionDialog.getByText(expectedText)).toBeVisible();
@@ -171,7 +160,7 @@ describe("the order page", () => {
       orderState.status = "canceled";
       return makeProblem(409, "invalid_state");
     });
-    const { currentUser } = renderApp("/admin/orders/order-1");
+    const { currentUser } = renderAdminApp("/orders/order-1");
     await confirmAction(currentUser, "Mark as shipped");
     expect(await screen.findByText(/has changed meanwhile/)).toBeVisible();
     expect(screen.getByText("Canceled")).toBeVisible();
@@ -180,7 +169,7 @@ describe("the order page", () => {
 
   it("ships once with two quick clicks", async () => {
     const { countActions } = playAdminOrder("paid");
-    const { currentUser } = renderApp("/admin/orders/order-1");
+    const { currentUser } = renderAdminApp("/orders/order-1");
     await currentUser.click(await screen.findByRole("button", { name: "Mark as shipped" }));
     await currentUser.dblClick(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Mark as shipped" }),
@@ -193,21 +182,21 @@ describe("the order page", () => {
     const { customer: orderCustomer } = makeAdminOrder();
     if (orderCustomer === undefined) throw new Error("The sample has a customer");
     answerRequest("get", ORDER_PATH, makeAdminOrder({ customer: { ...orderCustomer, phone: null } }));
-    renderApp("/admin/orders/order-1");
+    renderAdminApp("/orders/order-1");
     expect(await screen.findByText("No phone number")).toBeVisible();
   });
 
   it("says when the order does not exist", async () => {
     answerRequest("get", ORDER_PATH, () => makeProblem(404, "not_found"));
-    renderApp("/admin/orders/order-9");
+    renderAdminApp("/orders/order-9");
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeVisible();
   });
 });
 
 it("leads from the overview to each part", async () => {
-  renderApp("/admin");
+  renderAdminApp("/");
   const overviewList = within(await screen.findByRole("main"));
   expect((await overviewList.findAllByRole("link")).map((partLink) => partLink.getAttribute("href"))).toEqual(
-    ["/admin/orders", "/admin/products", "/admin/categories"],
+    ["/orders", "/products", "/categories"],
   );
 });

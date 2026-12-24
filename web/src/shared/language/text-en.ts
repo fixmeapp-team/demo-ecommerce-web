@@ -84,8 +84,6 @@ export const englishTexts = {
     middleName: "Middle name",
     lastName: "Last name",
     profileSaved: "Your changes are saved",
-    noAccessTitle: "No access",
-    noAccessText: "This part of the shop is for admins.",
   },
   cart: {
     title: "Your cart",
@@ -257,6 +255,40 @@ export const englishTexts = {
     areaName: "Admin",
     dashboardTitle: "Overview",
     openShop: "Open the shop",
+  },
+  adminSession: {
+    signInTitle: "Sign in to the admin area",
+    timeCode: "Code from your authenticator app",
+    recoveryCode: "Recovery code",
+    sixDigits: "The code has 6 digits",
+    useRecoveryCode: "Use a recovery code",
+    useApp: "Use the authenticator app",
+    otherAccount: "Use another account",
+    codesLeft: (codeCount: number) =>
+      codeCount === 1
+        ? "Signed in. 1 recovery code is left."
+        : `Signed in. ${codeCount} recovery codes are left.`,
+    setupTitle: "Protect your account",
+    setupIntro: "Admins sign in with their password and a code from an app on their phone.",
+    setupApps:
+      "Install an authenticator app first, such as Google Authenticator, Microsoft Authenticator or 1Password.",
+    showQrCode: "Show the QR code",
+    scanQrCode: "Scan this picture with the app. It then shows a code that changes every 30 seconds.",
+    qrCodeLabel: "QR code for the authenticator app",
+    typeSecret: "Cannot scan it? Type this key into the app:",
+    finishSetup: "Check the code",
+    codesTitle: "Save your recovery codes",
+    codesText:
+      "Without your phone, each code lets you in once. Keep them where only you can find them. They are never shown again.",
+    codesSaved: "I have saved the codes",
+    openAdmin: "Open the admin area",
+    sessionEnded: "Your session has ended. Sign in to go on where you were.",
+    endsSoonTitle: "Your session ends in 2 minutes",
+    endsSoonIdle: "You have not done anything for a while. Do you want to stay signed in?",
+    endsSoonLatest: "You signed in many hours ago and have to do it again. Save your changes now.",
+    staySignedIn: "Stay signed in",
+    understood: "OK",
+    notReachable: "The admin area cannot be reached from this network.",
   },
 };
 

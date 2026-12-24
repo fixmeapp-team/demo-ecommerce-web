@@ -79,6 +79,10 @@ class ShopData:
             cursor.execute("insert into user_roles (user_id, role_id) select %s, id from roles where code = 'admin'", (admin_client.user["id"],))
         return admin_client
 
+    def remove_admin_role(self, user_id: str) -> None:
+        with open_connection() as connection, connection.cursor() as cursor:
+            cursor.execute("delete from user_roles where user_id = %s and role_id = (select id from roles where code = 'admin')", (user_id,))
+
     def create_category(self, **overrides: Any) -> dict[str, Any]:
         category = self.admin_client.call_operation(
             "adminCreateCategory",

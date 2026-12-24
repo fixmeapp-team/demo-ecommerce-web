@@ -10,18 +10,16 @@ export function DashboardPage() {
     <>
       <PageHeading title={texts.admin.dashboardTitle} />
       <ul className="grid gap-4 sm:grid-cols-3">
-        {ADMIN_SECTIONS.filter(({ sectionPath }) => sectionPath !== "/admin").map(
-          ({ sectionPath, getLabel }) => (
-            <li key={sectionPath}>
-              <Link
-                className="block rounded-panel border border-line bg-surface p-6 text-lg font-semibold text-brand hover:border-brand"
-                to={sectionPath}
-              >
-                {getLabel(texts)}
-              </Link>
-            </li>
-          ),
-        )}
+        {ADMIN_SECTIONS.filter(({ sectionPath }) => sectionPath !== "/").map(({ sectionPath, getLabel }) => (
+          <li key={sectionPath}>
+            <Link
+              className="block rounded-panel border border-line bg-surface p-6 text-lg font-semibold text-brand hover:border-brand"
+              to={sectionPath}
+            >
+              {getLabel(texts)}
+            </Link>
+          </li>
+        ))}
       </ul>
     </>
   );

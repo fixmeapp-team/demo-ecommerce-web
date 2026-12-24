@@ -14,4 +14,4 @@ RUN groupadd -o -g ${GID} dev \
 USER dev
 
 WORKDIR /workspace/web
-EXPOSE 5173
+EXPOSE 5173 5174

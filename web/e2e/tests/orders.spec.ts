@@ -1,4 +1,5 @@
 import { confirmAction, fillAddress } from "../support/page-steps.ts";
+import { adminAddress } from "../support/settings.ts";
 import { expect, test } from "../support/shop-test.ts";
 
 test("a declined payment can be tried again, and is taken once", async ({ openAs, shopApi, texts }) => {
@@ -30,7 +31,12 @@ test("canceling a paid order puts the products back into stock", async ({ openAs
   expect(await shopApi.readStock(newProduct.id)).toBe(5);
 });
 
-test("an admin ships and delivers, and the customer sees it", async ({ openAs, shopApi, texts }) => {
+test("an admin ships and delivers, and the customer sees it", async ({
+  openAdmin,
+  openAs,
+  shopApi,
+  texts,
+}) => {
   const newProduct = await shopApi.createProduct(5);
   const testCustomer = await shopApi.createCustomer();
   const { id: orderId, code: orderCode } = await shopApi.placePaidOrder(testCustomer, newProduct.id);
@@ -38,8 +44,8 @@ test("an admin ships and delivers, and the customer sees it", async ({ openAs, s
   await customerPage.goto(`/orders/${orderId}`);
   await expect(customerPage.getByText(texts.order.stepOpen)).toHaveCount(2);
 
-  const adminPage = await openAs(shopApi.adminToken);
-  await adminPage.goto("/admin/orders");
+  const adminPage = await openAdmin();
+  await adminPage.goto(`${adminAddress}/orders`);
   await adminPage.getByLabel(texts.adminOrder.searchLabel).fill(testCustomer.email);
   await adminPage.getByRole("button", { name: texts.adminCatalog.search, exact: true }).click();
   await adminPage.getByRole("link", { name: orderCode }).click();

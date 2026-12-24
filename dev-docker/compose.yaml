@@ -174,15 +174,20 @@ services:
     environment:
       # Which backend the React app talks to: php (8001), rust (8002) or go (8003).
       VITE_API_URL: ${VITE_API_URL:-http://localhost:8001}
+      # For the link from the admin app to the shop.
+      VITE_SHOP_URL: http://localhost:${WEB_PORT:-5173}
     ports:
       - "${WEB_PORT:-5173}:5173"
+      - "${ADMIN_WEB_PORT:-5174}:5174"
     command:
       - sh
       - -c
       - |
         if [ -f package.json ]; then
           [ -d node_modules ] || npm install
-          exec npm run dev -- --host 0.0.0.0 --port 5173
+          # The shop and the admin app. When one ends, the container ends.
+          (npm run dev -- --host 0.0.0.0 --port 5173; kill 1) &
+          exec npm run dev:admin -- --host 0.0.0.0 --port 5174
         fi
         echo "web has no project yet. Run: ./dev new web"
         exec sleep infinity
@@ -209,7 +214,7 @@ services:
       DB_USERNAME: ${DB_USERNAME:-demo}
       DB_PASSWORD: ${DB_PASSWORD:-demo}
 
-  # Runs once and exits: ./dev e2e php. Serves its own build of the web app and opens it
+  # Runs once and exits: ./dev e2e php. Serves its own builds of both web apps and opens them
   # in the image's browser. The version must be the one of @playwright/test in web/package.json.
   e2e:
     profiles: [tools]
@@ -217,13 +222,17 @@ services:
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     init: true
     ipc: host
+    # Shares the backend's network, so that the backend is on localhost like the apps:
+    # browsers send the admin session cookie only within one site.
+    network_mode: "service:${E2E_BACKEND:-backend-php}"
     working_dir: /workspace/web
     volumes:
       - ..:/workspace
     environment:
-      BASE_URL: http://backend-php:8000
-      # The backends accept calls from this address only: http://localhost:<WEB_PORT>.
+      BASE_URL: http://localhost:8000
+      # The backends accept calls from these addresses only: http://localhost:<port>.
       WEB_PORT: ${WEB_PORT:-5173}
+      ADMIN_WEB_PORT: ${ADMIN_WEB_PORT:-5174}
       CI: ${CI:-}
       # The host's user has no home folder in this image.
       HOME: /tmp

@@ -11,7 +11,7 @@ export const ADMIN_PRODUCT_SORTS = [
 ] as const;
 export type AdminProductSort = (typeof ADMIN_PRODUCT_SORTS)[number];
 
-/** It lives in the address: `/admin/products?q=loa&state=hidden&category=…&sort=price`. */
+/** It lives in the address: `/products?q=loa&state=hidden&category=…&sort=price`. */
 export type AdminProductFilter = {
   searchText: string;
   isActive: boolean | undefined;

@@ -85,7 +85,7 @@ describe('GET /v1/admin/changes', function () {
         $makeChange($otherAdmin, 'order.shipped', 'ORD-1', '2026-12-02 10:00:00');
         $makeChange($this->adminAccount, 'product.deleted', 'PHN-2', '2026-12-03 10:00:00');
         $this->travelBack();
-        $this->actingAs($this->adminAccount, 'sanctum');
+        useAdminSession($this->adminAccount);
     });
 
     it('lists the newest first, and filters', function (string $queryText, array $expectedLabelItems) {
@@ -116,9 +116,7 @@ describe('GET /v1/admin/changes', function () {
     });
 
     it('is for admins only', function () {
-        $this->actingAs(UserAccount::factory()->create(), 'sanctum')->getJson('/v1/admin/changes')->assertForbidden();
-        $this->app['auth']->forgetGuards();
-        $this->getJson('/v1/admin/changes')->assertUnauthorized();
+        expectAdminsOnly('GET', '/v1/admin/changes');
     });
 
     it('can only be read', function (string $httpMethod) {

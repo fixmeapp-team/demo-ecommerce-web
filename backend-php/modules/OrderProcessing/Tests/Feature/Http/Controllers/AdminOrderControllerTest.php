@@ -12,7 +12,7 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     $this->withHeader('Accept-Language', 'en');
-    $this->actingAs(UserAccount::factory()->asAdmin()->create(), 'sanctum');
+    useAdminSession();
 });
 
 it('is for admins only', function (string $httpMethod, string $urlSuffix) {
@@ -20,10 +20,7 @@ it('is for admins only', function (string $httpMethod, string $urlSuffix) {
     $urlPath = '/v1/admin/orders'.str_replace('{id}', $salesOrder->id, $urlSuffix);
 
     // Not even the customer who placed the order.
-    $this->actingAs($salesOrder->customerAccount, 'sanctum')->json($httpMethod, $urlPath)
-        ->assertForbidden()->assertJsonPath('code', 'forbidden');
-    $this->app['auth']->forgetGuards();
-    $this->json($httpMethod, $urlPath)->assertUnauthorized()->assertJsonPath('code', 'unauthenticated');
+    expectAdminsOnly($httpMethod, $urlPath, $salesOrder->customerAccount);
 
     expect($salesOrder->refresh()->status)->toBe(OrderStatus::Paid);
 })->with([['GET', ''], ['GET', '/{id}'], ['POST', '/{id}/ship'], ['POST', '/{id}/deliver'], ['POST', '/{id}/cancel']]);

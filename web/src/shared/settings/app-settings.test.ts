@@ -1,4 +1,4 @@
-import { MissingSettingError, readAppSettings } from "./app-settings";
+import { MissingSettingError, readAppSettings, readShopAddress } from "./app-settings";
 
 describe("readAppSettings", () => {
   it.each(["http://localhost:8001", "http://localhost:8001/", " http://localhost:8001// "])(
@@ -15,4 +15,15 @@ describe("readAppSettings", () => {
       expect(() => readAppSettings({ VITE_API_URL: settingText })).toThrow(/VITE_API_URL/);
     },
   );
+});
+
+describe("readShopAddress", () => {
+  it.each([
+    ["http://localhost:5173/", "http://localhost:5173"],
+    ["", undefined],
+    [undefined, undefined],
+    ["javascript:alert(1)", undefined],
+  ])("reads %j as %j", (settingText, shopAddress) => {
+    expect(readShopAddress({ VITE_SHOP_URL: settingText })).toBe(shopAddress);
+  });
 });

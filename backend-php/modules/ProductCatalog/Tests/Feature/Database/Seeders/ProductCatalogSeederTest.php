@@ -6,12 +6,11 @@ use App\Services\DemoFixture;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\ProductCatalog\Database\Seeders\ProductCatalogSeeder;
 use Modules\ProductCatalog\Models\ProductItem;
-use Modules\UserAccount\Models\UserAccount;
 
 uses(RefreshDatabase::class);
 
 it('uses only data that the admin API accepts', function () {
-    $this->actingAs(UserAccount::factory()->asAdmin()->create(), 'sanctum');
+    useAdminSession();
     $demoFixture = app(DemoFixture::class);
     $newIdMap = [];
 

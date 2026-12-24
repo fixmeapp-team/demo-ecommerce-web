@@ -5,21 +5,16 @@ declare(strict_types=1);
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\ProductCatalog\Models\ProductCategory;
 use Modules\ProductCatalog\Models\ProductItem;
-use Modules\UserAccount\Models\UserAccount;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
     $this->withHeader('Accept-Language', 'en');
-    $this->actingAs(UserAccount::factory()->asAdmin()->create(), 'sanctum');
+    useAdminSession();
 });
 
 it('is for admins only', function (string $httpMethod, string $urlPath) {
-    $this->actingAs(UserAccount::factory()->create(), 'sanctum')->json($httpMethod, $urlPath)
-        ->assertForbidden()->assertJsonPath('code', 'forbidden');
-
-    $this->app['auth']->forgetGuards();
-    $this->json($httpMethod, $urlPath)->assertUnauthorized()->assertJsonPath('code', 'unauthenticated');
+    expectAdminsOnly($httpMethod, $urlPath);
 })->with([
     ['GET', '/v1/admin/categories'],
     ['POST', '/v1/admin/categories'],

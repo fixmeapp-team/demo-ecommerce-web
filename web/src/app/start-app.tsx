@@ -1,13 +1,20 @@
+import type { ComponentType } from "react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter, RouterProvider } from "react-router";
+import { createBrowserRouter, RouterProvider, type RouteObject } from "react-router";
 import { createQueryClient } from "@/shared/api/query-client";
 import { MissingSettingError, readAppSettings } from "@/shared/settings/app-settings";
 import { AppProviders } from "./AppProviders";
-import { appRoutes } from "./app-routes";
 import { WrongSettingPage } from "./pages/WrongSettingPage";
 
-export function startApp(rootElement: HTMLElement, environmentMap: Record<string, unknown>) {
+/** What is different between the shop and the admin app. */
+export type AppDefinition = { appRoutes: RouteObject[]; AppEffects?: ComponentType };
+
+export function startApp(
+  rootElement: HTMLElement,
+  environmentMap: Record<string, unknown>,
+  { appRoutes, AppEffects }: AppDefinition,
+) {
   const appRoot = createRoot(rootElement);
   try {
     readAppSettings(environmentMap);
@@ -19,6 +26,7 @@ export function startApp(rootElement: HTMLElement, environmentMap: Record<string
   appRoot.render(
     <StrictMode>
       <AppProviders queryClient={createQueryClient()}>
+        {AppEffects && <AppEffects />}
         <RouterProvider router={createBrowserRouter(appRoutes)} />
       </AppProviders>
     </StrictMode>,

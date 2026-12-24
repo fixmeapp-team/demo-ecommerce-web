@@ -1,5 +1,6 @@
 import type {
   AdminProduct,
+  AdminSession,
   Cart,
   CartItem,
   Category,
@@ -139,4 +140,17 @@ export function makeAdminOrder(changedPart: Partial<Order> = {}): Order {
     customer: { id, first_name, middle_name, last_name, email, phone, phone_country_code },
     ...changedPart,
   });
+}
+
+export function makeAdminSession(changedPart: Partial<AdminSession> = {}): AdminSession {
+  return {
+    user: makeUser({ id: "admin-1", first_name: "Bình", email: "admin@example.com", roles: ["admin"] }),
+    next_step: null,
+    recovery_codes_left: 10,
+    idle_limit_seconds: 1800,
+    latest_end_in_seconds: 43_200,
+    expires_at: "2026-12-05T09:00:00Z",
+    latest_end_at: "2026-12-05T20:30:00Z",
+    ...changedPart,
+  };
 }

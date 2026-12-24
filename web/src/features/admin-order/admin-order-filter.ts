@@ -7,7 +7,7 @@ import {
 } from "@/features/order/order-filter";
 import { getDayEnd, getDayStart, isRealDay, type DayText } from "./day-range";
 
-/** It lives in the address: `/admin/orders?q=an@example.com&status=paid&from=2026-12-01&to=2026-12-24`. */
+/** It lives in the address: `/orders?q=an@example.com&status=paid&from=2026-12-01&to=2026-12-24`. */
 export type AdminOrderFilter = OrderFilter & {
   searchText: string;
   /** Both days are included, in the admin's time zone. Empty when not chosen. */

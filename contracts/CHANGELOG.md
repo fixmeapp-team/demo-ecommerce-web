@@ -8,7 +8,7 @@ All changes to `openapi.yaml`. Within `/v1`, only additive changes are allowed.
 - `/v1/admin` can be limited to networks with `ADMIN_ALLOWED_NETWORKS`; others get `404 not_found` (#71).
 - `GET /v1/admin/changes` and the table `admin_changes`: a record of every admin change and sign-in (#70).
 - Second step of signing in to the admin area (#69): `POST /v1/admin/session/two-factor-setup`, `…/two-factor-setup/confirm`, `…/two-factor-code` and `…/recovery-code`, `next_step` in `AdminSession`, the error code `second_step_required`, and the tables `two_factor_secrets` and `recovery_codes`.
-- Admin sessions (#68): `POST`, `GET` and `DELETE /v1/admin/session` with the `admin_session` cookie (`adminSession` security scheme). `/v1/admin/*` accepts it besides the bearer token. Sessions are rows of `personal_access_tokens`.
+- Admin sessions (#68): `POST`, `GET` and `DELETE /v1/admin/session` with the `admin_session` cookie (`adminSession` security scheme). Sessions are rows of `personal_access_tokens`.
 - All v1 shop endpoints (#3): accounts (`/v1/auth/*`, `/v1/me`), catalog (`/v1/categories`, `/v1/products`), cart (`/v1/me/cart`), orders (`/v1/me/orders`), admin catalog (`/v1/admin/categories`, `/v1/admin/products`) and admin orders (`/v1/admin/orders`).
 - `GET /v1/languages`: the supported languages (#3).
 - `bearerAuth` security scheme.
@@ -21,6 +21,7 @@ All changes to `openapi.yaml`. Within `/v1`, only additive changes are allowed.
 - `NoStore` header: `Cache-Control` must include `no-store`; other directives may follow.
 
 ### Changed
+- `/v1/admin/*` accepts only the session cookie. A bearer token answers `401 unauthenticated`. `AdminSession` has `recovery_codes_left`, `idle_limit_seconds` and `latest_end_in_seconds` (#72).
 - `PATCH` on categories and products changes only the languages sent inside `name` and `description` (#8).
 - `DELETE /v1/admin/products/{product_id}`: cart items of the product are kept and flagged, as `CartItem` already said (#8).
 - `products.category_id` may be null, only on deleted products, so a category with no other products can be deleted (#8).

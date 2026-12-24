@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { components } from "../../src/shared/api/contract-types.ts";
+import { makeAdminHeaders } from "./admin-session.ts";
 import { apiAddress } from "./settings.ts";
 
 type ContractSchemas = components["schemas"];
@@ -38,14 +39,14 @@ export type TestCustomer = { accessToken: string; email: string };
 
 /** What a test prepares. Everything is its own, so that tests can run side by side. */
 export class ShopApi {
-  readonly adminToken = process.env.E2E_ADMIN_TOKEN ?? "";
+  readonly #adminHeaders = makeAdminHeaders(process.env.E2E_ADMIN_COOKIE ?? "");
   readonly #productIds: string[] = [];
 
   async createProduct(stockQuantity: number, changedPart: object = {}): Promise<AdminProduct> {
     const uniqueCode = makeUniqueCode();
     const { items: categoryItems } = (await callApi("GET", "/v1/categories")) as { items: { id: string }[] };
     const newProduct = (await callApi("POST", "/v1/admin/products", {
-      accessToken: this.adminToken,
+      extraHeaders: this.#adminHeaders,
       requestBody: {
         category_id: categoryItems[0]?.id,
         sku: `E2E-${uniqueCode}`,
@@ -68,13 +69,13 @@ export class ShopApi {
 
   async cleanUp() {
     for (const productId of this.#productIds) {
-      await callApi("DELETE", `/v1/admin/products/${productId}`, { accessToken: this.adminToken });
+      await callApi("DELETE", `/v1/admin/products/${productId}`, { extraHeaders: this.#adminHeaders });
     }
   }
 
   async readStock(productId: string): Promise<number> {
     const { stock_quantity: stockQuantity } = (await callApi("GET", `/v1/admin/products/${productId}`, {
-      accessToken: this.adminToken,
+      extraHeaders: this.#adminHeaders,
     })) as AdminProduct;
     return stockQuantity;
   }

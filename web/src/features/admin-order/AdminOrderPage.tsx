@@ -81,7 +81,7 @@ function AdminOrderDetails({ shownOrder }: AdminOrderDetailsProps) {
             </p>
             <Link
               className="mt-2 inline-block text-brand underline underline-offset-4"
-              to={`/admin/orders?customer=${orderCustomer.id}`}
+              to={`/orders?customer=${orderCustomer.id}`}
             >
               {texts.adminOrder.customerOrders}
             </Link>

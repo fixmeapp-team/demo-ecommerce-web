@@ -47,7 +47,7 @@ describe("the app", () => {
 
   it("names the setting that is missing instead of starting", async () => {
     const rootElement = document.body.appendChild(document.createElement("div"));
-    const appRoot = await act(async () => startApp(rootElement, {}));
+    const appRoot = await act(async () => startApp(rootElement, {}, { appRoutes: [] }));
     expect(rootElement).toHaveTextContent("VITE_API_URL is not set");
     act(() => appRoot.unmount());
     rootElement.remove();

@@ -20,6 +20,12 @@ export function normalizeAddress(webAddress: unknown): string {
     .replace(/\/+$/, "");
 }
 
+/** The address of the shop, for the link in the admin app. Without the setting there is no link. */
+export function readShopAddress(environmentMap: Record<string, unknown>): string | undefined {
+  const shopAddress = normalizeAddress(environmentMap.VITE_SHOP_URL);
+  return /^https?:\/\//.test(shopAddress) && URL.canParse(shopAddress) ? shopAddress : undefined;
+}
+
 /** Reads the settings once, so that a wrong one is reported at the start and not by the first request. */
 export function readAppSettings(environmentMap: Record<string, unknown>): AppSettings {
   const apiAddress = String(environmentMap.VITE_API_URL ?? "").trim();

@@ -32,9 +32,9 @@ info:
     - Endpoints marked with a lock need `Authorization: Bearer <access_token>` from
       `POST /v1/auth/register` or `POST /v1/auth/login`.
     - `/v1/admin/*` needs the `admin` role, and the session cookie from
-      `POST /v1/admin/session`. A bearer token is still accepted for now. With the
-      cookie, a request that changes something must come from a page of the admin app:
-      its `Origin` is checked.
+      `POST /v1/admin/session`. A bearer token, also that of an admin, is refused. A
+      request that changes something must come from a page of the admin app: its
+      `Origin` is checked.
   license:
     name: MIT
     identifier: MIT
@@ -1109,7 +1109,6 @@ paths:
         - **Include**: none. `include_total=true` adds `total_count`.
       security:
         - adminSession: []
-        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/Limit"
         - $ref: "#/components/parameters/Cursor"
@@ -1181,7 +1180,6 @@ paths:
         - **Include**: none. `include_total=true` adds `total_count`.
       security:
         - adminSession: []
-        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/Limit"
         - $ref: "#/components/parameters/Cursor"
@@ -1221,7 +1219,6 @@ paths:
       description: "`slug` must be unique. `name` needs at least the `vi` text. A parent must be a top-level category."
       security:
         - adminSession: []
-        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -1262,7 +1259,6 @@ paths:
       description: "Updates only the fields sent. `parent_id: null` makes it a top-level category."
       security:
         - adminSession: []
-        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -1299,7 +1295,6 @@ paths:
         products excluded) or child categories.
       security:
         - adminSession: []
-        - bearerAuth: []
       responses:
         "204":
           description: The category was deleted.
@@ -1327,7 +1322,6 @@ paths:
         - **Include**: `category`. `include_total=true` adds `total_count`.
       security:
         - adminSession: []
-        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/Limit"
         - $ref: "#/components/parameters/Cursor"
@@ -1373,7 +1367,6 @@ paths:
       description: "`sku` must be unique. `name` needs at least the `vi` text. `currency` must be `VND`."
       security:
         - adminSession: []
-        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -1421,7 +1414,6 @@ paths:
       description: Works for inactive products too. A deleted product answers `404`.
       security:
         - adminSession: []
-        - bearerAuth: []
       parameters:
         - name: include
           in: query
@@ -1456,7 +1448,6 @@ paths:
         deleting it. `image_url: null` removes the image.
       security:
         - adminSession: []
-        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -1495,7 +1486,6 @@ paths:
         flagged with `is_available: false`. Its SKU stays taken.
       security:
         - adminSession: []
-        - bearerAuth: []
       responses:
         "204":
           description: The product was deleted.
@@ -1524,7 +1514,6 @@ paths:
         - **Include**: `customer`, `items`. `include_total=true` adds `total_count`.
       security:
         - adminSession: []
-        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/Limit"
         - $ref: "#/components/parameters/Cursor"
@@ -1577,7 +1566,6 @@ paths:
       description: Always includes `items` and `customer`.
       security:
         - adminSession: []
-        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/OrderId"
       responses:
@@ -1603,7 +1591,6 @@ paths:
       description: "Allowed only in `paid`. Moves to `shipped` and sets `shipped_at`."
       security:
         - adminSession: []
-        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/OrderId"
       responses:
@@ -1631,7 +1618,6 @@ paths:
       description: "Allowed only in `shipped`. Moves to `delivered` and sets `delivered_at`."
       security:
         - adminSession: []
-        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/OrderId"
       responses:
@@ -1662,7 +1648,6 @@ paths:
         `409 invalid_state`.
       security:
         - adminSession: []
-        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/OrderId"
       responses:
@@ -2366,7 +2351,7 @@ components:
           $ref: "#/components/schemas/User"
     AdminSession:
       type: object
-      required: [user, next_step, expires_at, latest_end_at]
+      required: [user, next_step, recovery_codes_left, idle_limit_seconds, latest_end_in_seconds, expires_at, latest_end_at]
       properties:
         user:
           $ref: "#/components/schemas/User"
@@ -2374,6 +2359,17 @@ components:
           type: [string, "null"]
           enum: [two_factor_setup, two_factor_code, null]
           description: What is left to do before the session opens the admin area. `null` when signing in is complete.
+        recovery_codes_left:
+          type: integer
+          minimum: 0
+          maximum: 10
+          description: How many recovery codes of this admin still work.
+        idle_limit_seconds:
+          type: integer
+          description: The session ends this long after the last request. Every request starts the time again.
+        latest_end_in_seconds:
+          type: integer
+          description: The session ends this long after this answer in any case. In seconds, because the clock of a computer may be wrong.
         expires_at:
           type: string
           format: date-time

@@ -1,6 +1,8 @@
 import { test as baseTest, type BrowserContext, type Page } from "@playwright/test";
 import { englishTexts, type InterfaceTexts } from "../../src/shared/language/text-en.ts";
 import { vietnameseTexts } from "../../src/shared/language/text-vi.ts";
+import { ADMIN_COOKIE } from "./admin-session.ts";
+import { apiAddress } from "./settings.ts";
 import { ShopApi } from "./shop-api.ts";
 
 export type TestLanguage = { testLanguage: "vi" | "en" };
@@ -11,6 +13,12 @@ type ShopFixtures = {
   shopApi: ShopApi;
   /** A page of its own browser, where somebody is signed in. */
   openAs: (accessToken: string) => Promise<Page>;
+  /** The same in the admin app, with the session of the demo admin. */
+  openAdmin: () => Promise<Page>;
+  /** For the two above: a page error fails the test. */
+  watchErrors: (page: Page) => Page;
+  /** For the two above: a new browser with nobody signed in. Closed after the test. */
+  openBrowser: () => Promise<BrowserContext>;
 };
 
 /** Product pictures come from another site, which the tests must not need. */
@@ -46,21 +54,44 @@ export const test = baseTest.extend<ShopFixtures & TestLanguage & { pageErrors: 
     page.on("pageerror", (pageError) => pageErrors.push(pageError));
     await provide(page);
   },
-  openAs: async ({ browser, contextOptions, pageErrors }, provide) => {
+  watchErrors: async ({ pageErrors }, provide) => {
+    await provide((page) => page.on("pageerror", (pageError) => pageErrors.push(pageError)));
+  },
+  openBrowser: async ({ browser, contextOptions }, provide) => {
     const openContexts: BrowserContext[] = [];
-    await provide(async (accessToken) => {
+    await provide(async () => {
       const userContext = await browser.newContext(contextOptions);
       openContexts.push(userContext);
       await replacePictures(userContext);
+      return userContext;
+    });
+    await Promise.all(openContexts.map((userContext) => userContext.close()));
+  },
+  openAs: async ({ openBrowser, watchErrors }, provide) => {
+    await provide(async (accessToken) => {
+      const userContext = await openBrowser();
       await userContext.addInitScript(
         (savedToken) => localStorage.setItem("demo-shop.access-token", savedToken),
         accessToken,
       );
-      const userPage = await userContext.newPage();
-      userPage.on("pageerror", (pageError) => pageErrors.push(pageError));
-      return userPage;
+      return watchErrors(await userContext.newPage());
     });
-    await Promise.all(openContexts.map((userContext) => userContext.close()));
+  },
+  openAdmin: async ({ openBrowser, watchErrors }, provide) => {
+    await provide(async () => {
+      const userContext = await openBrowser();
+      await userContext.addCookies([
+        {
+          name: ADMIN_COOKIE,
+          value: process.env.E2E_ADMIN_COOKIE ?? "",
+          domain: new URL(apiAddress).hostname,
+          path: "/v1/admin",
+          httpOnly: true,
+          sameSite: "Strict",
+        },
+      ]);
+      return watchErrors(await userContext.newPage());
+    });
   },
 });
 
