@@ -8,6 +8,7 @@ The three backends also share one MySQL 8.4 database, `demo_ecommerce` by defaul
 |---|---|
 | `openapi.yaml` | The HTTP API |
 | `database.md` | The shared database schema and migrations |
+| `fixtures/` | The demo shop that every backend's seeder loads |
 
 ## Rules
 

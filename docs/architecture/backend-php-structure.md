@@ -44,6 +44,7 @@ backend-php/
 │   │   ├── TooLong.php                          # too_long, counted in bytes
 │   │   └── TranslatedTextRuleSet.php            # rules of a {vi, en} field
 │   ├── Services/
+│   │   ├── DemoFixture.php                      # reads contracts/fixtures/demo-shop.json for the seeders
 │   │   ├── CheckConstraint.php                  # CHECK constraints for migrations
 │   │   ├── UniqueFieldGuard.php                 # lost race on a unique column → already_taken
 │   │   ├── ProblemDetailRenderer.php            # every error as RFC 9457 problem+json
@@ -104,7 +105,8 @@ backend-php/
     │   │   └── Resources/UserAccountResource.php, AccessTokenResource.php
     │   ├── Database/
     │   │   ├── Migrations/                      # personal_access_tokens, roles; users is in database/migrations
-    │   │   └── Factories/UserAccountFactory.php
+    │   │   ├── Factories/UserAccountFactory.php
+    │   │   └── Seeders/UserAccountSeeder.php
     │   ├── Providers/UserAccountServiceProvider.php
     │   ├── Routes/api_v1.php                    # /v1/auth/*, /v1/me
     │   └── Tests/Feature/, Tests/Unit/
@@ -125,7 +127,8 @@ backend-php/
     │   │   └── Resources/ProductCategoryResource.php, ProductItemResource.php, AdminProductItemResource.php
     │   ├── Database/
     │   │   ├── Migrations/
-    │   │   └── Factories/ProductCategoryFactory.php, ProductItemFactory.php
+    │   │   ├── Factories/ProductCategoryFactory.php, ProductItemFactory.php
+    │   │   └── Seeders/ProductCatalogSeeder.php
     │   ├── Providers/ProductCatalogServiceProvider.php
     │   ├── Routes/api_v1.php                    # /v1/categories, /v1/products, /v1/admin/categories, /v1/admin/products
     │   └── Tests/Feature/, Tests/Unit/
@@ -164,7 +167,8 @@ backend-php/
         │   └── Resources/SalesOrderResource.php, OrderLineItemResource.php, CustomerSummaryResource.php
         ├── Database/
         │   ├── Migrations/
-        │   └── Factories/SalesOrderFactory.php
+        │   ├── Factories/SalesOrderFactory.php
+        │   └── Seeders/SalesOrderSeeder.php
         ├── Providers/OrderProcessingServiceProvider.php
         ├── Routes/api_v1.php                    # /v1/me/orders, /v1/admin/orders
         └── Tests/Feature/, Tests/Unit/
@@ -213,7 +217,7 @@ A test file sits in the same relative folder as the code it tests, with `Test` a
 | `modules/OrderProcessing/Services/OrderCodeGenerator.php` | `modules/OrderProcessing/Tests/Feature/Services/OrderCodeGeneratorTest.php` |
 
 - `Feature/` holds tests that boot Laravel (HTTP calls, database, config, translations); `Unit/` holds plain PHP tests. One class may have a test in each.
-- Only tests of code with no class of its own sit at the root of a suite: `tests/Unit/ArchitectureTest.php` (rules for the whole code base) and `tests/Feature/ApiRoutingTest.php` (routing in `bootstrap/app.php`). A new one is added to the list in `ArchitectureTest.php`.
+- Only tests of code with no class of its own sit at the root of a suite: `tests/Unit/ArchitectureTest.php` (rules for the whole code base), `tests/Feature/ApiRoutingTest.php` (routing in `bootstrap/app.php`) and `tests/Feature/DatabaseSeederTest.php` (`database/seeders`). A new one is added to the list in `ArchitectureTest.php`.
 - `ArchitectureTest.php` fails when a `…Test.php` file has no matching source file, so a test cannot drift away from its class.
 
 ## Base classes
