@@ -1,4 +1,5 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
+import { delay } from "msw";
 import { accessToken } from "@/shared/api/access-token";
 import { answerRequest, makeListPage, makeProblem } from "@/shared/testing/fake-api";
 import { playCustomerCart } from "@/shared/testing/fake-cart";
@@ -147,6 +148,38 @@ describe("a guest who signs in", () => {
     expect(await findCartLink("Cart: 3 products")).toBeVisible();
     expect(customerCart.addRequests).toHaveLength(1);
     expect(readGuestCart()).toEqual([]);
+  });
+
+  it("never sees the cart without the products that are still being moved", async () => {
+    addGuestItem("product-1", 2);
+    answerRequest("get", "/v1/me", makeUser());
+    const customerCart = playCustomerCart();
+    answerRequest("post", "/v1/me/cart/items", async () => {
+      await delay(80);
+      return undefined; // Falls through to the cart above.
+    });
+    renderApp("/cart");
+    await screen.findByRole("link", { name: "Speaker" });
+    const seenTexts: string[] = [];
+    const pageWatcher = new MutationObserver(() => seenTexts.push(document.body.textContent));
+    pageWatcher.observe(document.body, { childList: true, subtree: true });
+    act(() => accessToken.writeText("1|session"));
+    await waitFor(() => expect(customerCart.readQuantityMap()).toEqual({ "product-1": 2 }));
+    expect(await screen.findByRole("link", { name: "Speaker" })).toBeVisible();
+    pageWatcher.disconnect();
+    expect(seenTexts.length).toBeGreaterThan(0);
+    expect(seenTexts.filter((seenText) => seenText.includes("Your cart is empty"))).toEqual([]);
+  });
+
+  it("still gets the own cart when the products cannot be moved now", async () => {
+    addGuestItem("product-2", 2);
+    answerRequest("get", "/v1/me", makeUser());
+    playCustomerCart(makeCartItem({ quantity: 1 }));
+    answerRequest("post", "/v1/me/cart/items", () => makeProblem(500, "internal_error"));
+    accessToken.writeText("1|session");
+    renderApp("/cart");
+    expect(await screen.findByRole("link", { name: "Speaker" })).toBeVisible();
+    expect(readGuestCart()).toHaveLength(1);
   });
 
   it("reads which products could not be moved", async () => {
