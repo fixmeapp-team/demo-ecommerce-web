@@ -19,6 +19,11 @@ export function formatDateTime(utcTimestamp: string, languageCode: LanguageCode)
   );
 }
 
+/** The time of day in the browser's time zone, such as `14:05`. */
+export function formatTime(timeStamp: number, languageCode: LanguageCode): string {
+  return new Intl.DateTimeFormat(LOCALE_MAP[languageCode], { timeStyle: "short" }).format(timeStamp);
+}
+
 export type PersonName = { first_name: string; middle_name: string | null; last_name: string };
 
 /** Vietnamese writes the last name first, English the first name. */

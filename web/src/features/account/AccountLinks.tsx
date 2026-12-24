@@ -22,6 +22,7 @@ export function AccountLinks() {
       </Link>
     );
   }
+  const accountLabel = [texts.account.profile, currentUser?.first_name].filter(Boolean).join(": ");
   return (
     <>
       {currentUser?.roles.includes("admin") && (
@@ -29,7 +30,7 @@ export function AccountLinks() {
           {texts.admin.areaName}
         </Link>
       )}
-      <Link aria-label={texts.account.profile} className={LINK_CLASSES} to="/account">
+      <Link aria-label={accountLabel} className={LINK_CLASSES} to="/account">
         <ShopIcon iconName="person" />
         <span className="hidden max-w-32 truncate sm:inline">{currentUser?.first_name}</span>
       </Link>

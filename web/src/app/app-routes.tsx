@@ -54,6 +54,20 @@ export const appRoutes: RouteObject[] = [
             Component: RequireSignIn,
             children: [
               {
+                path: "/checkout",
+                lazy: async () => ({
+                  Component: (await import("@/features/order/CheckoutPage")).CheckoutPage,
+                }),
+              },
+              {
+                path: "/orders/:orderId",
+                lazy: async () => ({ Component: (await import("@/features/order/OrderPage")).OrderPage }),
+              },
+              {
+                path: "/orders/:orderId/pay",
+                lazy: async () => ({ Component: (await import("@/features/order/PaymentPage")).PaymentPage }),
+              },
+              {
                 path: "/account",
                 lazy: async () => ({
                   Component: (await import("@/features/account/ProfilePage")).ProfilePage,
