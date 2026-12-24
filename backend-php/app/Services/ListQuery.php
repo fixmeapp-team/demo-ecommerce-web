@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use Illuminate\Contracts\Database\Query\Expression;
+
 /**
  * A list request's parameters, checked and converted for the database: what
  * CursorPaginator needs to fetch one page. Built by ListRequest.
@@ -13,7 +15,7 @@ final readonly class ListQuery
     /**
      * @param  list<SortTerm>  $sortTermItems  The requested order, then the id as the last key.
      * @param  list<FilterCondition>  $filterConditionItems
-     * @param  list<string>  $searchColumnItems  Columns that "q" is matched against.
+     * @param  list<string|Expression>  $searchColumnItems  Columns that "q" is matched against.
      * @param  list<string>  $includeRelationItems  Eloquent relations to load.
      */
     public function __construct(

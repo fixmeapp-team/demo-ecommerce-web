@@ -115,7 +115,7 @@ final class ListProductRequest extends ListRequest
 
     protected function getSearchColumnItems(): array
     {
-        return ['sku'];
+        return [...TranslatedText::forEveryLanguage('name'), 'sku'];
     }
 }
 
@@ -130,7 +130,9 @@ public function listProducts(ListProductRequest $listRequest, CursorPaginator $c
 - Anything not declared, not valid, or sent empty (`?cursor=`) is `400 bad_request` with one `errors` item each (`not_sortable`, `not_filterable`, `not_includable`, `invalid_value`); it is never ignored.
 - `next_cursor` is signed with `APP_KEY`, lasts 24 hours and only works with the same `sort`, filters and `q`; otherwise `400 invalid_cursor`.
 - `filter[field]=null` finds rows without a value, for fields declared with `new ListFilterField('parent_id', FilterValueType::UuidValue, isNullable: true)`.
-- Sort columns must be plain columns (the cursor compares their stored values). Rows with `NULL` come first ascending and last descending.
+- Sort columns are plain columns. For a multi-language column, use `TranslatedText::forRequestLanguage('name')` to sort by the request language (falling back to `vi`), and `...TranslatedText::forEveryLanguage('name')` to search it. A cursor of a name sort only works in the language it was made for.
+- Rows with `NULL` come first ascending and last descending.
+- A detail endpoint that accepts `include` takes a `DetailRequest` subclass, which gives `getIncludeRelationItems()`.
 
 ## Develop
 
