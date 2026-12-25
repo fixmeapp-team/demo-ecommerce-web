@@ -99,7 +99,9 @@ def test_every_operation_succeeds_as_documented(shop_contract, anonymous_client,
     assert call(admin_client, "adminGetSession")["user"] == session["user"]
     new_admin = shop_data.register_admin()
     first_session = enter_password(shop_contract, new_admin.user["email"], CUSTOMER_PASSWORD)
-    secret_text = call(first_session, "adminStartTwoFactorSetup")["secret"]
+    call(admin_client, "adminConfirmPassword", expect=204, body={"password": admin_account["password"]})
+    setup_code = call(admin_client, "adminCreateSetupCode", {"user_id": new_admin.user["id"]}, expect=201)["setup_code"]
+    secret_text = call(first_session, "adminStartTwoFactorSetup", body={"setup_code": setup_code})["secret"]
     confirmation = call(first_session, "adminConfirmTwoFactorSetup", body={"code": make_time_code(secret_text)})
     assert confirmation["session"]["next_step"] is None
     second_session = enter_password(shop_contract, new_admin.user["email"], CUSTOMER_PASSWORD)

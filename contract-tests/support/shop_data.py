@@ -92,9 +92,18 @@ class ShopData:
     def start_new_admin_session(self) -> ApiClient:
         """A new admin, signed in to the admin area."""
         session_client = enter_password(self.shop_contract, self.register_admin().user["email"], CUSTOMER_PASSWORD)
-        secret_text = session_client.call_operation("adminStartTwoFactorSetup")["secret"]
+        secret_text = self.start_second_step(session_client)
         session_client.call_operation("adminConfirmTwoFactorSetup", body={"code": make_time_code(secret_text)})
         return session_client
+
+    def create_setup_code(self, user_id: str) -> str:
+        self.confirm_password()
+        return self.admin_client.call_operation("adminCreateSetupCode", {"user_id": user_id}, expect=201)["setup_code"]
+
+    def start_second_step(self, session_client: ApiClient) -> str:
+        """Starts the setup of a new admin. Returns the secret for the authenticator app."""
+        setup_body = {"setup_code": self.create_setup_code(session_client.user["id"])}
+        return session_client.call_operation("adminStartTwoFactorSetup", body=setup_body)["secret"]
 
     def confirm_password(self) -> None:
         """Changing who gets in needs a password of the last minutes, and a test run takes longer."""

@@ -1,9 +1,8 @@
 import { useState } from "react";
 import type { AdminSession } from "@/shared/api/contract-models";
-import { describeProblem } from "@/shared/api/api-problem";
+import { hasProblemCode } from "@/shared/api/api-problem";
 import { ActionButton } from "@/shared/components/ActionButton";
 import { CheckboxField } from "@/shared/components/FormField";
-import { NoticeMessage } from "@/shared/components/NoticeMessage";
 import { useLanguage } from "@/shared/language/use-language";
 import { useSessionActions } from "./admin-session-api";
 import { CodeForm } from "./CodeForm";
@@ -11,7 +10,7 @@ import { QrCode } from "./QrCode";
 
 type SetupStepProps = { onDone: (adminSession: AdminSession) => void };
 
-/** The first sign-in of an admin: connects an authenticator app, then shows the recovery codes once. */
+/** The first sign-in of an admin: asks for the setup code, connects an authenticator app, then shows the recovery codes once. */
 export function SetupStep({ onDone }: SetupStepProps) {
   const { texts } = useLanguage();
   const { startSetup, confirmSetup } = useSessionActions();
@@ -19,7 +18,6 @@ export function SetupStep({ onDone }: SetupStepProps) {
   const [setupResult, setSetupResult] = useState<{ session: AdminSession; recovery_codes: string[] } | null>(
     null,
   );
-  const [startProblem, setStartProblem] = useState<unknown>(null);
 
   if (setupResult !== null) {
     return (
@@ -31,40 +29,39 @@ export function SetupStep({ onDone }: SetupStepProps) {
   }
 
   if (appSecret === null) {
-    // A button, not at once: every start makes the QR code of the last one useless.
-    const showSecret = async () => {
-      setStartProblem(null);
-      try {
-        setAppSecret(await startSetup());
-      } catch (thrownError) {
-        setStartProblem(thrownError);
-      }
-    };
     return (
-      <div className="flex flex-col items-start gap-4">
+      <div key="start" className="flex flex-col gap-4">
         <p>{texts.adminSession.setupIntro}</p>
         <p>{texts.adminSession.setupApps}</p>
-        {startProblem !== null && (
-          <NoticeMessage tone="danger">{describeProblem(startProblem, texts)}</NoticeMessage>
-        )}
-        <ActionButton onClick={() => void showSecret()}>{texts.adminSession.showQrCode}</ActionButton>
+        <p>{texts.adminSession.setupCodeText}</p>
+        <CodeForm
+          fieldName="setup_code"
+          sendCode={async (setupCode) => setAppSecret(await startSetup(setupCode))}
+          submitLabel={texts.adminSession.showQrCode}
+        />
       </div>
     );
   }
 
+  const finishSetup = async (timeCode: string) => {
+    try {
+      setSetupResult(await confirmSetup(timeCode));
+    } catch (thrownError) {
+      // Another admin has made a new setup code meanwhile: this QR code is of no use any more.
+      if (hasProblemCode(thrownError, "invalid_state")) setAppSecret(null);
+      throw thrownError;
+    }
+  };
+
   return (
-    <div className="flex flex-col gap-4">
+    <div key="finish" className="flex flex-col gap-4">
       <p>{texts.adminSession.scanQrCode}</p>
       <QrCode codeContent={appSecret.otpauth_uri} description={texts.adminSession.qrCodeLabel} />
       <p>
         {texts.adminSession.typeSecret}{" "}
         <code className="font-semibold wrap-anywhere">{appSecret.secret.match(/.{1,4}/g)?.join(" ")}</code>
       </p>
-      <CodeForm
-        fieldName="code"
-        sendCode={async (timeCode) => setSetupResult(await confirmSetup(timeCode))}
-        submitLabel={texts.adminSession.finishSetup}
-      />
+      <CodeForm fieldName="code" sendCode={finishSetup} submitLabel={texts.adminSession.finishSetup} />
     </div>
   );
 }

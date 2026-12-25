@@ -509,6 +509,11 @@ export interface paths {
          * Start setting up the authenticator app
          * @description Makes the secret for the authenticator app. It is shown in this answer only.
          *     Starting again replaces it. Only while `next_step` is `two_factor_setup`.
+         *
+         *     Needs the setup code that another admin has made with
+         *     `POST /v1/admin/users/{user_id}/setup-code`: the password alone opens no setup. The code
+         *     works until the setup is finished, for 24 hours at most. Wrong codes count like wrong
+         *     codes of `POST /v1/admin/session/two-factor-code`.
          */
         post: operations["adminStartTwoFactorSetup"];
         delete?: never;
@@ -529,7 +534,8 @@ export interface paths {
         /**
          * Finish setting up the authenticator app
          * @description A code from the app proves that the setup worked, and completes the session. The
-         *     answer has ten recovery codes, which are not shown again.
+         *     answer has ten recovery codes, which are not shown again. The setup code no longer
+         *     works then. Answers `409` when a new setup code was made since the start.
          */
         post: operations["adminConfirmTwoFactorSetup"];
         delete?: never;
@@ -709,13 +715,41 @@ export interface paths {
         /**
          * Replace the roles of a user
          * @description Takes the full list, and works at once. The same list again changes nothing. A new
-         *     admin sets up the second step at the first sign-in. Admins cannot remove their own
+         *     admin sets up the second step at the first sign-in, and needs a setup code for it, see
+         *     `POST /v1/admin/users/{user_id}/setup-code`. Admins cannot remove their own
          *     `admin` role, so there is always at least one.
          *
          *     Needs the password of the last 5 minutes, see `POST /v1/admin/session/confirm-password`.
          */
         put: operations["adminSetUserRoles"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{user_id}/setup-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a setup code for a new admin
+         * @description A new admin needs this code once, after the password, to set up the authenticator app.
+         *     It is shown in this answer only, and works for 24 hours. Pass it on in another way than
+         *     the password, such as by phone. A new code replaces the old one, and ends a setup that
+         *     was started with it.
+         *
+         *     Refused for users who are not admins, and for admins who have an authenticator app.
+         *
+         *     Needs the password of the last 5 minutes, see `POST /v1/admin/session/confirm-password`.
+         */
+        post: operations["adminCreateSetupCode"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1291,6 +1325,8 @@ export interface components {
             blocked_at: components["schemas"]["NullableTimestamp"];
             /** @description For admins only. The user does not see it. */
             blocked_reason: string | null;
+            /** @description Whether an authenticator app is set up. An admin without one needs a setup code. */
+            has_second_step: boolean;
             /** @description Every order the user placed, canceled ones too. */
             order_count: number;
         };
@@ -1385,7 +1421,8 @@ export interface components {
             /**
              * @description `product.created`, `product.updated`, `product.deleted`, the same for `category`,
              *     `order.shipped`, `order.delivered`, `order.canceled`, `user.blocked`,
-             *     `user.unblocked`, `user.roles_changed`, `market.updated`. About an admin's sign-in:
+             *     `user.unblocked`, `user.roles_changed`, `user.setup_code_created`, `market.updated`.
+             *     About an admin's sign-in:
              *     `admin.signed_in`, `admin.signed_out`, `admin.sign_in_failed`,
              *     `admin.recovery_code_used` (signed in with it), `admin.second_step_set_up` (the
              *     first sign-in), `admin.second_step_reset`, `admin.password_refused` (wrong when
@@ -1431,6 +1468,17 @@ export interface components {
         };
         AdminChangeList: components["schemas"]["ListPage"] & {
             items: components["schemas"]["AdminChange"][];
+        };
+        SetupCode: {
+            /**
+             * @description Never shown again. Capitals, spaces and dashes do not matter.
+             * @example k7qa-2mzp-x4bd-hw5c
+             */
+            setup_code: string;
+            expires_at: components["schemas"]["Timestamp"];
+        };
+        TwoFactorSetupRequest: {
+            setup_code: string;
         };
         TwoFactorSetup: {
             /**
@@ -1951,8 +1999,8 @@ export interface components {
         };
         /**
          * @description Code `validation_failed`. Field error codes: `required`, `invalid_type`,
-         *     `invalid_format` (`code` is not six digits), `too_long` (`recovery_code`),
-         *     `invalid_code` (wrong or already used).
+         *     `invalid_format` (`code` is not six digits), `too_long` (`recovery_code`,
+         *     `setup_code`), `invalid_code` (wrong, too old or already used).
          */
         InvalidSignInCode: {
             headers: {
@@ -3283,7 +3331,16 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "setup_code": "k7qa-2mzp-x4bd-hw5c"
+                 *     }
+                 */
+                "application/json": components["schemas"]["TwoFactorSetupRequest"];
+            };
+        };
         responses: {
             /** @description Done. */
             200: {
@@ -3295,9 +3352,12 @@ export interface operations {
                     "application/json": components["schemas"]["TwoFactorSetup"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["AdminSessionForbidden"];
             409: components["responses"]["WrongSignInStep"];
+            422: components["responses"]["InvalidSignInCode"];
+            429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -3623,6 +3683,34 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["InvalidUserState"];
             422: components["responses"]["UserRolesInvalid"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    adminCreateSetupCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupCode"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["RecentPasswordForbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["InvalidUserState"];
             500: components["responses"]["InternalError"];
         };
     };

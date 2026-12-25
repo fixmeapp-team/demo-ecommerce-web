@@ -89,10 +89,20 @@ test("a new admin sets up the second step, comes back after a break, and loses t
     await newAdminPage.getByLabel(texts.account.password).press("Enter");
   };
   await changeRole();
+  const setupCode = await adminPage
+    .getByRole("group", { name: texts.adminUser.setupCodeTitle })
+    .locator("code")
+    .innerText();
+  expect(await listSeriousProblems(adminPage)).toEqual([]);
 
   await newAdminPage.clock.install();
   await newAdminPage.goto(adminAddress);
   await enterPassword();
+  // Somebody who only knows the password gets no further.
+  await newAdminPage.getByLabel(texts.adminSession.setupCode).fill("aaaa-bbbb-cccc-dddd");
+  await newAdminPage.getByRole("button", { name: texts.adminSession.showQrCode }).click();
+  await expect(newAdminPage.getByLabel(texts.adminSession.setupCode)).toHaveAttribute("aria-invalid", "true");
+  await newAdminPage.getByLabel(texts.adminSession.setupCode).fill(setupCode);
   await newAdminPage.getByRole("button", { name: texts.adminSession.showQrCode }).click();
   const secretText = await newAdminPage.locator("code").first().innerText();
   await newAdminPage

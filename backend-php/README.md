@@ -65,7 +65,7 @@ Route::middleware('admin')->prefix('admin')->group(...);
 
 Add `recent-password` to changes that decide who gets in: they then need a password entered within `ADMIN_PASSWORD_MINUTES` (5).
 
-An admin also needs an authenticator app (`contracts/README.md`, "Second step"). For the demo admin, `php artisan admin:show-code` prints the current code, or add the secret `DEMOSHOPADMINONLYFORLOCALUSE2345` to an app. `php artisan admin:reset-second-step <login>` helps an admin who lost the app. `TWO_FACTOR_KEY` encrypts the secrets; make one with `openssl rand -base64 32`.
+An admin also needs an authenticator app (`contracts/README.md`, "Second step"). For the demo admin, `php artisan admin:show-code` prints the current code, or add the secret `DEMOSHOPADMINONLYFORLOCALUSE2345` to an app. `php artisan admin:reset-second-step <login>` helps an admin who lost the app, and prints the setup code that the next sign-in asks for. `TWO_FACTOR_KEY` encrypts the secrets; make one with `openssl rand -base64 32`.
 
 Sign-in allows 5 failed attempts per minute for each email and IP address, and sign-up 10 attempts per minute for each IP address. Change them with `AUTH_LOGIN_RATE_LIMIT` and `AUTH_REGISTER_RATE_LIMIT`.
 

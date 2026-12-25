@@ -8,6 +8,7 @@ use Modules\UserAccount\Models\AdminChange;
 use Modules\UserAccount\Models\AdminSession;
 use Modules\UserAccount\Models\UserAccount;
 use Modules\UserAccount\Services\Base32Text;
+use Modules\UserAccount\Services\SetupCodeIssuer;
 use Modules\UserAccount\Services\TimeCodeCalculator;
 use Tests\TestCase;
 
@@ -37,6 +38,14 @@ function callWithCookie(string $cookieText, string $httpMethod, string $requestP
 function readSessionCookie(TestResponse $signInResponse): string
 {
     return (string) $signInResponse->assertCreated()->getCookie(AdminSessionCookie::COOKIE_NAME, false)?->getValue();
+}
+
+/** Makes a setup code for this admin and starts the setup with it. */
+function startSecondStepSetup(string $cookieText, UserAccount $adminAccount): TestResponse
+{
+    [$setupCode] = app(SetupCodeIssuer::class)->issue($adminAccount);
+
+    return callWithCookie($cookieText, 'POST', '/v1/admin/session/two-factor-setup', ['setup_code' => $setupCode]);
 }
 
 /** The code that an authenticator app with this secret shows now, or some steps from now. */

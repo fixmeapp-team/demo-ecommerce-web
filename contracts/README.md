@@ -88,14 +88,16 @@ The admin area does not use the shop's bearer tokens, which last until sign-out 
 
 A password alone does not open the admin area. After it, `next_step` of the session is:
 
-1. `two_factor_setup` for an admin without an authenticator app. `POST …/two-factor-setup` gives the secret, and `POST …/two-factor-setup/confirm` with a first code completes the session and gives ten recovery codes. Both are shown once.
+1. `two_factor_setup` for an admin without an authenticator app. `POST …/two-factor-setup` with a setup code gives the secret, and `POST …/two-factor-setup/confirm` with a first code completes the session and gives ten recovery codes. Both are shown once.
 2. `two_factor_code` for everybody else. `POST …/two-factor-code` or `POST …/recovery-code` completes the session.
 
 Until then, every other admin endpoint answers `403 second_step_required`.
 
-The codes are TOTP (RFC 6238) with SHA-1, six digits and 30 seconds. The codes of one step before and after work too, and every code works once. After five wrong codes the next attempt ends the session and answers `429`; the account then waits up to 15 minutes. Wrong passwords at `confirm-password` are counted for that session only.
+The codes are TOTP (RFC 6238) with SHA-1, six digits and 30 seconds. The codes of one step before and after work too, and every code works once. After five wrong codes, setup codes included, the next attempt ends the session and answers `429`; the account then waits up to 15 minutes. Wrong passwords at `confirm-password` are counted for that session only.
 
-An admin who lost the app and the recovery codes needs someone with access to the server: `php artisan admin:reset-second-step <username or email>`. The next sign-in starts the setup again.
+The setup code keeps out somebody who knows the password of a new admin and would otherwise be faster with an app of their own. Another admin makes it with `POST /v1/admin/users/{user_id}/setup-code`; the admin app does so when it gives the role. It is shown once, works until the setup is finished, for 24 hours at most, and only its hash is stored. Pass it on in another way than the password, such as by phone.
+
+An admin who lost the app and the recovery codes needs someone with access to the server: `php artisan admin:reset-second-step <username or email>`. It prints a setup code, and the next sign-in starts the setup again. The first admin of a new server gets the setup code in the same way.
 
 The secrets are encrypted with `TWO_FACTOR_KEY`, the same on every backend. Keep a copy: without it, every admin has to set up the app again.
 

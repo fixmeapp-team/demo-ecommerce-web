@@ -117,6 +117,8 @@ test("the sign-in and the setup are usable by everyone", async ({ page, texts })
     });
   });
   await page.reload();
+  await page.getByLabel(texts.adminSession.setupCode).fill("k7qa-2mzp-x4bd-hw5c");
+  expect(await listSeriousProblems(page), "setup code").toEqual([]);
   await page.getByRole("button", { name: texts.adminSession.showQrCode }).click();
   await expect(page.getByRole("img", { name: texts.adminSession.qrCodeLabel })).toBeVisible();
   expect(await listSeriousProblems(page), "setup").toEqual([]);

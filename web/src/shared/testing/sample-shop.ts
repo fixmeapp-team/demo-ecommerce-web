@@ -199,7 +199,14 @@ export function makeAdminProduct(changedPart: Partial<AdminProduct> = {}): Admin
 }
 
 export function makeAdminUser(changedPart: Partial<AdminUser> = {}): AdminUser {
-  return { ...makeUser(), blocked_at: null, blocked_reason: null, order_count: 0, ...changedPart };
+  return {
+    ...makeUser(),
+    blocked_at: null,
+    blocked_reason: null,
+    has_second_step: false,
+    order_count: 0,
+    ...changedPart,
+  };
 }
 
 /** An order as admins see it, with its customer. */

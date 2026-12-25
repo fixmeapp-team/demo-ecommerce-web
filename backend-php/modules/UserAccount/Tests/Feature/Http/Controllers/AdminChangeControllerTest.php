@@ -17,7 +17,7 @@ beforeEach(function () {
 function finishSignIn(): array
 {
     $cookieText = readSessionCookie(signInAdmin());
-    $secretText = callWithCookie($cookieText, 'POST', '/v1/admin/session/two-factor-setup')->json('secret');
+    $secretText = startSecondStepSetup($cookieText, test()->adminAccount)->json('secret');
     $confirmResponse = callWithCookie($cookieText, 'POST', '/v1/admin/session/two-factor-setup/confirm', ['code' => makeTimeCode($secretText)])->assertOk();
 
     return [$cookieText, $secretText, $confirmResponse->json('recovery_codes.0')];

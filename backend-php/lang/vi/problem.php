@@ -44,6 +44,7 @@ return [
         'already_taken' => 'Trường :attribute bị lặp lại.',
         'invalid_code' => 'Mã không đúng hoặc đã được dùng. Hãy chờ mã tiếp theo.',
         'invalid_recovery_code' => 'Mã khôi phục không đúng hoặc đã được dùng.',
+        'invalid_setup_code' => 'Mã thiết lập không đúng hoặc không còn dùng được. Hãy xin quản trị viên khác một mã mới.',
         'invalid_phone' => ':attribute phải là số điện thoại theo định dạng quốc tế, ví dụ +84901234567.',
         'not_changeable' => 'Không thể đổi :attribute của thị trường.',
         'missing_default_language' => ':attribute cần có nội dung ở ngôn ngữ mặc định của cửa hàng.',
@@ -71,6 +72,8 @@ return [
         'already_blocked' => 'Người dùng này đã bị khóa.',
         'not_blocked' => 'Người dùng này không bị khóa.',
         'own_admin_role' => 'Bạn không thể bỏ quyền quản trị của chính mình.',
+        'not_admin' => 'Người dùng này không phải là quản trị viên.',
+        'has_second_step' => 'Quản trị viên này đã có ứng dụng xác thực.',
     ],
     'order_state' => [
         'current' => [

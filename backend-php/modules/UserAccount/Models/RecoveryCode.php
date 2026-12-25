@@ -22,14 +22,6 @@ final class RecoveryCode extends BaseModel
     protected $hidden = ['code_hash'];
 
     /**
-     * Dashes, spaces and capitals do not matter when a code is typed.
-     */
-    public static function hashCode(string $plainCode): string
-    {
-        return hash('sha256', strtolower((string) preg_replace('/[\s-]+/', '', $plainCode)));
-    }
-
-    /**
      * @return array<string, string>
      */
     protected function casts(): array

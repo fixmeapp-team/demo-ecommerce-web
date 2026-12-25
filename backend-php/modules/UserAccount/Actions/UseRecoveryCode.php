@@ -10,9 +10,9 @@ use Illuminate\Support\Facades\DB;
 use Modules\UserAccount\Enums\SignInStep;
 use Modules\UserAccount\Exceptions\InvalidSignInStepException;
 use Modules\UserAccount\Models\AdminSession;
-use Modules\UserAccount\Models\RecoveryCode;
 use Modules\UserAccount\Models\UserAccount;
 use Modules\UserAccount\Services\AdminChangeLog;
+use Modules\UserAccount\Services\OneTimeCode;
 use Modules\UserAccount\Services\SecondStepLimiter;
 
 /**
@@ -35,7 +35,7 @@ final class UseRecoveryCode
 
         // One statement, so that a code sent twice at the same time works once.
         $usedCodeCount = $userAccount->recoveryCodes()
-            ->where('code_hash', RecoveryCode::hashCode($plainCode))
+            ->where('code_hash', OneTimeCode::hash($plainCode))
             ->whereNull('used_at')
             ->update(['used_at' => now()]);
 

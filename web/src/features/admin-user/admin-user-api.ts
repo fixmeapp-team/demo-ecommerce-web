@@ -42,16 +42,18 @@ export function useAdminUser(userId: string) {
   });
 }
 
+/** An admin without an authenticator app cannot sign in to the admin area without a setup code. */
+export const needsSetupCode = ({ roles: roleNames, has_second_step: hasSecondStep }: AdminUser) =>
+  roleNames.includes("admin") && !hasSecondStep;
+
 /** Each of these can be refused with `password_confirmation_required`: use them in a UserActionDialog. */
 export function useAdminUserActions(userId: string) {
   const queryClient = useQueryClient();
   const userPath = { path: { user_id: userId } };
 
-  const keepAnswer = async (pendingUser: Promise<AdminUser>) => {
+  const waitForAnswer = async <AnswerType>(pendingAnswer: Promise<AnswerType>): Promise<AnswerType> => {
     try {
-      const changedUser = await pendingUser;
-      void queryClient.invalidateQueries({ queryKey: makeUserKey("list"), refetchType: "none" });
-      queryClient.setQueryData(makeUserKey("one", userId), changedUser);
+      return await pendingAnswer;
     } catch (thrownError) {
       // Another admin was faster: show how the user really is.
       if (hasProblemCode(thrownError, "invalid_state")) {
@@ -59,6 +61,13 @@ export function useAdminUserActions(userId: string) {
       }
       throw thrownError;
     }
+  };
+
+  const keepAnswer = async (pendingUser: Promise<AdminUser>) => {
+    const changedUser = await waitForAnswer(pendingUser);
+    void queryClient.invalidateQueries({ queryKey: makeUserKey("list"), refetchType: "none" });
+    queryClient.setQueryData(makeUserKey("one", userId), changedUser);
+    return changedUser;
   };
 
   return {
@@ -73,6 +82,9 @@ export function useAdminUserActions(userId: string) {
       ),
     unblockUser: () =>
       keepAnswer(readAnswer(shopApi.POST("/v1/admin/users/{user_id}/unblock", { params: userPath }))),
+    /** The answer is the only place that has the code: show it, and store it nowhere. */
+    createSetupCode: () =>
+      waitForAnswer(readAnswer(shopApi.POST("/v1/admin/users/{user_id}/setup-code", { params: userPath }))),
     changeRoles: (roleNames: Role[]) =>
       keepAnswer(
         readAnswer(

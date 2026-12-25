@@ -41,6 +41,10 @@ final class ChangeUserRoles
             $changedIdMap = $userAccount->accountRoles()->sync(AccountRole::query()->whereIn('code', $roleCodeItems)->pluck('id'));
             $userAccount->unsetRelation('accountRoles');
 
+            if (! in_array(RoleCode::Admin->value, $roleCodeItems, true)) {
+                $userAccount->setupCode()->delete();
+            }
+
             if ($changedIdMap['attached'] !== [] || $changedIdMap['detached'] !== []) {
                 $this->changeLog->recordStep('roles_changed', $userAccount, $oldValueMap);
             }

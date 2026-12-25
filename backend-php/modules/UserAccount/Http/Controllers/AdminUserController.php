@@ -10,16 +10,18 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\UserAccount\Actions\BlockUser;
 use Modules\UserAccount\Actions\ChangeUserRoles;
+use Modules\UserAccount\Actions\CreateSetupCode;
 use Modules\UserAccount\Actions\LoadOrderCounts;
 use Modules\UserAccount\Actions\UnblockUser;
 use Modules\UserAccount\Http\Requests\BlockUserRequest;
 use Modules\UserAccount\Http\Requests\ListAdminUserRequest;
 use Modules\UserAccount\Http\Requests\UserRolesRequest;
 use Modules\UserAccount\Http\Resources\AdminUserResource;
+use Modules\UserAccount\Http\Resources\SetupCodeResource;
 use Modules\UserAccount\Models\UserAccount;
 
 /**
- * /v1/admin/users: find users, block them and change their roles.
+ * /v1/admin/users: find users, block them, change their roles and let new admins in.
  */
 final class AdminUserController extends BaseController
 {
@@ -27,7 +29,7 @@ final class AdminUserController extends BaseController
 
     public function listUsers(ListAdminUserRequest $listRequest, CursorPaginator $cursorPaginator): JsonResponse
     {
-        $userBuilder = UserAccount::query()->with('accountRoles');
+        $userBuilder = UserAccount::query()->with(['accountRoles', 'twoFactorSecret']);
         $userPage = $cursorPaginator->paginate($userBuilder, $listRequest->getListQuery());
         $this->loadOrderCounts->execute($userPage->modelItems);
 
@@ -52,6 +54,14 @@ final class AdminUserController extends BaseController
     public function changeRoles(UserRolesRequest $rolesRequest, ChangeUserRoles $changeUserRoles, string $userId): AdminUserResource
     {
         return $this->makeUserResource($changeUserRoles->execute($rolesRequest->user(), $userId, $rolesRequest->validated('roles')));
+    }
+
+    public function createSetupCode(Request $request, CreateSetupCode $createSetupCode, string $userId): JsonResponse
+    {
+        return (new SetupCodeResource($createSetupCode->execute($request->user(), $userId)))
+            ->response($request)
+            ->setStatusCode(JsonResponse::HTTP_CREATED)
+            ->header('Cache-Control', 'no-store');
     }
 
     private function makeUserResource(UserAccount $userAccount): AdminUserResource

@@ -6,7 +6,7 @@ import { NoticeMessage } from "@/shared/components/NoticeMessage";
 import { formatPersonName } from "@/shared/format/format-value";
 import type { InterfaceTexts } from "@/shared/language/text-en";
 import { useLanguage } from "@/shared/language/use-language";
-import { useAdminUserActions } from "./admin-user-api";
+import { needsSetupCode, useAdminUserActions } from "./admin-user-api";
 import { ROLE_NAMES } from "./admin-user-filter";
 import { UserActionDialog } from "./UserActionDialog";
 
@@ -17,10 +17,15 @@ function describeRoleChange(oldRoles: Role[], newRoles: Role[], texts: Interface
   return wasAdmin ? texts.adminUser.adminRemovedText : texts.adminUser.adminGivenText;
 }
 
-type RoleFormProps = { shownUser: AdminUser; isOwnAccount: boolean };
+type RoleFormProps = {
+  shownUser: AdminUser;
+  isOwnAccount: boolean;
+  /** Somebody without an authenticator app has become an admin. */
+  onNewAdmin: () => Promise<void>;
+};
 
 /** Give it a `key` made of the roles, so that it follows a change by somebody else. */
-export function RoleForm({ shownUser, isOwnAccount }: RoleFormProps) {
+export function RoleForm({ shownUser, isOwnAccount, onNewAdmin }: RoleFormProps) {
   const { texts, languageCode } = useLanguage();
   const { changeRoles } = useAdminUserActions(shownUser.id);
   const [chosenRoles, setChosenRoles] = useState<Role[]>(shownUser.roles);
@@ -29,6 +34,10 @@ export function RoleForm({ shownUser, isOwnAccount }: RoleFormProps) {
   const hasChange = ROLE_NAMES.some(
     (roleName) => chosenRoles.includes(roleName) !== shownUser.roles.includes(roleName),
   );
+  const sendRoles = async () => {
+    const changedUser = await changeRoles(chosenRoles);
+    if (!shownUser.roles.includes("admin") && needsSetupCode(changedUser)) await onNewAdmin();
+  };
   return (
     <section className="rounded-panel border border-line bg-surface p-4 sm:p-6">
       <h2 className="mb-3 text-xl font-semibold">{texts.adminUser.roles}</h2>
@@ -67,7 +76,7 @@ export function RoleForm({ shownUser, isOwnAccount }: RoleFormProps) {
         <UserActionDialog
           confirmLabel={texts.adminUser.changeRoles}
           doneText={texts.adminUser.rolesDone}
-          sendAction={() => changeRoles(chosenRoles)}
+          sendAction={sendRoles}
           title={texts.adminUser.rolesQuestion(formatPersonName(shownUser, languageCode))}
           onClose={() => setIsAsking(false)}
         >

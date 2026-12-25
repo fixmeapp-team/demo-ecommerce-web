@@ -5,6 +5,7 @@ All changes to `openapi.yaml`. Within `/v1`, only additive changes are allowed.
 ## Unreleased
 
 ### Added
+- A new admin needs a setup code (#98): `POST /v1/admin/users/{user_id}/setup-code`, `has_second_step` in `AdminUser`, and the table `admin_setup_codes`.
 - Admins manage the markets (#87): `GET /v1/admin/markets` and `PATCH /v1/admin/markets/{market_code}`, and the field error code `not_changeable`.
 - Orders in each market (#83): `placeOrder` takes `X-Market`, `Order` has `market_code`, addresses have `region`, `postal_code` and `country_code`, `Market` has `country_code`, and the admin list takes `market`.
 - A cart in each market (#82): the cart endpoints take `X-Market`, and `Cart` has `market_code`.
@@ -29,6 +30,7 @@ All changes to `openapi.yaml`. Within `/v1`, only additive changes are allowed.
 - `NoStore` header: `Cache-Control` must include `no-store`; other directives may follow.
 
 ### Changed
+- `POST /v1/admin/session/two-factor-setup` takes the setup code of the admin, and answers `422` without the right one (#98).
 - `CreateCategoryRequest` no longer says that `vi` is required (#88): the default language is. The demo data has customers, products and orders for both markets.
 - The default language is the language of the default market (#87). It replaces the setting of #75: `GET` and `PATCH /v1/admin/settings` and the table `shop_settings` are removed before any release. The change log has `market.updated` instead of `settings.updated`.
 - `country_code` of a shipping address is required, and `name` of an order's item is plain text in the language of its market (#83). Sorting the admin list of orders by `total` needs `market`. The market is part of what an `Idempotency-Key` stands for.

@@ -10,21 +10,21 @@ import { useSessionActions } from "./admin-session-api";
 
 type CodeFormProps = {
   /** The field in the contract. Codes from the app have six digits. */
-  fieldName: "code" | "recovery_code";
+  fieldName: keyof CodeValues;
   submitLabel: string;
   sendCode: (codeText: string) => Promise<unknown>;
   children?: ReactNode;
 };
 
-type CodeValues = { code: string; recovery_code: string };
+type CodeValues = { code: string; recovery_code: string; setup_code: string };
 
-/** One code: from the authenticator app, or a recovery code. */
+/** One code: from the authenticator app, a recovery code, or the setup code of a new admin. */
 export function CodeForm({ fieldName, submitLabel, sendCode, children }: CodeFormProps) {
   const { texts } = useLanguage();
   const { extendSession } = useSessionActions();
   const isTimeCode = fieldName === "code";
   const { register, handleSubmit, setError, resetField, setFocus, formState } = useForm<CodeValues>({
-    defaultValues: { code: "", recovery_code: "" },
+    defaultValues: { code: "", recovery_code: "", setup_code: "" },
   });
 
   const sendForm = handleSubmit(async (codeValues) => {
@@ -48,6 +48,12 @@ export function CodeForm({ fieldName, submitLabel, sendCode, children }: CodeFor
     return !isTimeCode || /^\d{6}$/.test(codeText.replace(/\s/g, "")) || texts.adminSession.sixDigits;
   };
 
+  const fieldLabels = {
+    code: texts.adminSession.timeCode,
+    recovery_code: texts.adminSession.recoveryCode,
+    setup_code: texts.adminSession.setupCode,
+  };
+
   return (
     <form className="flex flex-col gap-4" noValidate onSubmit={sendForm}>
       {formState.errors.root?.formProblem && (
@@ -58,7 +64,7 @@ export function CodeForm({ fieldName, submitLabel, sendCode, children }: CodeFor
         autoComplete={isTimeCode ? "one-time-code" : "off"}
         error={formState.errors[fieldName]?.message}
         inputMode={isTimeCode ? "numeric" : "text"}
-        label={isTimeCode ? texts.adminSession.timeCode : texts.adminSession.recoveryCode}
+        label={fieldLabels[fieldName]}
         spellCheck={false}
         {...register(fieldName, { validate: checkCode })}
       />

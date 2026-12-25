@@ -16,7 +16,7 @@ type UserActionDialogProps = {
   children: ReactNode;
   /** Returns false when a field is wrong. Nothing is sent then. */
   checkFields?: () => boolean;
-  sendAction: () => Promise<void>;
+  sendAction: () => Promise<unknown>;
   onClose: () => void;
 };
 
