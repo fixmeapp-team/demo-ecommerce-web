@@ -28,8 +28,9 @@ export function MarketSwitch() {
   };
 
   return (
-    // The list is as wide as its longest name, so on the closed one lies a short text.
-    <span className="relative inline-grid min-h-11 place-items-center rounded-control border border-line-strong bg-surface px-3 whitespace-nowrap has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
+    // The list is as wide as its longest name, so on the closed one lies a short text. Without
+    // `overflow-hidden`, Safari counts the hidden width too, and the whole page scrolls sideways.
+    <span className="relative inline-grid min-h-11 overflow-hidden place-items-center rounded-control border border-line-strong bg-surface px-3 whitespace-nowrap has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
       <span aria-hidden>
         {currentMarket.locale.split("-")[0]?.toUpperCase()} · {getCurrencySymbol(currentMarket.currency)}
       </span>
