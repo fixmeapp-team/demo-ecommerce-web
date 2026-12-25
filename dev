@@ -206,7 +206,7 @@ Workflows (on all scaffolded projects, or the ones named)
   migrate [backend...]     Run the migrations (default: php; any backend can run them)
   fresh                    Drop every table, migrate again and seed (backend-php)
   seed                     Seed the demo data (backend-php)
-  build-web                Build the web app for production (web/dist)
+  build-web                Build the shop and the admin app for production (web/dist)
   lint-contract            Lint contracts/openapi.yaml with Spectral
   contract-test [backend] [pytest arguments]
                            Check a running backend against the contract (default: php). Writes
@@ -366,7 +366,7 @@ cmd_e2e() {
   local tty_flag=()
   [ -t 0 ] && [ -t 1 ] || tty_flag=(-T)
   # shellcheck disable=SC2016 # expanded inside the container
-  compose run --rm "${tty_flag[@]}" -e "BASE_URL=${BASE_URL:-http://$SERVICE:8000}" e2e \
+  E2E_BACKEND=$SERVICE compose run --rm "${tty_flag[@]}" -e "BASE_URL=${BASE_URL:-http://localhost:8000}" e2e \
     sh -c '[ -x node_modules/.bin/playwright ] || npm ci --no-audit --no-fund; exec npm run test:e2e -- "$@"' e2e "$@"
 }
 

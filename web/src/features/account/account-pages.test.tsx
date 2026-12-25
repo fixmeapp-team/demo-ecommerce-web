@@ -229,20 +229,10 @@ describe("the profile", () => {
 });
 
 describe("the admin area", () => {
-  it.each([
-    [["customer"], "No access"],
-    [["admin"], "Overview"],
-    [["admin", "customer"], "Overview"],
-    [["packer"], "No access"],
-  ])("answers the roles %j with %s", async (roles, expectedTitle) => {
-    startTestSession({ roles: roles as ("customer" | "admin")[] });
+  it("is not in the shop, not even for admins", async () => {
+    startTestSession({ roles: ["admin"] });
     renderApp("/admin");
-    expect(await screen.findByRole("heading", { name: expectedTitle })).toBeVisible();
-  });
-
-  it("asks visitors to sign in first", async () => {
-    const { getPageAddress } = renderApp("/admin");
-    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
-    expect(getPageAddress()).toBe("/sign-in?return_to=%2Fadmin");
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Admin" })).not.toBeInTheDocument();
   });
 });

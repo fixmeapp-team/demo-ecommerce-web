@@ -53,7 +53,7 @@ export function CategoryForm({ loadedCategory, categoryItems }: CategoryFormProp
   );
 
   const leavePage = async () => {
-    await navigate("/admin/categories", { state: SAVED_STATE });
+    await navigate("/categories", { state: SAVED_STATE });
     await reloadCatalog();
   };
 

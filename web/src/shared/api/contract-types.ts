@@ -1035,6 +1035,12 @@ export interface components {
              * @enum {string|null}
              */
             next_step: "two_factor_setup" | "two_factor_code" | null;
+            /** @description How many recovery codes of this admin still work. */
+            recovery_codes_left: number;
+            /** @description The session ends this long after the last request. Every request starts the time again. */
+            idle_limit_seconds: number;
+            /** @description The session ends this long after this answer in any case. In seconds, because the clock of a computer may be wrong. */
+            latest_end_in_seconds: number;
             /**
              * Format: date-time
              * @description When the session ends without another request.

@@ -1,9 +1,12 @@
 <?php
 
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Modules\UserAccount\Database\Factories\UserAccountFactory;
 use Modules\UserAccount\Http\AdminSessionCookie;
 use Modules\UserAccount\Models\AdminChange;
+use Modules\UserAccount\Models\AdminSession;
+use Modules\UserAccount\Models\UserAccount;
 use Modules\UserAccount\Services\Base32Text;
 use Modules\UserAccount\Services\TimeCodeCalculator;
 use Tests\TestCase;
@@ -50,4 +53,47 @@ function readLastChange(): array
     $adminChange = AdminChange::query()->latest('id')->firstOrFail();
 
     return [$adminChange->action, $adminChange->changed_fields];
+}
+
+/** From now on, requests come from the admin app, where this admin is signed in. */
+function useAdminSession(?UserAccount $adminAccount = null): UserAccount
+{
+    $adminAccount ??= UserAccount::factory()->asAdmin()->create();
+    $plainSecret = Str::random(40);
+    $adminSession = new AdminSession;
+    $adminSession->tokenable()->associate($adminAccount);
+    $adminSession->forceFill([
+        'name' => AdminSession::TOKEN_NAME, 'token' => hash('sha256', $plainSecret),
+        'abilities' => [AdminSession::COMPLETE_ABILITY], 'created_at' => now(),
+    ])->extendTime();
+
+    test()->withHeader('Origin', ADMIN_APP_ORIGIN)->withCredentials()
+        ->withUnencryptedCookie(AdminSessionCookie::COOKIE_NAME, "{$adminSession->id}|{$plainSecret}");
+
+    return $adminAccount;
+}
+
+/** From now on, requests carry no session of the admin area. */
+function dropAdminSession(): void
+{
+    test()->withUnencryptedCookie(AdminSessionCookie::COOKIE_NAME, '');
+    app('auth')->forgetGuards();
+}
+
+/** The admin area answers visitors, customers and even the shop's token of an admin with 401. */
+function expectAdminsOnly(string $httpMethod, string $urlPath, ?UserAccount $customerAccount = null): void
+{
+    dropAdminSession();
+    $customerAccount ??= UserAccount::factory()->create();
+    $tokenItems = [null, $customerAccount->createToken('web')->plainTextToken, UserAccount::factory()->asAdmin()->create()->createToken('web')->plainTextToken];
+
+    foreach ($tokenItems as $plainToken) {
+        app('auth')->forgetGuards();
+        test()->json($httpMethod, $urlPath, [], $plainToken === null ? [] : ['Authorization' => "Bearer {$plainToken}"])
+            ->assertUnauthorized()->assertJsonPath('code', 'unauthenticated');
+    }
+
+    // Losing the role ends the access of a running session at once.
+    useAdminSession($customerAccount);
+    test()->json($httpMethod, $urlPath)->assertForbidden()->assertJsonPath('code', 'forbidden');
 }

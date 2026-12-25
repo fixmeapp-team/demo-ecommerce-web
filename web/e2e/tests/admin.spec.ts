@@ -1,21 +1,22 @@
 import { makeUniqueCode } from "../support/shop-api.ts";
+import { adminAddress } from "../support/settings.ts";
 import { expect, test } from "../support/shop-test.ts";
 
 test("the shop follows when an admin creates, changes and hides a product", async ({
-  openAs,
+  openAdmin,
   page: shopPage,
   shopApi,
   texts,
 }) => {
   const productName = `Hàng mới ${makeUniqueCode()}`;
-  const adminPage = await openAs(shopApi.adminToken);
+  const adminPage = await openAdmin();
   const pressSave = async () => {
     await adminPage.getByRole("button", { name: texts.form.save }).click();
     await expect(adminPage.getByText(texts.adminCatalog.saved, { exact: true })).toBeVisible();
     await adminPage.getByRole("button", { name: texts.common.close }).click();
   };
 
-  await adminPage.goto("/admin/products");
+  await adminPage.goto(`${adminAddress}/products`);
   await adminPage.getByRole("link", { name: texts.adminCatalog.newProduct }).click();
   await adminPage
     .getByLabel(`${texts.adminCatalog.name} (${texts.adminCatalog.inVietnamese})`)
@@ -43,14 +44,4 @@ test("the shop follows when an admin creates, changes and hides a product", asyn
   await shopPage.reload();
   await expect(shopPage.getByRole("heading", { name: productName })).toBeHidden();
   await expect(shopPage.getByRole("link", { name: texts.common.backHome })).toBeVisible();
-});
-
-test("only admins get into the admin area", async ({ openAs, page: visitorPage, shopApi, texts }) => {
-  await visitorPage.goto("/admin/orders");
-  await expect(visitorPage).toHaveURL("/sign-in?return_to=%2Fadmin%2Forders");
-  const { accessToken } = await shopApi.createCustomer();
-  const customerPage = await openAs(accessToken);
-  await customerPage.goto("/admin/orders");
-  await expect(customerPage.getByRole("heading", { name: texts.account.noAccessTitle })).toBeVisible();
-  await expect(customerPage.getByRole("table")).toBeHidden();
 });

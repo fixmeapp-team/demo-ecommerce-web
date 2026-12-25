@@ -5,7 +5,6 @@ declare(strict_types=1);
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
-use Modules\UserAccount\Enums\RoleCode;
 use Modules\UserAccount\Http\AdminSessionCookie;
 use Modules\UserAccount\Models\AdminSession;
 use Modules\UserAccount\Models\UserAccount;
@@ -23,6 +22,9 @@ describe('POST /v1/admin/session', function () {
         $signInResponse = signInAdmin()
             ->assertCreated()
             ->assertJsonPath('user.email', 'boss@example.com')
+            ->assertJsonPath('idle_limit_seconds', 1800)
+            ->assertJsonPath('latest_end_in_seconds', 43200)
+            ->assertJsonPath('recovery_codes_left', 0)
             ->assertJsonPath('expires_at', now()->addMinutes(30)->utc()->format('Y-m-d\TH:i:s\Z'))
             ->assertJsonPath('latest_end_at', now()->addHours(12)->utc()->format('Y-m-d\TH:i:s\Z'));
         $sessionCookie = $signInResponse->getCookie(AdminSessionCookie::COOKIE_NAME, false);
@@ -185,8 +187,7 @@ describe('the session', function () {
 });
 
 it('refuses customers and visitors in the admin area', function () {
-    $this->getJson('/v1/admin/products')->assertUnauthorized();
-    $this->actingAs(UserAccount::factory()->withRoles(RoleCode::Customer)->create(), 'sanctum')->getJson('/v1/admin/products')->assertForbidden();
+    expectAdminsOnly('GET', '/v1/admin/products');
 });
 
 it('allows cookies for the admin app and the admin area only', function (string $pageOrigin, string $requestPath, bool $isAllowed) {

@@ -67,7 +67,7 @@ A browser lets a page read answers from another address only when the API allows
 
 ### Admin sessions
 
-The admin area does not use the shop's bearer tokens, which last until sign-out and which scripts can read. `POST /v1/admin/session` sets a cookie instead:
+The admin area does not use the shop's bearer tokens, which last until sign-out and which scripts can read: they get `401`, also those of admins. `POST /v1/admin/session` sets a cookie instead:
 
 | | |
 |---|---|

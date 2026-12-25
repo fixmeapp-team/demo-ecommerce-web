@@ -6,7 +6,7 @@ import { LoadingState, ProblemState } from "@/shared/components/PageState";
 import { useLanguage } from "@/shared/language/use-language";
 import { CategoryForm } from "./CategoryForm";
 
-/** `/admin/categories/new` and `/admin/categories/:categoryId`. The contract has no endpoint for one category. */
+/** `/categories/new` and `/categories/:categoryId`. The contract has no endpoint for one category. */
 export function AdminCategoryPage() {
   const { texts } = useLanguage();
   const { categoryId } = useParams();

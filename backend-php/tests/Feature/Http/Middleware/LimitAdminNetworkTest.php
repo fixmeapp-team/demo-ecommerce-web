@@ -3,14 +3,13 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Modules\UserAccount\Models\UserAccount;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
     config(['admin.allowed_networks' => '10.0.0.0/8']);
     $this->withHeaders(['Accept-Language' => 'en', 'Origin' => ADMIN_APP_ORIGIN]);
-    $this->actingAs(UserAccount::factory()->asAdmin()->create(), 'sanctum');
+    useAdminSession();
 });
 
 it('answers chosen networks as usual', function () {

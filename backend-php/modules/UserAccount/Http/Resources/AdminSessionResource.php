@@ -27,6 +27,10 @@ final class AdminSessionResource extends BaseResource
         return [
             'user' => (new UserAccountResource($this->resource))->toArray($request),
             'next_step' => $adminSession->findNextStep($this->resource)?->value,
+            'recovery_codes_left' => $this->resource->recoveryCodes()->whereNull('used_at')->count(),
+            // Seconds, because the clock of the admin's computer may be wrong.
+            'idle_limit_seconds' => (int) config('admin.session.idle_minutes') * 60,
+            'latest_end_in_seconds' => (int) now()->diffInSeconds($adminSession->findLatestEnd()),
             'expires_at' => $this->formatTimestamp($adminSession->expires_at),
             'latest_end_at' => $this->formatTimestamp($adminSession->findLatestEnd()),
         ];

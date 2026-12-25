@@ -69,10 +69,13 @@ Services are named `php`, `rust`, `go`, `web` and `db`. A command that takes ser
 | PHP backend | http://localhost:8001 |
 | Rust backend | http://localhost:8002 |
 | Go backend | http://localhost:8003 |
-| Web app | http://localhost:5173 |
+| Shop | http://localhost:5173 |
+| Admin app | http://localhost:5174 |
 | MySQL | `localhost:3306`, database `demo_ecommerce`, user `demo` / `demo` |
 
-The web app calls the backend set in `VITE_API_URL` in `dev-docker/.env` (default: PHP on port 8001).
+The shop and the admin app are two pages of the same project, `web/`. The admin app signs in with a password and a code (`backend-php/README.md`, "Demo data").
+
+Both call the backend set in `VITE_API_URL` in `dev-docker/.env` (default: PHP on port 8001).
 
 ### Packages
 
@@ -109,7 +112,7 @@ All three backends use the same MySQL database, and any of them can run the migr
 ./dev lint-contract          # Spectral on contracts/openapi.yaml
 ./dev contract-test php      # check a running backend against the contract (contract-tests/README.md)
 ./dev e2e php                # test the web app in a browser against a running backend (web/README.md)
-./dev build-web              # production build of the web app (web/dist)
+./dev build-web              # production builds of the shop and the admin app (web/dist)
 ```
 
 ## How the project fits together

@@ -1,18 +1,5 @@
-import { readFileSync } from "node:fs";
-import { callApi } from "./shop-api.ts";
-import { apiAddress, siteAddress } from "./settings.ts";
-
-type DemoAccount = { email: string; password: string; roles: string[] };
-
-function findAdminAccount(): DemoAccount {
-  const fixtureUrl = new URL("../../../contracts/fixtures/demo-shop.json", import.meta.url);
-  const { accounts: demoAccounts } = JSON.parse(readFileSync(fixtureUrl, "utf8")) as {
-    accounts: DemoAccount[];
-  };
-  const adminAccount = demoAccounts.find((demoAccount) => demoAccount.roles.includes("admin"));
-  if (adminAccount === undefined) throw new Error("contracts/fixtures/demo-shop.json has no admin account");
-  return adminAccount;
-}
+import { startAdminSession } from "./admin-session.ts";
+import { adminAddress, apiAddress, siteAddress } from "./settings.ts";
 
 async function checkHealth() {
   const healthAnswer = await fetch(`${apiAddress}/v1/health`, { signal: AbortSignal.timeout(5000) }).catch(
@@ -25,26 +12,23 @@ async function checkHealth() {
   );
 }
 
-async function checkOrigin() {
+async function checkOrigin(pageAddress: string, settingName: string) {
   const { headers: answerHeaders } = await fetch(`${apiAddress}/v1/health`, {
-    headers: { Origin: siteAddress },
+    headers: { Origin: pageAddress },
   });
   if (answerHeaders.get("Access-Control-Allow-Origin") !== null) return;
-  throw new Error(`The backend does not accept calls from ${siteAddress}. Add it to CORS_ALLOWED_ORIGINS.`);
+  throw new Error(`The backend does not accept calls from ${pageAddress}. Add it to ${settingName}.`);
 }
 
 /** Runs once before the tests: without a usable backend, one clear message instead of many failed tests. */
 export default async function checkBackend() {
   await checkHealth();
-  await checkOrigin();
-  const { email: adminEmail, password: adminPassword } = findAdminAccount();
-  const adminSession = await callApi("POST", "/v1/auth/login", {
-    requestBody: { login: adminEmail, password: adminPassword },
-  }).catch((thrownError: unknown) => {
+  await checkOrigin(siteAddress, "CORS_ALLOWED_ORIGINS");
+  await checkOrigin(adminAddress, "ADMIN_WEB_ORIGINS");
+  // One session for all tests. The workers get the environment of this process.
+  process.env.E2E_ADMIN_COOKIE = await startAdminSession().catch((thrownError: unknown) => {
     throw new Error("The demo admin cannot sign in. Load the demo data with: ./dev fresh", {
       cause: thrownError,
     });
   });
-  // One session for all tests. The workers get the environment of this process.
-  process.env.E2E_ADMIN_TOKEN = (adminSession as { access_token: string }).access_token;
 }

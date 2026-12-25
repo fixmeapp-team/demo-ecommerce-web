@@ -87,7 +87,7 @@ export function AdminProductListPage() {
   return (
     <>
       <PageHeading title={texts.adminCatalog.productsTitle}>
-        <ButtonLink to="/admin/products/new">{texts.adminCatalog.newProduct}</ButtonLink>
+        <ButtonLink to="/products/new">{texts.adminCatalog.newProduct}</ButtonLink>
       </PageHeading>
       <AdminProductFilterForm
         key={productFilter.searchText}
@@ -109,7 +109,7 @@ function ProductRow({ productItem }: ProductRowProps) {
       <td>
         <div className="flex min-w-56 items-center gap-3">
           <ProductImage className="max-w-12 shrink-0" imageUrl={productItem.image_url} productName="" />
-          <Link className="font-medium text-brand hover:underline" to={`/admin/products/${productItem.id}`}>
+          <Link className="font-medium text-brand hover:underline" to={`/products/${productItem.id}`}>
             {translate(productItem.name)}
           </Link>
         </div>

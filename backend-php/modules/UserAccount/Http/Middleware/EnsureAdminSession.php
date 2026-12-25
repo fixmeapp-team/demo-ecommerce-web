@@ -19,10 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * The one check for the admin area. Every module uses it as "admin": 401
  * without a session, 403 without the role, without the second step or from a
- * foreign page.
- *
- * Until the admin app uses the session (#72), the shop's bearer token of an
- * admin still works when no cookie is sent.
+ * foreign page. A bearer token, also that of an admin, opens nothing here.
  */
 final class EnsureAdminSession
 {
@@ -34,41 +31,26 @@ final class EnsureAdminSession
     public function handle(Request $request, Closure $next, ?string $unfinishedText = null): Response
     {
         Auth::shouldUse('sanctum');
-        $currentUser = $request->cookies->has(AdminSessionCookie::COOKIE_NAME)
-            ? $this->findSessionUser($request)
-            : $request->user();
+        $adminSession = AdminSession::findRunning((string) AdminSessionCookie::read($request));
+        $currentUser = $adminSession?->tokenable;
 
-        if (! $currentUser instanceof UserAccount) {
+        if ($adminSession === null || ! $currentUser instanceof UserAccount) {
             throw new AuthenticationException;
         }
+
+        $this->adminOrigin->checkOrigin($request);
+        $adminSession->extendTime();
+        Auth::guard('sanctum')->setUser($currentUser->withAccessToken($adminSession));
 
         // Read from the database every time: losing the role takes effect at once.
         if (! $currentUser->hasRole(RoleCode::Admin)) {
             throw new AuthorizationException;
         }
 
-        $currentToken = $currentUser->currentAccessToken();
-
-        if ($unfinishedText !== 'unfinished' && $currentToken instanceof AdminSession && ! $currentToken->isComplete()) {
+        if ($unfinishedText !== 'unfinished' && ! $adminSession->isComplete()) {
             throw new SecondStepRequiredException;
         }
 
         return $next($request);
-    }
-
-    private function findSessionUser(Request $request): ?UserAccount
-    {
-        $adminSession = AdminSession::findRunning((string) AdminSessionCookie::read($request));
-        $sessionUser = $adminSession?->tokenable;
-
-        if ($adminSession === null || ! $sessionUser instanceof UserAccount) {
-            return null;
-        }
-
-        $this->adminOrigin->checkOrigin($request);
-        $adminSession->extendTime();
-        Auth::guard('sanctum')->setUser($sessionUser->withAccessToken($adminSession));
-
-        return $sessionUser;
     }
 }

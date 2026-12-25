@@ -4,8 +4,8 @@ type AdminSection = { sectionPath: string; getLabel: (texts: InterfaceTexts) => 
 
 /** The parts of the admin area, in the order of the navigation. */
 export const ADMIN_SECTIONS: AdminSection[] = [
-  { sectionPath: "/admin", getLabel: (texts) => texts.admin.dashboardTitle },
-  { sectionPath: "/admin/orders", getLabel: (texts) => texts.adminOrder.listTitle },
-  { sectionPath: "/admin/products", getLabel: (texts) => texts.adminCatalog.productsTitle },
-  { sectionPath: "/admin/categories", getLabel: (texts) => texts.adminCatalog.categoriesTitle },
+  { sectionPath: "/", getLabel: (texts) => texts.admin.dashboardTitle },
+  { sectionPath: "/orders", getLabel: (texts) => texts.adminOrder.listTitle },
+  { sectionPath: "/products", getLabel: (texts) => texts.adminCatalog.productsTitle },
+  { sectionPath: "/categories", getLabel: (texts) => texts.adminCatalog.categoriesTitle },
 ];

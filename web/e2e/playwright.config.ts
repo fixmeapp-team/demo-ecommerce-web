@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
-import { apiAddress, siteAddress, sitePort } from "./support/settings.ts";
+import { adminAddress, adminPort, apiAddress, siteAddress, sitePort } from "./support/settings.ts";
 import type { TestLanguage } from "./support/shop-test.ts";
 
 const webFolder = fileURLToPath(new URL("..", import.meta.url));
@@ -23,14 +23,20 @@ export default defineConfig<TestLanguage>({
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
   },
-  // The production build, as customers get it. The backends allow this address to call them.
-  webServer: {
-    cwd: webFolder,
-    command: `npx vite build --outDir e2e/site --emptyOutDir --logLevel warn && npx vite preview --outDir e2e/site --port ${sitePort} --strictPort`,
-    env: { VITE_API_URL: apiAddress },
-    url: siteAddress,
-    timeout: 60_000,
-  },
+  // The production builds, as customers and admins get them. The backends allow these addresses to call them.
+  webServer: [
+    { appMode: "production", appPort: sitePort, appAddress: siteAddress },
+    { appMode: "admin", appPort: adminPort, appAddress: adminAddress },
+  ].map(({ appMode, appPort, appAddress }) => {
+    const appOptions = `--mode ${appMode} --outDir e2e/site/${appMode}`;
+    return {
+      cwd: webFolder,
+      command: `npx vite build ${appOptions} --emptyOutDir --logLevel warn && npx vite preview ${appOptions} --port ${appPort} --strictPort`,
+      env: { VITE_API_URL: apiAddress, VITE_SHOP_URL: siteAddress },
+      url: appAddress,
+      timeout: 60_000,
+    };
+  }),
   projects: [
     {
       name: "desktop",

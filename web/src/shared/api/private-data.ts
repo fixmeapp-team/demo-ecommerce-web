@@ -9,7 +9,10 @@ export function useAccessToken(): string | null {
   return useStoredText(accessToken);
 }
 
-/** The query key for data of one user. It holds the token, so another user never sees it. */
+/**
+ * The query key for data of one user. It holds the token, so another user never sees it.
+ * The admin app has no token: it forgets all data when the admin signs out.
+ */
 export function makePrivateKey(currentToken: string | null, ...keyParts: unknown[]): QueryKey {
   return [PRIVATE_PREFIX, currentToken, ...keyParts];
 }

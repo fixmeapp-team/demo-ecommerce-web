@@ -11,7 +11,7 @@ Every action goes through **`./dev`** at the repository root. It works from any 
 | `backend-php`  | `backend-php/`  | Laravel (PHP 8.4)             | http://localhost:8001 |
 | `backend-rust` | `backend-rust/` | Laravel for Rust (Rust 1.99+) | http://localhost:8002 |
 | `backend-go`   | `backend-go/`   | Laravel for Go (Go 1.27+)     | http://localhost:8003 |
-| `web`          | `web/`          | React + Vite (client only)    | http://localhost:5173 |
+| `web`          | `web/`          | React + Vite (client only)    | shop http://localhost:5173, admin app http://localhost:5174 |
 | `mysql`        | -               | MySQL 8.4                     | localhost:3306        |
 
 The three backends expose identical API endpoints and share one database, `demo_ecommerce` by default (set `DB_DATABASE` in `.env` to change it), so any of them can run the migrations and they all see the same data (see `contracts/database.md`). To point the web app at a different backend, change `VITE_API_URL` in `.env`.
@@ -47,7 +47,7 @@ Packages and builds run in the right container:
 ./dev npm install react-router              # npm in web
 ./dev install / ./dev update [php|rust|go|web]   # install or update dependencies
 ./dev test / ./dev lint [php|rust|go|web]        # tests and linters
-./dev build-web                             # production build of the web app (web/dist)
+./dev build-web                             # production builds of the shop and the admin app (web/dist)
 ./dev contract-test php                     # check a running backend against the contract (contract-tests/)
 ```
 

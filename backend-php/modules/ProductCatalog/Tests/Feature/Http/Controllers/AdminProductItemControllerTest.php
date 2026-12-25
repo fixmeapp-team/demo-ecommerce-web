@@ -7,13 +7,12 @@ use Illuminate\Support\Facades\Schema;
 use Modules\ProductCatalog\Models\ProductCategory;
 use Modules\ProductCatalog\Models\ProductItem;
 use Modules\UserAccount\Models\AdminChange;
-use Modules\UserAccount\Models\UserAccount;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
     $this->withHeader('Accept-Language', 'en');
-    $this->actingAs(UserAccount::factory()->asAdmin()->create(), 'sanctum');
+    useAdminSession();
 });
 
 function makeProductBody(array $overrideMap = []): array
@@ -33,10 +32,7 @@ function makeProductBody(array $overrideMap = []): array
 }
 
 it('is for admins only', function (string $httpMethod, string $urlPath) {
-    $this->actingAs(UserAccount::factory()->create(), 'sanctum')->json($httpMethod, $urlPath)->assertForbidden();
-
-    $this->app['auth']->forgetGuards();
-    $this->json($httpMethod, $urlPath)->assertUnauthorized();
+    expectAdminsOnly($httpMethod, $urlPath);
 })->with([
     ['GET', '/v1/admin/products'],
     ['POST', '/v1/admin/products'],

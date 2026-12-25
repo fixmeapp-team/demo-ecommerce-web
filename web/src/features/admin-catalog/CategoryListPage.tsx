@@ -39,7 +39,7 @@ export function CategoryListPage() {
   return (
     <>
       <PageHeading title={texts.adminCatalog.categoriesTitle}>
-        <ButtonLink to="/admin/categories/new">{texts.adminCatalog.newCategory}</ButtonLink>
+        <ButtonLink to="/categories/new">{texts.adminCatalog.newCategory}</ButtonLink>
       </PageHeading>
       {renderCategories()}
     </>
@@ -55,7 +55,7 @@ function CategoryRow({ categoryItem, isChild = false }: CategoryRowProps) {
       <td>
         <Link
           className={`font-medium text-brand hover:underline ${isChild ? "ml-6" : ""}`}
-          to={`/admin/categories/${categoryItem.id}`}
+          to={`/categories/${categoryItem.id}`}
         >
           {translate(categoryItem.name)}
         </Link>

@@ -1,19 +1,21 @@
 # Structure of the web app
 
-`web/` is one React app (client only) with two areas: the storefront at `/` and the admin dashboard at `/admin`. It talks to any of the backends through the contract, and knows nothing about which one.
+`web/` holds two React apps (client only): the shop, and the admin app. They share code, but are built and served separately, on different addresses. They talk to any of the backends through the contract, and know nothing about which one.
 
 ## Folders
 
 ```
 web/src/
-  main.tsx        starts the app
-  app/            routes, page layouts, providers, error pages, styles
+  shop-main.tsx   starts the shop
+  admin-main.tsx  starts the admin app
+  app/            routes of each app, page layouts, providers, error pages, styles
   features/       one folder per part of the shop
     catalog/      browse and search products
     account/      sign up, sign in, profile
     cart/
     order/        checkout, payment, order history
-    admin/        sections and overview of the admin area
+    admin/        sections and overview of the admin app
+    admin-session/  signing in to the admin app, and the end of a session
     admin-catalog/  products and categories for admins
     admin-order/  orders for admins
   shared/         used by several features; knows nothing about any of them
@@ -36,7 +38,9 @@ Create a folder when the first file needs it.
 3. **Server data lives in TanStack Query**, not in component state. Filters, search and sorting live in the address, so that Back, reload and shared links keep them.
 4. **The API decides.** The app checks fields early to save the user a round trip, but the backend's answer is what counts. Totals come from the API.
 5. **No text in components.** Interface texts are in `shared/language`, in Vietnamese and English.
-6. **Admin pages load on demand**, so that customers do not download them.
+6. **The shop contains nothing of the admin app.** Its build fails when an import brings in `features/admin*` or a call to `/v1/admin`.
+7. **The admin app knows no secret.** Its session is a cookie that scripts cannot read. Never store anything about it, and never send the shop's token there.
+8. **Nothing runs in a page but its own files.** The Content Security Policy in `vite.config.ts` refuses inline scripts and scripts, fonts and requests of other sites.
 
 ## Calling the API
 
@@ -49,10 +53,10 @@ const { data } = useQuery({
 
 1. Paths, parameters and answers are typed from the contract.
 2. Every failure is an `ApiProblem` with the contract's `code`. Show it with `describeProblem`; the API's texts are already in the user's language.
-3. `401 unauthenticated` ends the session everywhere. No page has to handle it.
+3. `401 unauthenticated` ends the session everywhere. No page has to handle it. In the admin app the page stays open behind the sign-in, with everything that was typed.
 4. Reading is repeated twice after a network or server failure. Writing is never repeated.
 5. Use `usePagedList` for lists. It handles cursors, double clicks and expired cursors.
-6. Data of one user, such as the cart and orders, needs a key from `makePrivateKey`, so that the next user of the browser never sees it.
+6. Data of one user, such as the cart and orders, needs a key from `makePrivateKey`, so that the next user of the browser never sees it. The admin app forgets all data when the admin signs out.
 7. Dates, money and names go through `shared/format`; texts written by admins through `translate` of `useLanguage`.
 
 In tests, `answerRequest("get", "/v1/products", …)` plays the backend. A request without an answer fails the test.

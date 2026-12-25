@@ -7,7 +7,7 @@ import { makeSignInPath, readReturnPath } from "./return-path";
 const LINK_CLASSES =
   "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-control px-2 hover:bg-brand-soft";
 
-/** In the header: to sign in, or to the profile and, for admins, the dashboard. */
+/** In the header: to sign in, or to the profile. */
 export function AccountLinks() {
   const { texts } = useLanguage();
   const { pathname: pagePath, search: pageQuery } = useLocation();
@@ -24,16 +24,9 @@ export function AccountLinks() {
   }
   const accountLabel = [texts.account.profile, currentUser?.first_name].filter(Boolean).join(": ");
   return (
-    <>
-      {currentUser?.roles.includes("admin") && (
-        <Link className={LINK_CLASSES} to="/admin">
-          {texts.admin.areaName}
-        </Link>
-      )}
-      <Link aria-label={accountLabel} className={LINK_CLASSES} to="/account">
-        <ShopIcon iconName="person" />
-        <span className="hidden max-w-32 truncate sm:inline">{currentUser?.first_name}</span>
-      </Link>
-    </>
+    <Link aria-label={accountLabel} className={LINK_CLASSES} to="/account">
+      <ShopIcon iconName="person" />
+      <span className="hidden max-w-32 truncate sm:inline">{currentUser?.first_name}</span>
+    </Link>
   );
 }

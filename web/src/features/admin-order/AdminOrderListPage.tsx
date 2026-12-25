@@ -103,7 +103,7 @@ function OrderRow({ shownOrder }: OrderRowProps) {
   return (
     <tr>
       <td className="whitespace-nowrap">
-        <Link className="font-semibold text-brand hover:underline" to={`/admin/orders/${shownOrder.id}`}>
+        <Link className="font-semibold text-brand hover:underline" to={`/orders/${shownOrder.id}`}>
           {shownOrder.code}
         </Link>
       </td>

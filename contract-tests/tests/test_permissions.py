@@ -4,10 +4,11 @@ import pytest
 
 from support.api_client import ApiClient
 from support.shop_contract import ShopContract
-from support.shop_data import UNKNOWN_ID
+from support.shop_data import CUSTOMER_PASSWORD, UNKNOWN_ID, enter_password
 
 OPERATIONS = ShopContract().operation_map.values()
 PROTECTED_OPERATIONS = [operation for operation in OPERATIONS if operation.needs_token]
+ADMIN_OPERATIONS = [operation for operation in PROTECTED_OPERATIONS if operation.needs_admin]
 ID_VALUES = {"category_id": UNKNOWN_ID, "product_id": UNKNOWN_ID, "cart_item_id": UNKNOWN_ID, "order_id": UNKNOWN_ID}
 
 
@@ -36,9 +37,30 @@ def test_protected_operations_need_a_token(shop_contract, operation, access_toke
     ApiClient(shop_contract, access_token).expect_problem(401, "unauthenticated", operation.operation_id, ID_VALUES, **make_options(operation))
 
 
-@pytest.mark.parametrize("operation", [operation for operation in PROTECTED_OPERATIONS if operation.needs_admin], ids=name_operation)
-def test_customers_cannot_use_admin_operations(plain_customer, operation):
-    plain_customer.expect_problem(403, "forbidden", operation.operation_id, ID_VALUES, **make_options(operation))
+@pytest.fixture(scope="module")
+def shop_admin(shop_data) -> ApiClient:
+    """An admin with a token of the shop, as any script on a shop page could have."""
+    return shop_data.register_admin()
+
+
+@pytest.fixture(scope="module")
+def former_admin(shop_contract, shop_data) -> ApiClient:
+    """Signed in to the admin area when the role was taken away."""
+    admin_user = shop_data.register_admin().user
+    session_client = enter_password(shop_contract, admin_user["email"], CUSTOMER_PASSWORD)
+    shop_data.remove_admin_role(admin_user["id"])
+    return session_client
+
+
+@pytest.mark.parametrize("operation", ADMIN_OPERATIONS, ids=name_operation)
+def test_shop_tokens_open_no_admin_operation(plain_customer, shop_admin, operation):
+    for token_client in (plain_customer, shop_admin):
+        token_client.expect_problem(401, "unauthenticated", operation.operation_id, ID_VALUES, **make_options(operation))
+
+
+@pytest.mark.parametrize("operation", ADMIN_OPERATIONS, ids=name_operation)
+def test_a_session_without_the_role_opens_nothing(former_admin, operation):
+    former_admin.expect_problem(403, "forbidden", operation.operation_id, ID_VALUES, **make_options(operation))
 
 
 @pytest.mark.parametrize("operation", [operation for operation in PROTECTED_OPERATIONS if operation.operation_id not in ("logout", "adminEndSession")], ids=name_operation)

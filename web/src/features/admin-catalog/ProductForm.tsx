@@ -79,7 +79,7 @@ export function ProductForm({ loadedProduct }: ProductFormProps) {
       try {
         const newProduct = await createProduct(makeCreateBody(productValues));
         showToast(texts.adminCatalog.saved);
-        await navigate(`/admin/products/${newProduct.id}`, { replace: true, state: SAVED_STATE });
+        await navigate(`/products/${newProduct.id}`, { replace: true, state: SAVED_STATE });
         await reloadCatalog();
       } catch (thrownError) {
         showProblem(thrownError);
@@ -124,7 +124,7 @@ export function ProductForm({ loadedProduct }: ProductFormProps) {
             question={texts.adminCatalog.deleteProductQuestion}
             onDelete={async () => {
               await deleteProduct(savedProduct.id);
-              await navigate("/admin/products", { state: SAVED_STATE });
+              await navigate("/products", { state: SAVED_STATE });
               await reloadCatalog();
             }}
           />
