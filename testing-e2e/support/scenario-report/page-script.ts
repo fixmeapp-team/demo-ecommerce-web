@@ -32,14 +32,14 @@ for (const tabList of document.querySelectorAll("[role=tablist]")) {
   });
 }
 
-const linkList = document.querySelector("nav ul");
-const scenarioLinks = [...linkList.querySelectorAll("a")];
+const scenarioNav = document.querySelector("nav");
+const scenarioLinks = [...scenarioNav.querySelectorAll("a")];
 const scenarioSections = scenarioLinks.map((scenarioLink) => document.querySelector(scenarioLink.hash));
 let markedLink;
 // Set by a click, until the reader scrolls: the last scenarios may be too short to reach the top.
 let clickedLink;
 function markLink() {
-  const topLine = document.querySelector("nav").offsetHeight + 40;
+  const topLine = scenarioNav.offsetHeight + 40;
   const readIndex = scenarioSections.findLastIndex(
     (scenarioSection) => scenarioSection.getBoundingClientRect().top <= topLine,
   );
@@ -48,9 +48,10 @@ function markLink() {
   markedLink?.removeAttribute("aria-current");
   nextLink?.setAttribute("aria-current", "true");
   markedLink = nextLink;
-  if (nextLink) linkList.scrollTo({ left: nextLink.offsetLeft - (linkList.clientWidth - nextLink.offsetWidth) / 2 });
+  const linkList = nextLink?.closest("ul");
+  linkList?.scrollTo({ left: nextLink.offsetLeft - (linkList.clientWidth - nextLink.offsetWidth) / 2 });
 }
-linkList.addEventListener("click", (clickEvent) => {
+scenarioNav.addEventListener("click", (clickEvent) => {
   clickedLink = clickEvent.target.closest("a") ?? clickedLink;
   markLink();
 });

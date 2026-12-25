@@ -7,18 +7,28 @@ import type { TestLanguage } from "./support/shop-test.ts";
 const webFolder = fileURLToPath(new URL("../web", import.meta.url));
 const isOnServer = Boolean(process.env.CI);
 
+/**
+ * `TEST_APP=admin` or `shop` tests one app. A folder as an argument is not enough: the last tests
+ * wait for the projects before them, and Playwright runs those in full.
+ */
+const testApp = process.env.TEST_APP ?? "";
+
 const desktopDevice = devices["Desktop Chrome"];
 const phoneDevice = { ...devices["Pixel 7"], viewport: { width: 360, height: 740 } };
 const vietnamVisitor = { locale: "vi-VN", testLanguage: "vi" } as const;
 /** Gets the market International. Runs the journeys that differ there. */
 const worldVisitor = { locale: "en-US", testLanguage: "en" } as const;
-const WORLD_TESTS = ["buying.spec.ts", "markets.spec.ts"];
+const WORLD_TESTS = ["**/shop/buying.spec.ts", "**/shop/markets.spec.ts"];
+/** Changes the markets of the whole shop, so it runs alone, after all others. */
+const LAST_TESTS = "**/admin/manage-markets.spec.ts";
 
 /** `BASE_URL` chooses the backend. The tests know nothing about it. */
 export default defineConfig<TestLanguage>({
   testDir: "./tests",
   outputDir: "./results",
   globalSetup: "./support/check-backend.ts",
+  // The pattern is compared with the path of the file, among others.
+  ...(testApp === "" ? {} : { grep: new RegExp(String.raw`\b${testApp}/`) }),
   fullyParallel: true,
   forbidOnly: isOnServer,
   retries: isOnServer ? 1 : 0,
@@ -53,20 +63,19 @@ export default defineConfig<TestLanguage>({
   projects: [
     {
       name: "desktop",
-      testIgnore: "manage-markets.spec.ts",
+      testIgnore: LAST_TESTS,
       use: { ...desktopDevice, ...vietnamVisitor },
     },
     {
       name: "phone",
-      testIgnore: "manage-markets.spec.ts",
+      testIgnore: LAST_TESTS,
       use: { ...phoneDevice, ...vietnamVisitor },
     },
     { name: "desktop-abroad", testMatch: WORLD_TESTS, use: { ...desktopDevice, ...worldVisitor } },
     { name: "phone-abroad", testMatch: WORLD_TESTS, use: { ...phoneDevice, ...worldVisitor } },
     {
-      // Changes the markets of the whole shop, so it runs alone, after all others.
       name: "manage-markets",
-      testMatch: "manage-markets.spec.ts",
+      testMatch: LAST_TESTS,
       dependencies: ["desktop", "phone", "desktop-abroad", "phone-abroad"],
       use: { ...desktopDevice, ...vietnamVisitor },
     },

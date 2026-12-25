@@ -97,7 +97,8 @@ ${
 }
 
 function renderScenario(testScenario: TestScenario, scenarioIndex: number): string {
-  const { scenarioName, testCases } = testScenario;
+  const { appName, scenarioName, testCases } = testScenario;
+  const fullName = appName === "" ? scenarioName : `${appName}: ${scenarioName}`;
   const scenarioId = `scenario-${scenarioIndex + 1}`;
   // A failed case is what the reader looks for.
   const chosenIndex = Math.max(
@@ -114,7 +115,7 @@ function renderScenario(testScenario: TestScenario, scenarioIndex: number): stri
 <div class="run-list">${testCase.screenRuns.map((screenRun) => renderScreenRun(screenRun, testCase.caseTitle)).join("\n")}</div>
 </div>`;
   return `<section id="${scenarioId}" aria-labelledby="${scenarioId}-name" tabindex="-1">
-<h2 id="${scenarioId}-name">${renderSign(findScenarioResult(testScenario))}${escapeText(scenarioName)}</h2>
+<h2 id="${scenarioId}-name">${renderSign(findScenarioResult(testScenario))}${escapeText(fullName)}</h2>
 <p class="case-count">${testCases.length} ${testCases.length === 1 ? "test case" : "test cases"}</p>
 <div role="tablist" aria-labelledby="${scenarioId}-name">${testCases.map(renderTab).join("")}</div>
 ${testCases.map(renderPanel).join("\n")}
@@ -164,15 +165,25 @@ ${runErrors.map((runError) => `<pre class="error-text" tabindex="0">${escapeText
 </header>`;
 }
 
+/** One row per app, so that all links fit. */
+function renderLinkRow(appName: string, testScenarios: TestScenario[]): string {
+  const scenarioLinks = testScenarios.flatMap((testScenario, scenarioIndex) =>
+    testScenario.appName === appName
+      ? [
+          `<li><a href="#scenario-${scenarioIndex + 1}">${renderSign(findScenarioResult(testScenario))}${escapeText(testScenario.scenarioName)}</a></li>`,
+        ]
+      : [],
+  );
+  const appLabel = escapeText(appName);
+  return `<div class="link-row">${appName === "" ? "" : `<span class="app-name">${appLabel}</span>`}<ul${appName === "" ? "" : ` aria-label="${appLabel}"`}>${scenarioLinks.join("")}</ul></div>`;
+}
+
 /** One file with everything inside, so that it can be sent to others. */
 export function renderReportPage(runReport: RunReport): string {
   const { testScenarios } = runReport;
-  const scenarioLinks = testScenarios.map(
-    (testScenario, scenarioIndex) =>
-      `<li><a href="#scenario-${scenarioIndex + 1}">${renderSign(findScenarioResult(testScenario))}${escapeText(testScenario.scenarioName)}</a></li>`,
-  );
+  const appNames = [...new Set(testScenarios.map(({ appName }) => appName))];
   return `<!doctype html>
-<html lang="en">
+<html lang="en" style="--row-count: ${Math.max(1, appNames.length)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -180,7 +191,7 @@ export function renderReportPage(runReport: RunReport): string {
 <style>${pageStyles}</style>
 </head>
 <body>
-<nav aria-label="Scenarios"><ul>${scenarioLinks.join("")}</ul></nav>
+<nav aria-label="Scenarios">${appNames.map((appName) => renderLinkRow(appName, testScenarios)).join("")}</nav>
 <main>
 ${renderSummary(runReport)}
 ${testScenarios.map(renderScenario).join("\n")}

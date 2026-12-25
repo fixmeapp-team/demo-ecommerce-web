@@ -1,8 +1,8 @@
-import { englishTexts } from "../../web/src/shared/language/text-en.ts";
-import { vietnameseTexts } from "../../web/src/shared/language/text-vi.ts";
-import { fillAddress, fillWorldAddress } from "../support/page-steps.ts";
-import { CUSTOMER_PASSWORD, makeCustomerEmail } from "../support/shop-api.ts";
-import { expect, test } from "../support/shop-test.ts";
+import { englishTexts } from "../../../web/src/shared/language/text-en.ts";
+import { vietnameseTexts } from "../../../web/src/shared/language/text-vi.ts";
+import { fillAddress, fillWorldAddress } from "../../support/page-steps.ts";
+import { CUSTOMER_PASSWORD, makeCustomerEmail } from "../../support/shop-api.ts";
+import { expect, test } from "../../support/shop-test.ts";
 
 /** The texts of a language, without the ones that take a number or a name. */
 function listTexts(textGroup: object): string[] {

@@ -215,7 +215,8 @@ Workflows (on all scaffolded projects, or the ones named)
                            test rows to its database; BASE_URL=<url> tests another server
   e2e [backend] [playwright arguments]
                            Test the web app in a browser against a running backend (default: php).
-                           Adds a report to testing-e2e/reports; BASE_URL=<url> tests another server
+                           Adds a report to testing-e2e/reports. TEST_APP=shop or admin tests one
+                           app, BASE_URL=<url> another server
   new <project>            Scaffold a project: php, rust, go or web
   env                      Create dev-docker/.env from .env.example
 EOF
@@ -369,7 +370,7 @@ cmd_e2e() {
   [ -t 0 ] && [ -t 1 ] || tty_flag=(-T)
   report_name="$(date +%Y-%m-%d_%H-%M-%S)"
   # shellcheck disable=SC2016 # expanded inside the container
-  E2E_BACKEND=$SERVICE compose run --rm "${tty_flag[@]}" -e "REPORT_NAME=$report_name" -e "BASE_URL=${BASE_URL:-http://localhost:8000}" testing-e2e \
+  E2E_BACKEND=$SERVICE compose run --rm "${tty_flag[@]}" -e "REPORT_NAME=$report_name" -e "TEST_APP=${TEST_APP:-}" -e "BASE_URL=${BASE_URL:-http://localhost:8000}" testing-e2e \
     sh -c '[ -x ../web/node_modules/.bin/vite ] || npm --prefix ../web ci --no-audit --no-fund
       [ -x node_modules/.bin/playwright ] || npm ci --no-audit --no-fund
       exec npm test -- "$@"' e2e "$@" || exit_code=$?

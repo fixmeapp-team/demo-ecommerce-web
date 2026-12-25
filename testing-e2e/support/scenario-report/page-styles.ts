@@ -3,7 +3,7 @@ export const pageStyles = `
 :root {
   --paper: #f6f7f4; --surface: #fff; --line: #dde1da; --ink: #17211d; --ink-soft: #55615b;
   --brand: #0f5c4a; --brand-soft: #e1efea; --danger: #b3261e; --danger-soft: #fbeae8; --warning: #7a4b00; --warning-soft: #fdf1d8;
-  --nav-height: 3.25rem;
+  --nav-height: calc(var(--row-count) * 2.75rem);
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-height) + 1rem); }
@@ -13,7 +13,9 @@ section:focus { outline: none; }
 .hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 nav { position: fixed; inset: 0 0 auto; z-index: 1; height: var(--nav-height); background: var(--surface); border-bottom: 1px solid var(--line); }
-nav ul { position: relative; display: flex; gap: .25rem; height: 100%; max-width: 76rem; margin: 0 auto; padding: 0 1rem; overflow-x: auto; list-style: none; scrollbar-width: thin; }
+.link-row { display: flex; align-items: center; gap: .5rem; height: 2.75rem; max-width: 76rem; margin: 0 auto; padding-left: 1rem; }
+.app-name { flex: none; min-width: 3.5rem; font-size: .9375rem; font-weight: 700; }
+nav ul { position: relative; display: flex; gap: .25rem; height: 100%; margin: 0; padding: 0; overflow-x: auto; list-style: none; scrollbar-width: none; }
 nav a { display: flex; align-items: center; gap: .4rem; height: 100%; padding: 0 .75rem; border-bottom: 3px solid transparent; color: var(--ink-soft); font-size: .9375rem; font-weight: 500; text-decoration: none; white-space: nowrap; }
 nav a:hover { color: var(--ink); background: var(--paper); }
 nav a:focus-visible { outline-offset: -3px; }

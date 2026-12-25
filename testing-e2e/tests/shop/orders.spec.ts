@@ -1,8 +1,8 @@
-import { englishTexts } from "../../web/src/shared/language/text-en.ts";
-import { vietnameseTexts } from "../../web/src/shared/language/text-vi.ts";
-import { confirmAction, fillAddress, fillWorldAddress } from "../support/page-steps.ts";
-import { adminAddress } from "../support/settings.ts";
-import { expect, test } from "../support/shop-test.ts";
+import { englishTexts } from "../../../web/src/shared/language/text-en.ts";
+import { vietnameseTexts } from "../../../web/src/shared/language/text-vi.ts";
+import { confirmAction, fillAddress, fillWorldAddress } from "../../support/page-steps.ts";
+import { adminAddress } from "../../support/settings.ts";
+import { expect, test } from "../../support/shop-test.ts";
 
 test("a declined payment can be tried again, and is taken once", async ({ openAs, shopApi, texts }) => {
   const newProduct = await shopApi.createProduct(5);
