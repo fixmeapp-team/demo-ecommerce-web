@@ -7,7 +7,7 @@ from support.shop_data import CUSTOMER_PASSWORD, enter_password, make_unique_tex
 from support.time_codes import make_time_code
 
 # Entering the password or asking for a new secret changes nothing yet.
-OPERATIONS_WITHOUT_RECORD = {"adminStartSession", "adminStartTwoFactorSetup"}
+OPERATIONS_WITHOUT_RECORD = {"adminStartSession", "adminStartTwoFactorSetup", "adminConfirmPassword"}
 CHANGING_OPERATIONS = {
     operation.operation_id for operation in ShopContract().operation_map.values() if operation.is_admin_area and operation.http_method != "GET"
 }
@@ -55,6 +55,11 @@ def test_every_change_has_one_record(shop_contract, shop_data, admin_client, new
     product = call("adminCreateProduct", "product.created", expect=201, body=product_body)
     product_path = {"product_id": product["id"]}
     call("adminUpdateProduct", "product.updated", product_path, body={"price": 2})
+
+    user_path = {"user_id": shop_data.register_customer().user["id"]}
+    call("adminBlockUser", "user.blocked", user_path, body={"reason": "Test"})
+    call("adminUnblockUser", "user.unblocked", user_path)
+    call("adminSetUserRoles", "user.roles_changed", user_path, body={"roles": ["admin"]})
 
     customer_client = shop_data.register_customer()
     first_order, second_order = (shop_data.place_order(customer_client, product) for _ in range(2))

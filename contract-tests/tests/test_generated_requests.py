@@ -79,8 +79,8 @@ class FuzzTargets:
         if not case.operation.path.startswith("/v1/admin/"):
             return {"Authorization": self.customer_client.make_headers()["Authorization"]}
         client = self.shop_data.admin_client
-        if case.operation.label == "DELETE /v1/admin/session":
-            # The password alone starts a session that can be ended.
+        if case.operation.label in ("DELETE /v1/admin/session", "POST /v1/admin/session/confirm-password"):
+            # The password alone starts a session that can be ended, by wrong passwords too.
             client = enter_password(self.shop_data.shop_contract, self.admin_account["email"], self.admin_account["password"])
         return {"Cookie": client.make_headers()["Cookie"], "Origin": ADMIN_WEB_ORIGIN}
 
@@ -91,6 +91,9 @@ class FuzzTargets:
         return self.path_values_map[operation_label]
 
     def create_rows(self, operation_label: str) -> dict[str, str]:
+        if "{user_id}" in operation_label:
+            self.shop_data.confirm_password()
+            return {"user_id": self.shop_data.register_customer().user["id"]}
         if "{category_id}" in operation_label:
             return {"category_id": self.shop_data.create_category()["id"]}
         product = self.shop_data.create_product(stock_quantity=1000)

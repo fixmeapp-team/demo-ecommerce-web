@@ -30,7 +30,7 @@ def test_the_web_app_reads_answers_and_errors(http_method, url_path, status_code
     assert {"content-language", "retry-after"} <= split_header(response, "Access-Control-Expose-Headers")
 
 
-@pytest.mark.parametrize("requested_method", ["GET", "POST", "PATCH", "DELETE"])
+@pytest.mark.parametrize("requested_method", ["GET", "POST", "PUT", "PATCH", "DELETE"])
 def test_preflight_allows_what_the_contract_needs(requested_method):
     request_headers = {
         "Access-Control-Request-Method": requested_method,

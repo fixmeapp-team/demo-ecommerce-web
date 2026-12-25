@@ -10,7 +10,8 @@ use Modules\UserAccount\Models\AdminSession;
 
 /**
  * Six digits can be guessed, so an account gets a few attempts only, however
- * often its password is entered in between.
+ * often its password is entered in between. Entering the password again counts
+ * too: whoever has a stolen session must not guess it.
  */
 final class SecondStepLimiter
 {

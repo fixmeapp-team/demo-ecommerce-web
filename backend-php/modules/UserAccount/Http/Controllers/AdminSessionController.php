@@ -8,9 +8,11 @@ use App\Http\Controllers\BaseController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Modules\UserAccount\Actions\ConfirmPassword;
 use Modules\UserAccount\Actions\EndAdminSession;
 use Modules\UserAccount\Actions\StartAdminSession;
 use Modules\UserAccount\Http\AdminSessionCookie;
+use Modules\UserAccount\Http\Requests\ConfirmPasswordRequest;
 use Modules\UserAccount\Http\Requests\LoginUserRequest;
 use Modules\UserAccount\Http\Resources\AdminSessionResource;
 use Modules\UserAccount\Models\AdminSession;
@@ -38,6 +40,14 @@ final class AdminSessionController extends BaseController
         AdminSession::requireCurrent($request->user());
 
         return new AdminSessionResource($request->user());
+    }
+
+    public function confirmPassword(ConfirmPasswordRequest $confirmRequest, ConfirmPassword $confirmPassword): Response
+    {
+        $userAccount = $confirmRequest->user();
+        $confirmPassword->execute($userAccount, AdminSession::requireCurrent($userAccount), $confirmRequest->validated('password'));
+
+        return response()->noContent();
     }
 
     public function endSession(Request $request, EndAdminSession $endAdminSession): Response

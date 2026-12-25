@@ -338,7 +338,12 @@ abstract class ListRequest extends BaseRequest
                 $valueItems = $this->convertValueItems($filterField, explode(',', $filterInput), $fieldPath, $filterField->isNullable);
 
                 if ($valueItems !== null) {
-                    $filterConditionItems[] = new FilterCondition($filterField->columnName, FilterCondition::IN_OPERATOR, $valueItems);
+                    $filterConditionItems[] = new FilterCondition(
+                        $filterField->columnName,
+                        $filterField->isPresenceFilter ? FilterCondition::PRESENT_OPERATOR : FilterCondition::IN_OPERATOR,
+                        $valueItems,
+                        $filterField->relationName,
+                    );
                 }
 
                 continue;

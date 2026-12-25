@@ -24,7 +24,7 @@ This file is part of the contract, like `openapi.yaml`. A schema change updates 
    - cache keys start with the backend name (`php:`, `rust:`, `go:`);
    - queue names are the backend name (`php`, `rust`, `go`), so a worker never picks up another backend's job.
 8. **Storage settings**: InnoDB tables, `utf8mb4` with the `utf8mb4_unicode_ci` collation (Laravel's MySQL default). The collation compares text case-insensitively, so unique emails, usernames and slugs are case-insensitive too; emails and usernames are still stored lowercase. It also ignores accents, so code that looks a user up by email or username must compare the found value exactly before it checks the password. Column names avoid MySQL reserved words (no `key`, `year_month`, `order`).
-9. **Concurrency is handled in the database**, not in one backend's memory. Stock changes lock product rows (`SELECT … FOR UPDATE`), stock that is put back stops at 2147483647 instead of failing, order codes come from `order_code_sequences` under a row lock, and idempotency keys rely on a unique index.
+9. **Concurrency is handled in the database**, not in one backend's memory. Stock changes lock product rows (`SELECT … FOR UPDATE`), stock that is put back stops at 2147483647 instead of failing, order codes come from `order_code_sequences` under a row lock, and idempotency keys rely on a unique index. A change to who gets in (blocking, roles) first locks the row `admin` of `roles`, then reads again whether the acting admin still is one: two admins cannot remove each other at the same moment.
 10. **Two-factor secrets** are encrypted with AES-256-GCM. The key is `TWO_FACTOR_KEY`: 32 bytes, written in base64. The column holds the base64 text of the 12-byte nonce, then the encrypted secret, then the 16-byte tag. The additional authenticated data is the `user_id` as text, so a value copied to another row cannot be decrypted. The secret itself is 20 raw bytes, not base32 text.
 11. **Codes work once.** A backend accepts a code only if `UPDATE two_factor_secrets SET last_used_step = <step> … WHERE last_used_step IS NULL OR last_used_step < <step>` changes a row, where `<step>` is the Unix time of the code divided by 30. A recovery code is accepted only if setting its `used_at` where it was null changes a row. Its `code_hash` is the SHA-256 hex digest of the code in lowercase without dashes and spaces.
 
@@ -46,8 +46,9 @@ Run in this order. Every backend uses these exact names.
 | 10 | `2026_12_07_000007_create_roles_table` | `roles` with its two rows, `user_roles` |
 | 11 | `2026_12_07_000008_create_two_factor_secrets_table` | `two_factor_secrets`, `recovery_codes` |
 | 12 | `2026_12_07_000009_create_admin_changes_table` | `admin_changes` |
+| 13 | `2026_12_07_000010_add_blocking_to_users_table` | columns of `users` and `personal_access_tokens` |
 
-Numbers 1–3 are Laravel's defaults with UUID user ids. Tickets #6–#10 add numbers 4–10, #69 number 11 and #70 number 12.
+Numbers 1–3 are Laravel's defaults with UUID user ids. Tickets #6–#10 add numbers 4–10, #69 number 11, #70 number 12 and #73 number 13.
 
 ## Tables
 
@@ -69,6 +70,10 @@ Numbers 1–3 are Laravel's defaults with UUID user ids. Tickets #6–#10 add nu
 | phone_country_code | char(2) | yes | ISO 3166-1 alpha-2, e.g. `VN`; set exactly when `phone` is |
 | remember_token | varchar(100) | yes | unused by the API; kept from Laravel's default |
 | timestamps | | | |
+| blocked_at | timestamp | yes | set while an admin keeps the user out |
+| blocked_reason | varchar(500) | yes | for admins only; set exactly when `blocked_at` is |
+
+A backend refuses every token and session of a user whose `blocked_at` is set, also one that a sign-in made while the user was being blocked.
 
 ### roles (#6)
 
@@ -142,6 +147,7 @@ Recorded fields:
 - `product`: `category_id`, `sku`, `name`, `description`, `price`, `currency`, `stock_quantity`, `image_url`, `is_active`
 - `category`: `slug`, `name`, `parent_id`, `position`
 - `order`: `status`
+- `user`: `username`, `first_name`, `middle_name`, `last_name`, `email`, `phone`, `phone_country_code`, `roles`, `is_blocked`, `blocked_reason`
 
 ### password_reset_tokens, sessions
 
@@ -164,6 +170,7 @@ Laravel's default layout, including `bigint` auto-increment ids on `jobs` and `f
 | last_used_at | timestamp | yes | |
 | expires_at | timestamp | yes | index |
 | timestamps | | | |
+| password_confirmed_at | timestamp | yes | sessions of the admin area only: when the password was last entered |
 
 ### categories (#7, #8)
 

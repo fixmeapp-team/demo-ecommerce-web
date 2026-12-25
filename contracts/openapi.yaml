@@ -58,6 +58,8 @@ tags:
     description: Checkout and the signed-in customer's orders.
   - name: Admin session
     description: Signing in to the admin area.
+  - name: Admin users
+    description: Finding users, blocking them and changing their roles.
   - name: Admin changes
     description: What admins did, and when. Read only.
   - name: Admin catalog
@@ -250,6 +252,12 @@ paths:
                 title: Wrong username, email or password
                 status: 401
                 code: invalid_credentials
+        "403":
+          description: "Code `account_blocked`: the password is right, but an admin has blocked the account."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "429":
@@ -893,7 +901,9 @@ paths:
                 status: 401
                 code: invalid_credentials
         "403":
-          description: "Code `forbidden`: the request does not come from a page of the admin app (`Origin`)."
+          description: |
+            Code `forbidden`: the request does not come from a page of the admin app (`Origin`).
+            Code `account_blocked`: the password is right, but an admin has blocked the account.
           content:
             application/problem+json:
               schema:
@@ -1090,6 +1100,250 @@ paths:
           $ref: "#/components/responses/InvalidSignInCode"
         "429":
           $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/admin/session/confirm-password:
+    post:
+      tags: [Admin session]
+      operationId: adminConfirmPassword
+      summary: Enter the password again
+      description: |
+        Changes that decide who gets in need a password entered in the last 5 minutes (a
+        setting), at the sign-in or here. Without it they answer
+        `403 password_confirmation_required`.
+
+        After five wrong passwords the next attempt answers `429` and ends the session.
+        Shares its limit with the codes of the second step.
+      security:
+        - adminSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfirmPasswordRequest"
+            example:
+              password: correct-horse-battery
+      responses:
+        "204":
+          description: The password is right.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          description: "Code `validation_failed`. Field error codes: `required`, `invalid_type`, `wrong_password`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/admin/users:
+    get:
+      tags: [Admin users]
+      operationId: adminListUsers
+      summary: Find users
+      description: |
+        - **Sort**: `created_at`, `first_name`, `last_name`. Default `-created_at`.
+        - **Filter**: `filter[role]` (comma for any of several), `filter[is_blocked]`,
+          `filter[created_at][gte]`, `filter[created_at][lte]` (the sign-up).
+        - **Search**: `q` matches the full name, the email, the username and the phone.
+        - **Include**: none. `include_total=true` adds `total_count`.
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - name: sort
+          in: query
+          description: "Allowed fields: `created_at`, `first_name`, `last_name`. Default `-created_at`."
+          schema:
+            type: string
+            pattern: "^-?(created_at|first_name|last_name)(,-?(created_at|first_name|last_name))*$"
+            default: -created_at
+        - name: filter[role]
+          in: query
+          description: One role, or any of several with a comma.
+          schema:
+            type: string
+            pattern: "^(customer|admin)(,(customer|admin))*$"
+        - name: filter[is_blocked]
+          in: query
+          schema:
+            type: boolean
+        - name: filter[created_at][gte]
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: filter[created_at][lte]
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - $ref: "#/components/parameters/Search"
+        - $ref: "#/components/parameters/IncludeTotal"
+      responses:
+        "200":
+          description: A page of users.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserList"
+        "400":
+          $ref: "#/components/responses/BadListQuery"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/admin/users/{user_id}:
+    get:
+      tags: [Admin users]
+      operationId: adminGetUser
+      summary: Get a user
+      description: |
+        Their orders are in `GET /v1/admin/orders` with `filter[user_id]`.
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "200":
+          description: The user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/admin/users/{user_id}/block:
+    post:
+      tags: [Admin users]
+      operationId: adminBlockUser
+      summary: Block a user
+      description: |
+        Ends all sessions of the user at once and refuses new ones. Orders already placed go
+        on. Refused for the own account and for a user who is already blocked.
+
+        Needs the password of the last 5 minutes, see `POST /v1/admin/session/confirm-password`.
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BlockUserRequest"
+            example:
+              reason: Paid with stolen cards.
+      responses:
+        "200":
+          description: The user, now blocked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/RecentPasswordForbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/InvalidUserState"
+        "422":
+          $ref: "#/components/responses/BlockUserInvalid"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/admin/users/{user_id}/unblock:
+    post:
+      tags: [Admin users]
+      operationId: adminUnblockUser
+      summary: Unblock a user
+      description: |
+        The user can sign in again. Refused for a user who is not blocked.
+
+        Needs the password of the last 5 minutes, see `POST /v1/admin/session/confirm-password`.
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "200":
+          description: The user, not blocked any more.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/RecentPasswordForbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/InvalidUserState"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/admin/users/{user_id}/roles:
+    put:
+      tags: [Admin users]
+      operationId: adminSetUserRoles
+      summary: Replace the roles of a user
+      description: |
+        Takes the full list, and works at once. The same list again changes nothing. A new
+        admin sets up the second step at the first sign-in. Admins cannot remove their own
+        `admin` role, so there is always at least one.
+
+        Needs the password of the last 5 minutes, see `POST /v1/admin/session/confirm-password`.
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserRolesRequest"
+            example:
+              roles: [customer, admin]
+      responses:
+        "200":
+          description: The user with the new roles.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/RecentPasswordForbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/InvalidUserState"
+        "422":
+          $ref: "#/components/responses/UserRolesInvalid"
         "500":
           $ref: "#/components/responses/InternalError"
   /v1/admin/changes:
@@ -1724,6 +1978,13 @@ components:
       schema:
         type: string
         format: uuid
+    UserId:
+      name: user_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     Limit:
       name: limit
       in: query
@@ -1880,6 +2141,35 @@ components:
             title: You are not allowed to do this
             status: 403
             code: forbidden
+    RecentPasswordForbidden:
+      description: |
+        Code `password_confirmation_required`: enter the password again first. Code `forbidden`:
+        signed in, but not an admin; or the request does not come from a page of the admin app.
+        Code `second_step_required`: signing in is not complete.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+    InvalidUserState:
+      description: |
+        Code `invalid_state`: the user is already blocked, or is not blocked; or admins tried to
+        block themselves or to remove their own `admin` role.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+    BlockUserInvalid:
+      description: "Code `validation_failed`. Field error codes: `required`, `invalid_type`, `too_long`."
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+    UserRolesInvalid:
+      description: "Code `validation_failed`. Field error codes: `required` (also an empty list), `invalid_type`, `not_supported` (`roles.0`: an unknown role)."
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
     AdminSessionForbidden:
       description: "Code `forbidden`: not an admin any more, or the request does not come from a page of the admin app."
       content:
@@ -2233,6 +2523,59 @@ components:
           $ref: "#/components/schemas/Timestamp"
         updated_at:
           $ref: "#/components/schemas/Timestamp"
+    AdminUser:
+      description: A user as admins see them.
+      allOf:
+        - $ref: "#/components/schemas/User"
+        - type: object
+          required: [blocked_at, blocked_reason, order_count]
+          properties:
+            blocked_at:
+              $ref: "#/components/schemas/NullableTimestamp"
+            blocked_reason:
+              type: [string, "null"]
+              description: For admins only. The user does not see it.
+            order_count:
+              type: integer
+              minimum: 0
+              description: Every order the user placed, canceled ones too.
+    AdminUserList:
+      allOf:
+        - $ref: "#/components/schemas/ListPage"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/AdminUser"
+    BlockUserRequest:
+      type: object
+      required: [reason]
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    UserRolesRequest:
+      type: object
+      required: [roles]
+      additionalProperties: false
+      properties:
+        roles:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/Role"
+    ConfirmPasswordRequest:
+      type: object
+      required: [password]
+      additionalProperties: false
+      properties:
+        password:
+          type: string
+          minLength: 1
     CustomerSummary:
       type: object
       description: The customer who placed an order, as admins see it.
@@ -2389,10 +2732,12 @@ components:
           type: string
           description: |
             `product.created`, `product.updated`, `product.deleted`, the same for `category`,
-            `order.shipped`, `order.delivered`, `order.canceled`. About an admin's sign-in:
+            `order.shipped`, `order.delivered`, `order.canceled`, `user.blocked`,
+            `user.unblocked`, `user.roles_changed`. About an admin's sign-in:
             `admin.signed_in`, `admin.signed_out`, `admin.sign_in_failed`,
             `admin.recovery_code_used` (signed in with it), `admin.second_step_set_up` (the
-            first sign-in), `admin.second_step_reset`. New ones may be added.
+            first sign-in), `admin.second_step_reset`, `admin.password_refused` (wrong when
+            asked again). New ones may be added.
         admin:
           description: Who did it. `null` when it was done on the server.
           oneOf:

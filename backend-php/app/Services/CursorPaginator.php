@@ -107,8 +107,22 @@ final class CursorPaginator
             match ($filterCondition->filterOperator) {
                 FilterCondition::GTE_OPERATOR => $queryBuilder->where($filterCondition->columnName, '>=', $filterCondition->valueItems[0]),
                 FilterCondition::LTE_OPERATOR => $queryBuilder->where($filterCondition->columnName, '<=', $filterCondition->valueItems[0]),
+                FilterCondition::PRESENT_OPERATOR => $this->applyPresenceCondition($queryBuilder, $filterCondition),
                 default => $this->applyValueCondition($queryBuilder, $filterCondition),
             };
+        }
+    }
+
+    /**
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $queryBuilder
+     */
+    private function applyPresenceCondition(Builder $queryBuilder, FilterCondition $filterCondition): void
+    {
+        // With both values, every row matches.
+        if (count($filterCondition->valueItems) === 1) {
+            $queryBuilder->whereNull($filterCondition->columnName, not: $filterCondition->valueItems[0] === true);
         }
     }
 
@@ -122,6 +136,15 @@ final class CursorPaginator
      */
     private function applyValueCondition(Builder $queryBuilder, FilterCondition $filterCondition): void
     {
+        if ($filterCondition->relationName !== null) {
+            $queryBuilder->whereHas(
+                $filterCondition->relationName,
+                fn (Builder $relationBuilder) => $relationBuilder->whereIn($filterCondition->columnName, $filterCondition->valueItems),
+            );
+
+            return;
+        }
+
         $columnName = $filterCondition->columnName;
         $presentValueItems = array_values(array_filter(
             $filterCondition->valueItems,

@@ -22,6 +22,8 @@ return [
         'idle_minutes' => (int) env('ADMIN_SESSION_IDLE_MINUTES', 30),
         // Minutes after signing in when a session ends in any case.
         'lifetime_minutes' => (int) env('ADMIN_SESSION_LIFETIME_MINUTES', 720),
+        // Minutes for which an entered password counts for changes that ask for it again.
+        'password_minutes' => (int) env('ADMIN_PASSWORD_MINUTES', 5),
         // Browsers accept a Secure cookie from http://localhost, except Safari.
         'is_cookie_secure' => (bool) env('ADMIN_COOKIE_SECURE', true),
     ],

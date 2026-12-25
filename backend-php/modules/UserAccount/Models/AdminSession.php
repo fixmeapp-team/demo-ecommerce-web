@@ -22,6 +22,7 @@ use Modules\UserAccount\Enums\SignInStep;
  * @property list<string>|null $abilities
  * @property Carbon $created_at
  * @property Carbon $expires_at
+ * @property Carbon|null $password_confirmed_at
  */
 final class AdminSession extends PersonalAccessToken
 {
@@ -63,6 +64,14 @@ final class AdminSession extends PersonalAccessToken
         return $currentToken instanceof self ? $currentToken : throw new AuthenticationException;
     }
 
+    /**
+     * Whether the password was entered in the last minutes, at the sign-in or again later.
+     */
+    public function hasRecentPassword(): bool
+    {
+        return $this->password_confirmed_at?->isAfter(now()->subMinutes((int) config('admin.session.password_minutes'))) === true;
+    }
+
     public function isComplete(): bool
     {
         return $this->abilities === [self::COMPLETE_ABILITY];
@@ -98,5 +107,13 @@ final class AdminSession extends PersonalAccessToken
     public function findLatestEnd(): CarbonImmutable
     {
         return CarbonImmutable::instance($this->created_at)->addMinutes((int) config('admin.session.lifetime_minutes'));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['password_confirmed_at' => 'datetime'];
     }
 }
