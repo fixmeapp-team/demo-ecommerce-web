@@ -15,10 +15,20 @@ const testApp = process.env.TEST_APP ?? "";
 
 const desktopDevice = devices["Desktop Chrome"];
 const phoneDevice = { ...devices["Pixel 7"], viewport: { width: 360, height: 740 } };
+/** The engine of Safari. */
+const macDevice = devices["Desktop Safari"];
+const iphoneDevice = devices["iPhone 15"];
 const vietnamVisitor = { locale: "vi-VN", testLanguage: "vi" } as const;
 /** Gets the market International. Runs the journeys that differ there. */
 const worldVisitor = { locale: "en-US", testLanguage: "en" } as const;
 const WORLD_TESTS = ["**/shop/buying.spec.ts", "**/shop/markets.spec.ts"];
+/** What differs most between browsers: layout, cookies, and what a page may load. */
+const WEBKIT_SHOP_TESTS = ["accessibility", "buying", "foreign-code", "markets"].map(
+  (fileName) => `**/shop/${fileName}.spec.ts`,
+);
+const WEBKIT_ADMIN_TESTS = ["accessibility", "session", "users"].map(
+  (fileName) => `**/admin/${fileName}.spec.ts`,
+);
 /** Changes the markets of the whole shop, so it runs alone, after all others. */
 const LAST_TESTS = "**/admin/manage-markets.spec.ts";
 
@@ -73,10 +83,12 @@ export default defineConfig<TestLanguage>({
     },
     { name: "desktop-abroad", testMatch: WORLD_TESTS, use: { ...desktopDevice, ...worldVisitor } },
     { name: "phone-abroad", testMatch: WORLD_TESTS, use: { ...phoneDevice, ...worldVisitor } },
+    { name: "phone-webkit", testMatch: WEBKIT_SHOP_TESTS, use: { ...iphoneDevice, ...vietnamVisitor } },
+    { name: "desktop-webkit", testMatch: WEBKIT_ADMIN_TESTS, use: { ...macDevice, ...vietnamVisitor } },
     {
       name: "manage-markets",
       testMatch: LAST_TESTS,
-      dependencies: ["desktop", "phone", "desktop-abroad", "phone-abroad"],
+      dependencies: ["desktop", "phone", "desktop-abroad", "phone-abroad", "phone-webkit", "desktop-webkit"],
       use: { ...desktopDevice, ...vietnamVisitor },
     },
   ],

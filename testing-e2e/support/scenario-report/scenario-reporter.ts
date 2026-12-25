@@ -15,6 +15,7 @@ import { apiAddress } from "../settings.ts";
 import type { CaseResult, ScreenRun, StepRecord, TestScenario } from "./report-data.ts";
 import { renderReportPage } from "./report-page.ts";
 
+const ENGINE_NAMES: Record<string, string> = { chromium: "Chromium", webkit: "WebKit", firefox: "Firefox" };
 const SHOWN_STEPS = ["test.step", "pw:api", "expect"];
 
 /** "desktop-abroad" becomes "Desktop abroad". */
@@ -62,12 +63,16 @@ function collectPictures(lastResult: TestResult | undefined): string[] {
 
 function makeScreenRun(playwrightTest: PlaywrightTest): ScreenRun {
   const testProject = playwrightTest.parent.project();
-  const { viewport: screenSize, locale: pageLanguage } = testProject?.use ?? {};
+  const { viewport: screenSize, locale: pageLanguage, defaultBrowserType } = testProject?.use ?? {};
   const lastResult = playwrightTest.results.at(-1);
   const skipNote = playwrightTest.annotations.find(({ type: noteType }) => noteType === "skip");
   return {
     screenName: makeReadableName(testProject?.name ?? ""),
-    screenDetail: [screenSize ? `${screenSize.width} × ${screenSize.height}` : "", pageLanguage ?? ""]
+    screenDetail: [
+      screenSize ? `${screenSize.width} × ${screenSize.height}` : "",
+      pageLanguage ?? "",
+      ENGINE_NAMES[defaultBrowserType ?? ""] ?? "",
+    ]
       .filter(Boolean)
       .join(", "),
     runResult: findRunResult(playwrightTest),

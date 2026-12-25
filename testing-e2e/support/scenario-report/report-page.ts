@@ -160,7 +160,7 @@ function renderSummary({
 <div><dt>Duration</dt><dd>${formatSeconds(runSeconds)}</dd></div>
 <div><dt>Backend</dt><dd>${escapeText(backendAddress)}</dd></div>
 </dl>
-<p class="reading-help">Each test case runs on several screens. The pictures show the end of the test.</p>
+<p class="reading-help">Each test case runs on several screens. WebKit is the engine of Safari. The pictures show the end of the test.</p>
 ${runErrors.map((runError) => `<pre class="error-text" tabindex="0">${escapeText(runError)}</pre>`).join("")}
 </header>`;
 }
