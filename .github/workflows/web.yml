@@ -83,4 +83,5 @@ jobs:
         run: |
           npm ci
           npm run lint
+          npm run test:report
           npm audit --audit-level=high

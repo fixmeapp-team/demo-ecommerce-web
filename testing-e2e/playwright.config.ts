@@ -24,11 +24,16 @@ export default defineConfig<TestLanguage>({
   retries: isOnServer ? 1 : 0,
   timeout: 45_000,
   expect: { timeout: 10_000 },
-  reporter: [["list"], ["html", { outputFolder: reportFolder, open: "never" }]],
+  reporter: [
+    ["list"],
+    ["./support/scenario-report/scenario-reporter.ts", { outputFolder: reportFolder }],
+    ["html", { outputFolder: `${reportFolder}/technical`, open: "never" }],
+  ],
   use: {
     baseURL: siteAddress,
     timezoneId: "Asia/Ho_Chi_Minh",
-    screenshot: "only-on-failure",
+    // For the report.
+    screenshot: "on",
     trace: "retain-on-failure",
   },
   // The production builds, as customers and admins get them. The backends allow these addresses to call them.

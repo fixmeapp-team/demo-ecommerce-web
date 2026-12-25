@@ -4,10 +4,11 @@
   "version": "0.0.0",
   "type": "module",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.18"
   },
   "scripts": {
     "test": "playwright test",
+    "test:report": "node --test support/scenario-report/*.test.ts",
     "lint": "prettier --check . && oxlint --deny-warnings && tsc",
     "format": "prettier --write . && oxlint --fix"
   },
