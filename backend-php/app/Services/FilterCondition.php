@@ -8,12 +8,15 @@ namespace App\Services;
  * One parsed filter: the column, how to compare it, and the database values.
  * Operator "in" matches any of the values; "gte" and "lte" have one value.
  * "present" has true (the column has a value), false, or both.
+ * "missing_text" has language codes: a multi-language text without one of them.
  */
 final readonly class FilterCondition
 {
     public const string IN_OPERATOR = 'in';
 
     public const string PRESENT_OPERATOR = 'present';
+
+    public const string MISSING_TEXT_OPERATOR = 'missing_text';
 
     public const string GTE_OPERATOR = 'gte';
 

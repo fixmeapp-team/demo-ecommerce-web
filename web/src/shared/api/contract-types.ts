@@ -694,6 +694,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the settings of the shop
+         * @description For now only the default language.
+         */
+        get: operations["adminGetSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change the settings of the shop
+         * @description `default_language` is for visitors whose language the shop does not have, for texts
+         *     that are missing in the visitor's language, and it is the language that every name
+         *     must have.
+         *
+         *     It cannot change while an active product or a category has no name in the new
+         *     language. `filter[missing_language]` of the admin lists finds them. All backends
+         *     follow within 60 seconds.
+         */
+        patch: operations["adminUpdateSettings"];
+        trace?: never;
+    };
     "/v1/admin/changes": {
         parameters: {
             query?: never;
@@ -732,7 +762,7 @@ export interface paths {
         /**
          * List categories (admin)
          * @description - **Sort**: `position`, `created_at`, `name` (by the request language). Default `position`.
-         *     - **Filter**: `filter[parent_id]` (a category id, or `null`).
+         *     - **Filter**: `filter[parent_id]` (a category id, or `null`), `filter[missing_language]` (no name in this language).
          *     - **Search**: `q` matches the name (any language) and the slug.
          *     - **Include**: none. `include_total=true` adds `total_count`.
          */
@@ -740,7 +770,7 @@ export interface paths {
         put?: never;
         /**
          * Create a category
-         * @description `slug` must be unique. `name` needs at least the `vi` text. A parent must be a top-level category.
+         * @description `slug` must be unique. `name` needs a text in the default language. A parent must be a top-level category.
          */
         post: operations["adminCreateCategory"];
         delete?: never;
@@ -788,7 +818,7 @@ export interface paths {
          * @description Active and inactive products. Deleted products are never listed.
          *
          *     - **Sort**: `price`, `stock_quantity`, `created_at`, `name` (by the request language). Default `-created_at`.
-         *     - **Filter**: `filter[is_active]`, `filter[category_id]`.
+         *     - **Filter**: `filter[is_active]`, `filter[category_id]`, `filter[missing_language]` (no name in this language).
          *     - **Search**: `q` matches the name (any language) and the SKU.
          *     - **Include**: `category`. `include_total=true` adds `total_count`.
          */
@@ -796,7 +826,7 @@ export interface paths {
         put?: never;
         /**
          * Create a product
-         * @description `sku` must be unique. `name` needs at least the `vi` text. `currency` must be `VND`.
+         * @description `sku` must be unique. `name` needs a text in the default language. `currency` must be `VND`.
          */
         post: operations["adminCreateProduct"];
         delete?: never;
@@ -979,23 +1009,24 @@ export interface components {
          */
         Amount: number;
         /**
-         * @description Text keyed by language code. `vi` is always present; other languages may be
-         *     missing (left out, never empty). Clients show the user's language and fall
-         *     back to `vi`.
+         * @description Text keyed by language code, with at least one language. The default language
+         *     (`GET /v1/languages`) is always present in names that shoppers see; others may be
+         *     missing (left out, never empty). Clients show the user's language, or else the
+         *     default language, or else any that is there.
          * @example {
          *       "vi": "Điện thoại",
          *       "en": "Phones"
          *     }
          */
         LocalizedText: {
-            vi: string;
+            vi?: string;
             en?: string;
         } & {
             [key: string]: string;
         };
         /**
-         * @description Text keyed by language code (`vi`, `en`). `vi` is required when creating.
-         *     When updating, only the languages sent change.
+         * @description Text keyed by language code (`vi`, `en`). The default language is
+         *     required. When updating, only the languages sent change.
          */
         LocalizedTextInput: {
             vi?: string;
@@ -1117,6 +1148,15 @@ export interface components {
             created_at: components["schemas"]["Timestamp"];
             updated_at: components["schemas"]["Timestamp"];
         };
+        ShopSettings: {
+            /** @description One of `GET /v1/languages`. */
+            default_language: string;
+            updated_at: components["schemas"]["Timestamp"];
+        };
+        UpdateShopSettingsRequest: {
+            /** @enum {string} */
+            default_language: "vi" | "en";
+        };
         /** @description A user as admins see them. */
         AdminUser: components["schemas"]["User"] & {
             blocked_at: components["schemas"]["NullableTimestamp"];
@@ -1216,7 +1256,7 @@ export interface components {
             /**
              * @description `product.created`, `product.updated`, `product.deleted`, the same for `category`,
              *     `order.shipped`, `order.delivered`, `order.canceled`, `user.blocked`,
-             *     `user.unblocked`, `user.roles_changed`. About an admin's sign-in:
+             *     `user.unblocked`, `user.roles_changed`, `settings.updated`. About an admin's sign-in:
              *     `admin.signed_in`, `admin.signed_out`, `admin.sign_in_failed`,
              *     `admin.recovery_code_used` (signed in with it), `admin.second_step_set_up` (the
              *     first sign-in), `admin.second_step_reset`, `admin.password_refused` (wrong when
@@ -1722,7 +1762,7 @@ export interface components {
         /**
          * @description Code `validation_failed`. Field error codes: `required`, `too_long`,
          *     `slug`: `invalid_format`, `already_taken`;
-         *     `name`: `missing_default_language` (no `vi` text);
+         *     `name`: `missing_default_language` (no text in the default language);
          *     `parent_id`: `not_found`, `too_deep` (the parent is itself a child, or the
          *     category has children of its own).
          */
@@ -1737,7 +1777,7 @@ export interface components {
         /**
          * @description Code `validation_failed`. Field error codes: `required`, `too_long`,
          *     `sku`: `already_taken`; `category_id`: `not_found`;
-         *     `name`: `missing_default_language` (no `vi` text);
+         *     `name`: `missing_default_language` (no text in the default language);
          *     `price`, `stock_quantity`: `out_of_range` (negative or too large);
          *     `currency`: `not_supported` (anything but `VND`);
          *     `image_url`: `invalid_url`.
@@ -1792,6 +1832,8 @@ export interface components {
         ProductId: string;
         CartItemId: string;
         OrderId: string;
+        /** @description Only rows without a name in this language, or in any of several with a comma. */
+        FilterMissingLanguage: string;
         UserId: string;
         /** @description Page size. Outside 1–100 answers `400 bad_request`. */
         Limit: number;
@@ -3197,6 +3239,83 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    adminGetSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopSettings"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    adminUpdateSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "default_language": "en"
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdateShopSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description The settings after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopSettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /**
+             * @description Code `names_missing`. `errors` has an item for `products` and for `categories` that
+             *     miss names. Its `code` is `missing_name`, and its message says how many.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Code `validation_failed`. Field error codes: `required`, `not_supported`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            500: components["responses"]["InternalError"];
+        };
+    };
     adminListChanges: {
         parameters: {
             query?: {
@@ -3257,6 +3376,8 @@ export interface operations {
                 sort?: string;
                 /** @description Only children of this category, or `null` for top-level categories. */
                 "filter[parent_id]"?: string;
+                /** @description Only rows without a name in this language, or in any of several with a comma. */
+                "filter[missing_language]"?: components["parameters"]["FilterMissingLanguage"];
                 /** @description Free-text search. What it matches is stated on each endpoint. */
                 q?: components["parameters"]["Search"];
                 /** @description `true` adds `total_count` to the answer. */
@@ -3400,6 +3521,8 @@ export interface operations {
                 "filter[is_active]"?: boolean;
                 /** @description Only products in these categories (comma for any of several). Products of child categories are not included. */
                 "filter[category_id]"?: components["parameters"]["FilterCategoryId"];
+                /** @description Only rows without a name in this language, or in any of several with a comma. */
+                "filter[missing_language]"?: components["parameters"]["FilterMissingLanguage"];
                 /** @description Free-text search. What it matches is stated on each endpoint. */
                 q?: components["parameters"]["Search"];
                 /** @description Allowed: `category`. */

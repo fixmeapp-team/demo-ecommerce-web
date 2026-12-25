@@ -5,6 +5,7 @@ All changes to `openapi.yaml`. Within `/v1`, only additive changes are allowed.
 ## Unreleased
 
 ### Added
+- The default language is a setting (#75): `GET` and `PATCH /v1/admin/settings`, the table `shop_settings`, the error code `names_missing`, and `filter[missing_language]` in the admin lists of products and categories.
 - Admins manage users (#73): `GET /v1/admin/users`, `GET /v1/admin/users/{user_id}`, `POST …/block`, `POST …/unblock` and `PUT …/roles`; `POST /v1/admin/session/confirm-password`; the error codes `account_blocked` and `password_confirmation_required`; the columns `users.blocked_at`, `users.blocked_reason` and `personal_access_tokens.password_confirmed_at`.
 - `/v1/admin` can be limited to networks with `ADMIN_ALLOWED_NETWORKS`; others get `404 not_found` (#71).
 - `GET /v1/admin/changes` and the table `admin_changes`: a record of every admin change and sign-in (#70).
@@ -22,6 +23,7 @@ All changes to `openapi.yaml`. Within `/v1`, only additive changes are allowed.
 - `NoStore` header: `Cache-Control` must include `no-store`; other directives may follow.
 
 ### Changed
+- `vi` is no longer always present in multi-language text: the default language is (#75).
 - Signing in answers `403 account_blocked` for a blocked user, after the right password only (#73).
 - `/v1/admin/*` accepts only the session cookie. A bearer token answers `401 unauthenticated`. `AdminSession` has `recovery_codes_left`, `idle_limit_seconds` and `latest_end_in_seconds` (#72).
 - `PATCH` on categories and products changes only the languages sent inside `name` and `description` (#8).

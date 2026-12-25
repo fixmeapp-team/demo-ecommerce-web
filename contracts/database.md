@@ -47,8 +47,9 @@ Run in this order. Every backend uses these exact names.
 | 11 | `2026_12_07_000008_create_two_factor_secrets_table` | `two_factor_secrets`, `recovery_codes` |
 | 12 | `2026_12_07_000009_create_admin_changes_table` | `admin_changes` |
 | 13 | `2026_12_07_000010_add_blocking_to_users_table` | columns of `users` and `personal_access_tokens` |
+| 14 | `2026_12_07_000011_create_shop_settings_table` | `shop_settings` |
 
-Numbers 1–3 are Laravel's defaults with UUID user ids. Tickets #6–#10 add numbers 4–10, #69 number 11, #70 number 12 and #73 number 13.
+Numbers 1–3 are Laravel's defaults with UUID user ids. Tickets #6–#10 add numbers 4–10, #69 number 11, #70 number 12, #73 number 13 and #75 number 14.
 
 ## Tables
 
@@ -147,7 +148,20 @@ Recorded fields:
 - `product`: `category_id`, `sku`, `name`, `description`, `price`, `currency`, `stock_quantity`, `image_url`, `is_active`
 - `category`: `slug`, `name`, `parent_id`, `position`
 - `order`: `status`
+- `settings`: `default_language`
 - `user`: `username`, `first_name`, `middle_name`, `last_name`, `email`, `phone`, `phone_country_code`, `roles`, `is_blocked`, `blocked_reason`
+
+### shop_settings (#75)
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| id | char(36) | no | primary key |
+| default_language | varchar(5) | no | `vi` or `en` |
+| timestamps | | | |
+
+Exactly one row, which the migration makes with `vi`. Read it at most 60 seconds late.
+
+A backend that saves a name locks this row for reading first (`for share`), a change of the setting locks it for writing. So no name without the new default language can slip in. Without the row lock, a product could be created between the check of the names and the change.
 
 ### password_reset_tokens, sessions
 
@@ -178,7 +192,7 @@ Laravel's default layout, including `bigint` auto-increment ids on `jobs` and `f
 |---|---|---|---|
 | id | char(36) | no | |
 | slug | varchar(100) | no | unique |
-| name | json | no | `{"vi": …, "en": …}`, `vi` required |
+| name | json | no | `{"vi": …, "en": …}`; required in the shop's language (`shop_settings`) while the product is active |
 | parent_id | char(36) | yes | → `categories.id`, `ON DELETE RESTRICT`; one level only |
 | position | integer | no | default 0, `CHECK (position >= 0)` |
 | timestamps | | | |
@@ -192,7 +206,7 @@ Index: (`parent_id`, `position`).
 | id | char(36) | no | |
 | category_id | char(36) | yes | → `categories.id`, `ON DELETE RESTRICT`; null only on a deleted product whose category was deleted later |
 | sku | varchar(64) | no | unique, deleted products included |
-| name | json | no | `vi` required |
+| name | json | no | required in the shop's language (`shop_settings`) |
 | description | json | yes | |
 | price | bigint | no | đồng, `CHECK (price >= 0)` |
 | currency | char(3) | no | default `VND`, `CHECK (currency = 'VND')` |

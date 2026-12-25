@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\ProductCatalog\Actions;
 
 use App\Exceptions\InvalidFieldException;
+use App\Services\DefaultLanguage;
 use App\Services\FieldError;
 use App\Services\UniqueFieldGuard;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,10 @@ use Modules\UserAccount\Services\AdminChangeLog;
  */
 final class SaveProductCategory
 {
-    public function __construct(private readonly AdminChangeLog $changeLog) {}
+    public function __construct(
+        private readonly DefaultLanguage $defaultLanguage,
+        private readonly AdminChangeLog $changeLog,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $attributeMap  Validated fields; those left out do not change, nor do
@@ -27,6 +31,8 @@ final class SaveProductCategory
     public function execute(ProductCategory $productCategory, array $attributeMap): ProductCategory
     {
         return UniqueFieldGuard::run(['slug'], fn (): ProductCategory => DB::transaction(function () use ($productCategory, $attributeMap): ProductCategory {
+            $this->defaultLanguage->lock();
+
             // Both rows at once and in id order, so two requests can neither make each
             // a child of the other nor wait for each other forever.
             $lockedCategoryItems = ProductCategory::query()
@@ -46,6 +52,7 @@ final class SaveProductCategory
             }
 
             $productCategory->fill($attributeMap);
+            $this->defaultLanguage->requireText('name', $productCategory->name);
 
             if ($productCategory->parent_id !== null && $productCategory->isDirty('parent_id')) {
                 $this->checkParentCategory($productCategory, $lockedCategoryItems->find($productCategory->parent_id));

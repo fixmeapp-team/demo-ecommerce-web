@@ -125,6 +125,17 @@ class ShopData:
         self.product_ids.append(product["id"])
         return product
 
+    def set_default_language(self, language: str, client: ApiClient | None = None) -> dict[str, Any]:
+        """Other tests leave names in one language only, so the missing ones are written first."""
+        for list_operation, update_operation, id_name in (
+            ("adminListProducts", "adminUpdateProduct", "product_id"),
+            ("adminListCategories", "adminUpdateCategory", "category_id"),
+        ):
+            while items := self.admin_client.call_operation(list_operation, query={"filter[missing_language]": language, "limit": 100})["items"]:
+                for item in items:
+                    self.admin_client.call_operation(update_operation, {id_name: item["id"]}, body={"name": {language: f"Name in {language}"}})
+        return (client or self.admin_client).call_operation("adminUpdateSettings", body={"default_language": language})
+
     def read_stock(self, product: dict[str, Any]) -> int:
         return self.admin_client.call_operation("adminGetProduct", {"product_id": product["id"]})["stock_quantity"]
 

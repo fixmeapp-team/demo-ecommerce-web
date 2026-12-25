@@ -29,13 +29,18 @@ final readonly class TranslatedText implements Expression
 
     /**
      * What a reader sees: the request language, or the default language when
-     * the text is not translated.
+     * the text is not translated, or else any language it has.
      */
     public static function forRequestLanguage(string $columnName): self
     {
         $requestLanguage = LanguageCode::tryFrom(app()->getLocale()) ?? LanguageCode::getDefault();
 
-        return new self($columnName, array_values(array_unique([$requestLanguage, LanguageCode::getDefault()], SORT_REGULAR)));
+        return new self($columnName, array_values(array_unique([$requestLanguage, LanguageCode::getDefault(), ...LanguageCode::cases()], SORT_REGULAR)));
+    }
+
+    public static function forLanguage(string $columnName, LanguageCode $languageCode): self
+    {
+        return new self($columnName, [$languageCode]);
     }
 
     /**
@@ -46,7 +51,7 @@ final readonly class TranslatedText implements Expression
     public static function forEveryLanguage(string $columnName): array
     {
         return array_map(
-            fn (LanguageCode $languageCode): self => new self($columnName, [$languageCode]),
+            fn (LanguageCode $languageCode): self => self::forLanguage($columnName, $languageCode),
             LanguageCode::cases(),
         );
     }

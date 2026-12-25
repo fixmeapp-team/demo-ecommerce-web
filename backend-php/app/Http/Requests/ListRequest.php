@@ -340,7 +340,7 @@ abstract class ListRequest extends BaseRequest
                 if ($valueItems !== null) {
                     $filterConditionItems[] = new FilterCondition(
                         $filterField->columnName,
-                        $filterField->isPresenceFilter ? FilterCondition::PRESENT_OPERATOR : FilterCondition::IN_OPERATOR,
+                        $filterField->filterOperator,
                         $valueItems,
                         $filterField->relationName,
                     );

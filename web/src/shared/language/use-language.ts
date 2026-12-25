@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import type { LocalizedText } from "@/shared/api/contract-models";
-import { chosenLanguage, getLanguageCode, type LanguageCode } from "./language-code";
+import { DEFAULT_LANGUAGE, chosenLanguage, getLanguageCode, type LanguageCode } from "./language-code";
 import { englishTexts, type InterfaceTexts } from "./text-en";
 import { vietnameseTexts } from "./text-vi";
 
@@ -9,9 +9,14 @@ export const interfaceTextMap: Record<LanguageCode, InterfaceTexts> = {
   en: englishTexts,
 };
 
-/** Text written by admins: `vi` always exists, the other languages may be missing. */
+/** Text written by admins. It may be missing in a language, but always exists in one. */
 export function translateText(localizedText: LocalizedText, languageCode: LanguageCode): string {
-  return localizedText[languageCode] ?? localizedText.vi;
+  return (
+    localizedText[languageCode] ??
+    localizedText[DEFAULT_LANGUAGE] ??
+    Object.values(localizedText).find((anyText) => anyText !== undefined) ??
+    ""
+  );
 }
 
 /** The current language, the interface texts in it, and `translate` for texts from the API. */

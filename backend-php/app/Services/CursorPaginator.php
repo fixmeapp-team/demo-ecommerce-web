@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\LanguageCode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -108,6 +109,11 @@ final class CursorPaginator
                 FilterCondition::GTE_OPERATOR => $queryBuilder->where($filterCondition->columnName, '>=', $filterCondition->valueItems[0]),
                 FilterCondition::LTE_OPERATOR => $queryBuilder->where($filterCondition->columnName, '<=', $filterCondition->valueItems[0]),
                 FilterCondition::PRESENT_OPERATOR => $this->applyPresenceCondition($queryBuilder, $filterCondition),
+                FilterCondition::MISSING_TEXT_OPERATOR => $queryBuilder->where(function (Builder $textBuilder) use ($filterCondition): void {
+                    foreach ($filterCondition->valueItems as $languageValue) {
+                        $textBuilder->orWhereNull(TranslatedText::forLanguage($filterCondition->columnName, LanguageCode::from((string) $languageValue)));
+                    }
+                }),
                 default => $this->applyValueCondition($queryBuilder, $filterCondition),
             };
         }

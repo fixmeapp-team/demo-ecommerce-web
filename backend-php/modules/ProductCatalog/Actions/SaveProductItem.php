@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\ProductCatalog\Actions;
 
 use App\Exceptions\InvalidFieldException;
+use App\Services\DefaultLanguage;
 use App\Services\FieldError;
 use App\Services\UniqueFieldGuard;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,10 @@ use Modules\UserAccount\Services\AdminChangeLog;
  */
 final class SaveProductItem
 {
-    public function __construct(private readonly AdminChangeLog $changeLog) {}
+    public function __construct(
+        private readonly DefaultLanguage $defaultLanguage,
+        private readonly AdminChangeLog $changeLog,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $attributeMap  Validated fields; those left out do not change, nor do
@@ -28,6 +32,8 @@ final class SaveProductItem
     public function execute(ProductItem $productItem, array $attributeMap): ProductItem
     {
         return UniqueFieldGuard::run(['sku'], fn (): ProductItem => DB::transaction(function () use ($productItem, $attributeMap): ProductItem {
+            $this->defaultLanguage->lock();
+
             // The category first, then the product: DeleteProductCategory locks in the same order.
             if (isset($attributeMap['category_id'])) {
                 $attributeMap['category_id'] = $this->lockCategory($attributeMap['category_id'])->id;
@@ -45,7 +51,14 @@ final class SaveProductItem
                 }
             }
 
-            $productItem->fill($attributeMap)->save();
+            $productItem->fill($attributeMap);
+
+            // A hidden product may miss it: it does not stop a change of the default language.
+            if ($productItem->is_active) {
+                $this->defaultLanguage->requireText('name', $productItem->name);
+            }
+
+            $productItem->save();
             $this->changeLog->recordSave($productItem, $oldValueMap);
 
             return $productItem;

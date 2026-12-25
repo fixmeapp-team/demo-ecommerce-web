@@ -6,6 +6,7 @@ namespace Modules\UserAccount\Http\Requests;
 
 use App\Enums\FilterValueType;
 use App\Http\Requests\ListRequest;
+use App\Services\FilterCondition;
 use App\Services\ListFilterField;
 use Illuminate\Support\Facades\DB;
 use Modules\UserAccount\Enums\RoleCode;
@@ -24,7 +25,7 @@ final class ListAdminUserRequest extends ListRequest
     {
         return [
             'role' => new ListFilterField('roles.code', FilterValueType::EnumValue, array_column(RoleCode::cases(), 'value'), relationName: 'accountRoles'),
-            'is_blocked' => new ListFilterField('blocked_at', FilterValueType::BooleanValue, isPresenceFilter: true),
+            'is_blocked' => new ListFilterField('blocked_at', FilterValueType::BooleanValue, filterOperator: FilterCondition::PRESENT_OPERATOR),
             'created_at' => new ListFilterField('created_at', FilterValueType::TimestampValue),
         ];
     }

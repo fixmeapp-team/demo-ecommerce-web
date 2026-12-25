@@ -49,7 +49,7 @@ def test_every_change_has_one_record(shop_contract, shop_data, admin_client, new
     call("adminDeleteCategory", "category.deleted", category_path, expect=204)
 
     product_body = {
-        "category_id": shop_data.create_category()["id"], "sku": make_unique_text("LOG"), "name": {"vi": "Sách"}, "price": 1, "currency": "VND",
+        "category_id": shop_data.create_category()["id"], "sku": make_unique_text("LOG"), "name": {"vi": "Sách", "en": "Book"}, "price": 1, "currency": "VND",
         "stock_quantity": 9,
     }  # fmt: skip
     product = call("adminCreateProduct", "product.created", expect=201, body=product_body)
@@ -60,6 +60,14 @@ def test_every_change_has_one_record(shop_contract, shop_data, admin_client, new
     call("adminBlockUser", "user.blocked", user_path, body={"reason": "Test"})
     call("adminUnblockUser", "user.unblocked", user_path)
     call("adminSetUserRoles", "user.roles_changed", user_path, body={"roles": ["admin"]})
+
+    try:
+        record_count = len(list_actions())
+        shop_data.set_default_language("en", client=new_admin)
+        assert list_actions()[: len(list_actions()) - record_count] == ["settings.updated"]
+        recorded_operations.add("adminUpdateSettings")
+    finally:
+        shop_data.set_default_language("vi")
 
     customer_client = shop_data.register_customer()
     first_order, second_order = (shop_data.place_order(customer_client, product) for _ in range(2))
