@@ -12,9 +12,24 @@ They play the main journeys in a real browser against a real backend: buying in 
 
 1. The suite builds and serves both apps itself, so `./dev up web` is not needed.
 2. Arguments after the backend go to Playwright: `./dev e2e php buying` runs one file, `./dev e2e php --project phone` one screen size.
-3. The report is in `testing-e2e/report`. Open its `index.html`. A failed test has a screenshot and a trace there; open a trace with `npx playwright show-trace` or at [trace.playwright.dev](https://trace.playwright.dev).
-4. The first run installs the packages. After pulling changes to a `package.json`, run `./dev install web`.
-5. Only Chromium is used. Check Firefox and Safari by hand before a release.
+3. The first run installs the packages. After pulling changes to a `package.json`, run `./dev install web`.
+4. Only Chromium is used. Check Firefox and Safari by hand before a release.
+
+## Reports
+
+Every run adds an HTML report, named by its start time:
+
+```
+testing-e2e/reports/
+  2026-12-25_09-30-00/index.html
+  2026-12-25_11-05-42/index.html
+```
+
+1. `./dev e2e` prints the path at the end. Open the `index.html` in a browser.
+2. A failed test has a screenshot and a trace, a recording of every step. If the trace does not open from the file, drop its `.zip` from the folder `data` onto [trace.playwright.dev](https://trace.playwright.dev).
+3. Nothing deletes old reports. Delete the folders you no longer need.
+4. Git ignores the reports: they are large, and traces contain passwords and session cookies of the demo shop.
+5. On GitHub, each run of the workflow `e2e` keeps its report for 7 days, as the artifact `e2e-report`.
 
 ## Add a test
 
@@ -33,6 +48,7 @@ Write it in `testing-e2e/tests`:
 |---|---|
 | `tests/` | The journeys |
 | `support/` | Helpers: the API, sign-in, page steps, settings |
+| `reports/` | The HTML reports, one folder per run |
 
 1. The tests read the interface texts and the API types from `web/src`, so a changed label does not break them.
 2. The version of `@playwright/test` must be the one of the image in `dev-docker/compose.yaml`, which has the browsers.

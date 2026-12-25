@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
+import { reportFolder } from "./support/report-folder.ts";
 import { adminAddress, adminPort, apiAddress, siteAddress, sitePort } from "./support/settings.ts";
 import type { TestLanguage } from "./support/shop-test.ts";
 
@@ -23,7 +24,7 @@ export default defineConfig<TestLanguage>({
   retries: isOnServer ? 1 : 0,
   timeout: 45_000,
   expect: { timeout: 10_000 },
-  reporter: [["list"], ["html", { outputFolder: "./report", open: "never" }]],
+  reporter: [["list"], ["html", { outputFolder: reportFolder, open: "never" }]],
   use: {
     baseURL: siteAddress,
     timezoneId: "Asia/Ho_Chi_Minh",
