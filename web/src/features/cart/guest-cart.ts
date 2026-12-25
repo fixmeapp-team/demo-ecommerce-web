@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { MAX_QUANTITY, MIN_QUANTITY } from "@/shared/components/QuantityField";
-import { createStoredText, useStoredText } from "@/shared/storage/stored-text";
+import { createMarketText } from "@/shared/market/market-text";
+import { useStoredText } from "@/shared/storage/stored-text";
 
 export type GuestItem = {
   productId: string;
@@ -15,7 +16,8 @@ export type GuestItem = {
 /** `items` of a cart in the contract. */
 export const MAX_CART_LINES = 50;
 
-const storedCart = createStoredText("guest-cart");
+/** One cart for each market. Without a market, the functions below mean the current one. */
+const getStoredCart = createMarketText("guest-cart");
 
 function isGuestItem(storedValue: unknown): storedValue is GuestItem {
   if (typeof storedValue !== "object" || storedValue === null) return false;
@@ -38,16 +40,16 @@ function parseGuestCart(cartText: string | null): GuestItem[] {
   }
 }
 
-export function readGuestCart(): GuestItem[] {
-  return parseGuestCart(storedCart.readText());
+export function readGuestCart(marketCode?: string): GuestItem[] {
+  return parseGuestCart(getStoredCart(marketCode).readText());
 }
 
-function writeGuestCart(guestItems: GuestItem[]) {
-  storedCart.writeText(guestItems.length === 0 ? null : JSON.stringify(guestItems));
+function writeGuestCart(guestItems: GuestItem[], marketCode?: string) {
+  getStoredCart(marketCode).writeText(guestItems.length === 0 ? null : JSON.stringify(guestItems));
 }
 
 export function useGuestCart(): GuestItem[] {
-  const cartText = useStoredText(storedCart);
+  const cartText = useStoredText(getStoredCart());
   return useMemo(() => parseGuestCart(cartText), [cartText]);
 }
 
@@ -55,8 +57,9 @@ export function useGuestCart(): GuestItem[] {
 export function addGuestItem(
   productId: string,
   quantity: number,
+  marketCode?: string,
 ): "too_many_items" | "out_of_range" | undefined {
-  const guestItems = readGuestCart();
+  const guestItems = readGuestCart(marketCode);
   const sameItem = guestItems.find((guestItem) => guestItem.productId === productId);
   if (sameItem === undefined && guestItems.length >= MAX_CART_LINES) return "too_many_items";
   if ((sameItem?.quantity ?? 0) + quantity > MAX_QUANTITY) return "out_of_range";
@@ -66,20 +69,25 @@ export function addGuestItem(
       : guestItems.map((guestItem) =>
           guestItem === sameItem ? { productId, quantity: guestItem.quantity + quantity } : guestItem,
         ),
+    marketCode,
   );
   return undefined;
 }
 
-export function changeGuestItem(changedItem: GuestItem) {
+export function changeGuestItem(changedItem: GuestItem, marketCode?: string) {
   writeGuestCart(
-    readGuestCart().map((guestItem) =>
+    readGuestCart(marketCode).map((guestItem) =>
       guestItem.productId === changedItem.productId ? changedItem : guestItem,
     ),
+    marketCode,
   );
 }
 
-export function removeGuestItem(productId: string) {
-  writeGuestCart(readGuestCart().filter((guestItem) => guestItem.productId !== productId));
+export function removeGuestItem(productId: string, marketCode?: string) {
+  writeGuestCart(
+    readGuestCart(marketCode).filter((guestItem) => guestItem.productId !== productId),
+    marketCode,
+  );
 }
 
 export function emptyGuestCart() {

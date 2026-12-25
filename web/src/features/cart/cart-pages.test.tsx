@@ -1,14 +1,24 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { delay } from "msw";
 import { accessToken } from "@/shared/api/access-token";
+import { setCurrentMarket } from "@/shared/market/current-market";
 import { answerRequest, makeListPage, makeProblem } from "@/shared/testing/fake-api";
-import { playCustomerCart } from "@/shared/testing/fake-cart";
+import { playCustomerCart, playMarketCarts } from "@/shared/testing/fake-cart";
 import { renderApp } from "@/shared/testing/render-app";
-import { makeCart, makeCartItem, makeProduct, makeUser } from "@/shared/testing/sample-shop";
+import {
+  makeCart,
+  makeCartItem,
+  makeProduct,
+  makeUser,
+  SAMPLE_MARKETS,
+  VIETNAM_MARKET,
+  WORLD_MARKET,
+} from "@/shared/testing/sample-shop";
 import { startTestSession } from "@/shared/testing/start-test-session";
 import { addGuestItem, readGuestCart } from "./guest-cart";
 
 beforeEach(() => {
+  setCurrentMarket(WORLD_MARKET, SAMPLE_MARKETS);
   answerRequest("get", "/v1/categories", makeListPage());
   answerRequest("get", "/v1/products/:productId", makeProduct());
 });
@@ -155,7 +165,66 @@ describe("the cart page", () => {
   });
 });
 
+describe("the cart of another market", () => {
+  it("is mentioned to a guest, with a link", async () => {
+    addGuestItem("product-1", 2, "vn");
+    renderApp("/cart");
+    expect(await screen.findByText("Your cart is empty")).toBeVisible();
+    expect(screen.getByText(/You also have 2 products in the cart of the shop “Việt Nam”/)).toBeVisible();
+    expect(screen.getByRole("link", { name: "Open that cart" })).toHaveAttribute("href", "/vn/cart");
+    expect(await findCartLink("Cart: 0 products")).toBeVisible();
+  });
+
+  it("is mentioned to a customer, and not when it is empty", async () => {
+    startTestSession();
+    playMarketCarts([{ market: VIETNAM_MARKET, startItems: [makeCartItem({ quantity: 1 })] }]);
+    const { unmount } = renderApp("/cart");
+    expect(await screen.findByText(/You also have 1 product in the cart/)).toBeVisible();
+    unmount();
+    renderApp("/cart", VIETNAM_MARKET);
+    expect(await screen.findByRole("link", { name: "Speaker" })).toBeVisible();
+    expect(screen.queryByText(/International/, { selector: "[role=status]" })).not.toBeInTheDocument();
+  });
+});
+
 describe("a guest who signs in", () => {
+  it("finds the products of both markets, each in its own cart", async () => {
+    addGuestItem("product-1", 2);
+    addGuestItem("product-1", 5, "vn");
+    answerRequest("get", "/v1/me", makeUser());
+    const customerCarts = playMarketCarts([]);
+    accessToken.writeText("1|session");
+    renderApp("/cart");
+    expect(await findCartLink("Cart: 2 products")).toBeVisible();
+    await waitFor(() => expect(customerCarts.readQuantityMap("vn")).toEqual({ "product-1": 5 }));
+    expect(customerCarts.readQuantityMap("intl")).toEqual({ "product-1": 2 });
+    expect(customerCarts.addRequests).toHaveLength(2);
+    expect(readGuestCart("vn")).toEqual([]);
+    expect(await screen.findByText(/You also have 5 products/)).toBeVisible();
+  });
+
+  it("does not move the first market again when the second one fails", async () => {
+    addGuestItem("product-1", 2);
+    addGuestItem("product-1", 5, "vn");
+    answerRequest("get", "/v1/me", makeUser());
+    const customerCarts = playMarketCarts([]);
+    let isBroken = true;
+    answerRequest("post", "/v1/me/cart/items", ({ request: apiRequest }) =>
+      isBroken && apiRequest.headers.get("X-Market") === "vn"
+        ? makeProblem(500, "internal_error")
+        : undefined,
+    );
+    accessToken.writeText("1|session");
+    const { unmount } = renderApp("/cart");
+    expect(await findCartLink("Cart: 2 products")).toBeVisible();
+    await waitFor(() => expect(readGuestCart("vn")[0]?.arrivedQuantity).toBe(5));
+    unmount();
+    isBroken = false;
+    renderApp("/cart");
+    await waitFor(() => expect(customerCarts.readQuantityMap("vn")).toEqual({ "product-1": 5 }));
+    expect(customerCarts.readQuantityMap("intl")).toEqual({ "product-1": 2 });
+  });
+
   it("finds the products in the customer's cart", async () => {
     addGuestItem("product-1", 2);
     answerRequest("get", "/v1/me", makeUser());

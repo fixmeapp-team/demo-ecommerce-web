@@ -1,8 +1,9 @@
 import { HttpResponse } from "msw";
 import { accessToken } from "@/shared/api/access-token";
+import { setCurrentMarket } from "@/shared/market/current-market";
 import { answerRequest, makeProblem } from "@/shared/testing/fake-api";
-import { playCustomerCart } from "@/shared/testing/fake-cart";
-import { makeCartItem } from "@/shared/testing/sample-shop";
+import { playCustomerCart, playMarketCarts } from "@/shared/testing/fake-cart";
+import { makeCartItem, SAMPLE_MARKETS, VIETNAM_MARKET, WORLD_MARKET } from "@/shared/testing/sample-shop";
 import { addGuestItem, readGuestCart } from "./guest-cart";
 import { mergeGuestCart as mergeCart } from "./merge-guest-cart";
 
@@ -11,9 +12,10 @@ const readProductId = async (apiRequest: Request) =>
   ((await apiRequest.json()) as { product_id: string }).product_id;
 
 const keepCart = vi.fn();
-const mergeGuestCart = () => mergeCart(keepCart);
+const mergeGuestCart = (marketCode = "intl") => mergeCart(marketCode, keepCart);
 
 beforeEach(() => {
+  setCurrentMarket(WORLD_MARKET, SAMPLE_MARKETS);
   keepCart.mockReset();
   accessToken.writeText("1|session");
   addGuestItem("a", 1);
@@ -28,6 +30,18 @@ describe("mergeGuestCart", () => {
     expect(keepCart).toHaveBeenLastCalledWith(expect.objectContaining({ item_count: 6 }));
     expect([refusedIds, isInterrupted]).toEqual([[], false]);
     expect(readGuestCart()).toEqual([]);
+  });
+
+  it("moves each market's products into the cart of the same market", async () => {
+    addGuestItem("a", 7, "vn");
+    const customerCarts = playMarketCarts([
+      { market: VIETNAM_MARKET, startItems: [makeCartItem({ product_id: "a", quantity: 1 })] },
+    ]);
+    await mergeGuestCart("vn");
+    expect(customerCarts.readQuantityMap("vn")).toEqual({ a: 8 });
+    expect(customerCarts.readQuantityMap("intl")).toEqual({});
+    expect(readGuestCart("vn")).toEqual([]);
+    expect(readGuestCart("intl")).toHaveLength(2);
   });
 
   it("runs once when two tabs notice the sign-in", async () => {

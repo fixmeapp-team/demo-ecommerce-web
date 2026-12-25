@@ -66,3 +66,31 @@ test("a slow answer of one market is never shown in the other", async ({ page, s
   await expect(page.getByText(VIETNAM_PRICE)).toBeHidden();
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
+
+test("a guest fills a cart in each market, and has both after signing in", async ({ page, shopApi }) => {
+  const newProduct = await shopApi.createProduct(5);
+  const testCustomer = await shopApi.createCustomer();
+  const addTo = async (marketCode: string) => {
+    await page.goto(`/${marketCode}/products/${newProduct.id}`);
+    // The button is the first one in the article after the quantity, whatever the language.
+    await page.getByRole("article").getByRole("button").last().click();
+    await expect(page.getByRole("banner").getByRole("link", { name: /: 1/ })).toBeVisible();
+  };
+  await addTo("vn");
+  await addTo("intl");
+  await page.evaluate(
+    (savedToken) => localStorage.setItem("demo-shop.access-token", savedToken),
+    testCustomer.accessToken,
+  );
+  for (const [marketCode, shownPrice] of [
+    ["intl", WORLD_PRICE],
+    ["vn", VIETNAM_PRICE],
+  ] as const) {
+    await page.goto(`/${marketCode}/cart`);
+    await expect(page.getByText(shownPrice).first()).toBeVisible();
+    await expect(page.locator(`a[href="/${marketCode === "vn" ? "intl" : "vn"}/cart"]`)).toBeVisible();
+  }
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.includes("guest")))).toEqual(
+    [],
+  );
+});

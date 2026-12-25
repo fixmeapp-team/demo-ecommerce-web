@@ -1,29 +1,40 @@
-import { useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
 import { readAnswer, shopApi } from "@/shared/api/api-client";
 import { describeProblem } from "@/shared/api/api-problem";
 import type { Cart } from "@/shared/api/contract-models";
 import { makePrivateKey, useAccessToken } from "@/shared/api/private-data";
 import { showToast } from "@/shared/components/toast-store";
 import { useLanguage } from "@/shared/language/use-language";
+import { getCurrentMarket } from "@/shared/market/current-market";
 import { useGuestCart } from "./guest-cart";
 import type { MergeResult } from "./merge-guest-cart";
 
 const CART_MUTATION_KEY = ["cart-change"];
 
-export const makeCartKey = (currentToken: string | null) => makePrivateKey(currentToken, "cart");
+/** A customer has one cart for each market. Without `marketCode`, it is the one of the current market. */
+export const makeCartKey = (currentToken: string | null, marketCode = getCurrentMarket().code) =>
+  makePrivateKey(currentToken, "cart", marketCode);
 
-/** The cart that the API keeps. Read again whenever a page shows it, because prices and stock change. */
-export function useCustomerCart() {
-  const currentToken = useAccessToken();
-  return useQuery({
-    queryKey: makeCartKey(currentToken),
-    queryFn: ({ signal: abortSignal }) => readAnswer(shopApi.GET("/v1/me/cart", { signal: abortSignal })),
+export const makeCartQuery = (currentToken: string | null, marketCode = getCurrentMarket().code) =>
+  queryOptions({
+    queryKey: makeCartKey(currentToken, marketCode),
+    queryFn: ({ signal: abortSignal }) =>
+      readAnswer(
+        shopApi.GET("/v1/me/cart", {
+          params: { header: { "X-Market": marketCode } },
+          signal: abortSignal,
+        }),
+      ),
     enabled: currentToken !== null,
     staleTime: 0,
   });
+
+/** The cart that the API keeps. Read again whenever a page shows it, because prices and stock change. */
+export function useCustomerCart() {
+  return useQuery(makeCartQuery(useAccessToken()));
 }
 
-/** Marks the move of the guest's cart to this customer. */
+/** Marks the moves of the guest's carts to this customer. What each of them is given is the code of a market. */
 export const makeMergeKey = (currentToken: string | null) => ["guest-cart-merge", currentToken];
 
 /**
@@ -37,6 +48,7 @@ export function useIsCartIncomplete(): boolean {
     filters: {
       mutationKey: makeMergeKey(currentToken),
       predicate: ({ state: moveState }) =>
+        moveState.variables === getCurrentMarket().code &&
         (moveState.data as MergeResult | undefined)?.isInterrupted === true,
     },
   });
@@ -87,5 +99,10 @@ export function sumCart(shownCart: Cart): Cart {
   return { ...shownCart, item_count: itemCount, subtotal, total: subtotal };
 }
 
-export const sendCartItem = (productId: string, quantity: number) =>
-  readAnswer(shopApi.POST("/v1/me/cart/items", { body: { product_id: productId, quantity } }));
+export const sendCartItem = (productId: string, quantity: number, marketCode = getCurrentMarket().code) =>
+  readAnswer(
+    shopApi.POST("/v1/me/cart/items", {
+      params: { header: { "X-Market": marketCode } },
+      body: { product_id: productId, quantity },
+    }),
+  );

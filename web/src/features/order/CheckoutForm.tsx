@@ -12,6 +12,7 @@ import { readPhoneNumber } from "@/shared/form/phone-number";
 import { PhoneFields } from "@/shared/form/PhoneFields";
 import { showFormProblem } from "@/shared/form/show-form-problem";
 import { useLanguage } from "@/shared/language/use-language";
+import { AddressFields, CountryField } from "./AddressFields";
 import {
   CHECKOUT_FIELDS,
   makeCheckoutValues,
@@ -55,9 +56,10 @@ export function CheckoutForm({
   const { texts, languageCode } = useLanguage();
   const navigate = useNavigate();
   const reloadCart = useReloadCart();
-  const { register, handleSubmit, setError, formState } = useForm<CheckoutValues>({
+  const checkoutForm = useForm<CheckoutValues>({
     defaultValues: makeCheckoutValues(currentUser, languageCode),
   });
+  const { register, handleSubmit, setError, formState } = checkoutForm;
   const addressErrors = formState.errors.shipping_address;
 
   const sendForm = handleSubmit(async (checkoutValues) => {
@@ -89,6 +91,7 @@ export function CheckoutForm({
         {formState.errors.root?.formProblem && (
           <NoticeMessage tone="danger">{formState.errors.root.formProblem.message}</NoticeMessage>
         )}
+        <CountryField checkoutForm={checkoutForm} />
         <TextField
           autoComplete="name"
           error={addressErrors?.recipient_name?.message}
@@ -103,28 +106,7 @@ export function CheckoutForm({
               readPhoneNumber(phoneText, countryCode) !== undefined || texts.form.wrongPhone,
           })}
         />
-        <TextField
-          autoComplete="address-line1"
-          error={addressErrors?.address_line_1?.message}
-          label={texts.checkout.streetLine}
-          {...register("shipping_address.address_line_1", makeTextRules(texts, MAX_LENGTH_MAP.addressLine))}
-        />
-        <TextField
-          autoComplete="address-line2"
-          error={addressErrors?.address_line_2?.message}
-          isOptional
-          label={texts.checkout.districtLine}
-          {...register(
-            "shipping_address.address_line_2",
-            makeTextRules(texts, MAX_LENGTH_MAP.addressLine, { isRequired: false }),
-          )}
-        />
-        <TextField
-          autoComplete="address-level1"
-          error={addressErrors?.city?.message}
-          label={texts.checkout.cityName}
-          {...register("shipping_address.city", makeTextRules(texts, MAX_LENGTH_MAP.cityName))}
-        />
+        <AddressFields checkoutForm={checkoutForm} />
         <TextAreaField
           error={formState.errors.note?.message}
           isOptional

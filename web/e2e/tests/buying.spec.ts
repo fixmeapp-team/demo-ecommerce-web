@@ -1,6 +1,6 @@
 import { englishTexts } from "../../src/shared/language/text-en.ts";
 import { vietnameseTexts } from "../../src/shared/language/text-vi.ts";
-import { fillAddress } from "../support/page-steps.ts";
+import { fillAddress, fillWorldAddress } from "../support/page-steps.ts";
 import { CUSTOMER_PASSWORD, makeCustomerEmail } from "../support/shop-api.ts";
 import { expect, test } from "../support/shop-test.ts";
 
@@ -11,17 +11,28 @@ function listVietnameseTexts(): string[] {
       if (typeof textValue === "string") return [textValue];
       return typeof textValue === "object" && textValue !== null ? listTexts(textValue) : [];
     });
-  const englishItems = new Set(listTexts(englishTexts));
-  return listTexts(vietnameseTexts).filter((vietnameseText) => !englishItems.has(vietnameseText));
+  // The market switch names each language in itself.
+  const allowedItems = new Set([
+    ...listTexts(englishTexts),
+    ...listTexts(vietnameseTexts.adminSettings.languageNames),
+  ]);
+  return listTexts(vietnameseTexts).filter((vietnameseText) => !allowedItems.has(vietnameseText));
+}
+
+/** Whole words only: "Bang" is a state in Vietnamese, but also the beginning of "Bangladesh". */
+function hasWords(pageText: string, searchedText: string): boolean {
+  const escapedText = searchedText.replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`);
+  return new RegExp(String.raw`(?<!\p{L})${escapedText}(?!\p{L})`, "u").test(pageText);
 }
 
 test("a guest fills the cart, signs up, orders and pays", async ({ page, shopApi, texts, testLanguage }) => {
   const newProduct = await shopApi.createProduct(5);
-  const productName = newProduct.listings[0]?.name ?? "";
+  const isVietnam = testLanguage === "vi";
+  const productName = newProduct.listings[isVietnam ? 0 : 1]?.name ?? "";
   const checkLanguage = async () => {
     if (testLanguage !== "en") return;
     const pageText = await page.locator("body").innerText();
-    expect(listVietnameseTexts().filter((vietnameseText) => pageText.includes(vietnameseText))).toEqual([]);
+    expect(listVietnameseTexts().filter((vietnameseText) => hasWords(pageText, vietnameseText))).toEqual([]);
   };
 
   await test.step("find the product", async () => {
@@ -56,7 +67,7 @@ test("a guest fills the cart, signs up, orders and pays", async ({ page, shopApi
   });
 
   await test.step("order", async () => {
-    await fillAddress(page, texts);
+    await (isVietnam ? fillAddress(page, texts) : fillWorldAddress(page, texts));
     await checkLanguage();
     await page.getByRole("button", { name: texts.checkout.placeOrder }).click();
   });
@@ -67,7 +78,7 @@ test("a guest fills the cart, signs up, orders and pays", async ({ page, shopApi
     await page.getByRole("button", { name: texts.payment.payNow }).click();
     await expect(page.getByText(texts.order.timelineTitle)).toBeVisible();
     await expect(page.getByText(texts.order.statusPendingPayment)).toBeHidden();
-    await expect(page.getByText(/^250[.,]000\s₫$/).last()).toBeVisible();
+    await expect(page.getByText(isVietnam ? /^250\.000\s₫$/ : /^\$39\.98$/).last()).toBeVisible();
     await expect(page.getByRole("link", { name: texts.cart.linkLabel(0) })).toBeVisible();
     await checkLanguage();
   });

@@ -3,15 +3,28 @@ import { delay, HttpResponse } from "msw";
 import { addGuestItem } from "@/features/cart/guest-cart";
 import { accessToken } from "@/shared/api/access-token";
 import type { Order } from "@/shared/api/contract-models";
+import { setCurrentMarket } from "@/shared/market/current-market";
 import { answerRequest, makeListPage, makeProblem } from "@/shared/testing/fake-api";
-import { playCustomerCart } from "@/shared/testing/fake-cart";
+import { playCustomerCart, playMarketCarts } from "@/shared/testing/fake-cart";
 import { renderApp } from "@/shared/testing/render-app";
-import { makeCart, makeCartItem, makeOrder } from "@/shared/testing/sample-shop";
+import {
+  makeCart,
+  makeCartItem,
+  makeOrder,
+  SAMPLE_MARKETS,
+  VIETNAM_MARKET,
+  WORLD_MARKET,
+} from "@/shared/testing/sample-shop";
 import { startTestSession } from "@/shared/testing/start-test-session";
 
 type CurrentUser = ReturnType<typeof renderApp>["currentUser"];
 
-const addressValues = { "House number and street": "12 Lý Tự Trọng", "City or province": "Hồ Chí Minh" };
+const addressValues = {
+  "Street address": "350 Fifth Avenue",
+  City: "New York",
+  State: "NY",
+  "ZIP code": "10118",
+};
 
 async function fillAddress(currentUser: CurrentUser, changedValues: Record<string, string> = {}) {
   for (const [fieldLabel, fieldValue] of Object.entries({ ...addressValues, ...changedValues })) {
@@ -42,8 +55,9 @@ function playOrders({ loseAnswers = false } = {}) {
 }
 
 beforeEach(() => {
+  setCurrentMarket(WORLD_MARKET, SAMPLE_MARKETS);
   answerRequest("get", "/v1/categories", makeListPage());
-  startTestSession({ phone: "+84901234567", phone_country_code: "VN" });
+  startTestSession({ phone: "+12125550123", phone_country_code: "US" });
   playCustomerCart(makeCartItem({ quantity: 2 }));
 });
 
@@ -51,7 +65,7 @@ describe("the checkout", () => {
   it("sends the address and leads to the payment", async () => {
     const { placeRequests } = playOrders();
     const { currentUser, getPageAddress } = renderApp("/checkout");
-    await fillAddress(currentUser, { Note: "Giờ hành chính" });
+    await fillAddress(currentUser, { Note: "Leave it at the desk" });
     expect(screen.getByLabelText("Name of the recipient")).toHaveValue("An Văn Nguyễn");
     await pressPlaceOrder(currentUser);
     expect(await screen.findByRole("heading", { name: "Pay for ORD-2612-0001" })).toBeVisible();
@@ -59,14 +73,17 @@ describe("the checkout", () => {
     expect(await placeRequests[0]?.json()).toEqual({
       shipping_address: {
         recipient_name: "An Văn Nguyễn",
-        phone: "+84901234567",
-        address_line_1: "12 Lý Tự Trọng",
+        phone: "+12125550123",
+        address_line_1: "350 Fifth Avenue",
         address_line_2: null,
-        city: "Hồ Chí Minh",
-        country_code: "VN",
+        city: "New York",
+        region: "NY",
+        postal_code: "10118",
+        country_code: "US",
       },
-      note: "Giờ hành chính",
+      note: "Leave it at the desk",
     });
+    expect(placeRequests[0]?.headers.get("X-Market")).toBe("intl");
     expect(await screen.findByRole("link", { name: "Cart: 0 products" })).toBeVisible();
   });
 
@@ -74,9 +91,12 @@ describe("the checkout", () => {
     ["Name of the recipient", "", "This is required"],
     ["Name of the recipient", "a".repeat(101), "At most 100 characters"],
     ["Phone number", "", "This is not a phone number of the chosen country"],
-    ["House number and street", " ", "This is required"],
-    ["House number and street", "a".repeat(256), "At most 255 characters"],
-    ["City or province", "", "This is required"],
+    ["Street address", " ", "This is required"],
+    ["Street address", "a".repeat(256), "At most 255 characters"],
+    ["City", "", "This is required"],
+    ["State", "", "This is required"],
+    ["ZIP code", "", "This is required"],
+    ["ZIP code", "1011", "Not a valid code for the chosen country"],
     ["Note", "a".repeat(501), "At most 500 characters"],
   ])("refuses the field %s with %j", async (fieldLabel, wrongValue, expectedError) => {
     const { placeRequests } = playOrders();
@@ -93,8 +113,8 @@ describe("the checkout", () => {
     const { currentUser } = renderApp("/checkout");
     await fillAddress(currentUser, {
       "Name of the recipient": "a".repeat(100),
-      "House number and street": "a".repeat(255),
-      "City or province": "a".repeat(100),
+      "Street address": "a".repeat(255),
+      City: "a".repeat(100),
       Note: "a".repeat(500),
     });
     await pressPlaceOrder(currentUser);
@@ -154,7 +174,7 @@ describe("the checkout", () => {
     await fillAddress(currentUser);
     await pressPlaceOrder(currentUser);
     await screen.findByRole("alert");
-    await fillAddress(currentUser, { "City or province": "Hà Nội" });
+    await fillAddress(currentUser, { City: "Albany" });
     await pressPlaceOrder(currentUser);
     await waitFor(() => expect(placeRequests).toHaveLength(2));
     expect(readKey(placeRequests[1])).not.toBe(readKey(placeRequests[0]));
@@ -174,7 +194,7 @@ describe("the checkout", () => {
     expect(getPageAddress()).toBe("/cart");
     await currentUser.click(screen.getByRole("button", { name: "Take 1" }));
     await currentUser.click(await screen.findByRole("link", { name: "Check out" }));
-    expect(await screen.findByLabelText("City or province")).toHaveValue("Hồ Chí Minh");
+    expect(await screen.findByLabelText("City")).toHaveValue("New York");
   });
 
   it("shows the API's errors at the fields", async () => {
@@ -215,6 +235,79 @@ describe("the checkout", () => {
     localStorage.clear();
     const { getPageAddress } = renderApp("/checkout");
     await waitFor(() => expect(getPageAddress()).toBe("/sign-in?return_to=%2Fcheckout"));
+  });
+});
+
+describe("the address", () => {
+  it("has the fields of Vietnam in Vietnam", async () => {
+    startTestSession({ phone: "+84901234567", phone_country_code: "VN" });
+    playMarketCarts([{ market: VIETNAM_MARKET, startItems: [makeCartItem()] }]);
+    const { placeRequests } = playOrders();
+    const { currentUser } = renderApp("/checkout", VIETNAM_MARKET);
+    await currentUser.type(await screen.findByLabelText("Số nhà và tên đường"), "12 Lý Tự Trọng");
+    await currentUser.type(screen.getByLabelText("Tỉnh hoặc thành phố"), "Hồ Chí Minh");
+    expect(screen.queryByLabelText("Quốc gia")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Mã bưu chính/)).not.toBeInTheDocument();
+    await currentUser.click(screen.getByRole("button", { name: "Xác nhận đặt hàng" }));
+    await waitFor(() => expect(placeRequests).toHaveLength(1));
+    expect(await placeRequests[0]?.json()).toMatchObject({
+      shipping_address: { city: "Hồ Chí Minh", region: null, postal_code: null, country_code: "VN" },
+    });
+  });
+
+  it("follows the country, and keeps what still fits", async () => {
+    const { placeRequests } = playOrders();
+    const { currentUser } = renderApp("/checkout");
+    await fillAddress(currentUser, { "ZIP code": "" });
+    await pressPlaceOrder(currentUser);
+    expect(await screen.findByText("This is required")).toBeVisible();
+    await currentUser.selectOptions(screen.getByLabelText("Country"), "Germany");
+    expect(screen.queryByLabelText("State")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("City")).toHaveValue("New York");
+    const postalField = screen.getByLabelText("Postal code");
+    await currentUser.type(postalField, "1011");
+    await waitFor(() =>
+      expect(postalField).toHaveAccessibleDescription("Not a valid code for the chosen country"),
+    );
+    await currentUser.type(postalField, "7");
+    await waitFor(() => expect(postalField).not.toHaveAccessibleDescription());
+    await pressPlaceOrder(currentUser);
+    await waitFor(() => expect(placeRequests).toHaveLength(1));
+    expect(await placeRequests[0]?.json()).toMatchObject({
+      shipping_address: { region: null, postal_code: "10117", country_code: "DE" },
+    });
+  });
+
+  it("asks for the country when nobody can know it, and lets the phone number follow", async () => {
+    startTestSession({ phone: null, phone_country_code: null });
+    playCustomerCart(makeCartItem());
+    const { currentUser } = renderApp("/checkout");
+    const countryField = await screen.findByLabelText("Country");
+    expect(countryField).toHaveDisplayValue("Choose a country");
+    // It has a market of its own.
+    expect(screen.queryByRole("option", { name: "Vietnam" })).not.toBeInTheDocument();
+    await pressPlaceOrder(currentUser);
+    await waitFor(() => expect(countryField).toHaveAccessibleDescription("This is required"));
+    await currentUser.selectOptions(countryField, "Japan");
+    expect(screen.getByLabelText("Prefecture")).toBeVisible();
+    expect(screen.getByLabelText("Country of the phone number")).toHaveDisplayValue("Japan (+81)");
+    await currentUser.type(screen.getByLabelText("Phone number"), "90 1234 5678");
+    await currentUser.selectOptions(countryField, "Brazil");
+    expect(screen.getByLabelText("Country of the phone number")).toHaveDisplayValue("Japan (+81)");
+    expect(screen.getByLabelText("State, province or region (optional)")).toBeVisible();
+  });
+
+  it("is not sent in another market when an answer was lost", async () => {
+    const { placeRequests } = playOrders({ loseAnswers: true });
+    const { currentUser, unmount } = renderApp("/checkout");
+    await fillAddress(currentUser);
+    await pressPlaceOrder(currentUser);
+    await screen.findByRole("alert");
+    unmount();
+    playMarketCarts([]);
+    const { getPageAddress } = renderApp("/checkout", VIETNAM_MARKET);
+    await waitFor(() => expect(getPageAddress()).toBe("/cart"));
+    expect(placeRequests).toHaveLength(1);
   });
 });
 

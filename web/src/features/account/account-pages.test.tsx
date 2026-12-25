@@ -60,12 +60,12 @@ describe("signing up", () => {
   it("sends the full phone number with its country", async () => {
     const registerRequests = answerRequest("post", "/v1/auth/register", makeAuthToken());
     const { currentUser } = renderApp("/sign-up");
-    await fillFields(currentUser, { ...requiredFields, "Phone number": "0901234567" });
+    await fillFields(currentUser, { ...requiredFields, "Phone number": "(212) 555-0123" });
     await clickSignUp(currentUser);
     await waitFor(() => expect(registerRequests).toHaveLength(1));
     expect(await registerRequests[0]?.json()).toMatchObject({
-      phone: "+84901234567",
-      phone_country_code: "VN",
+      phone: "+12125550123",
+      phone_country_code: "US",
     });
   });
 

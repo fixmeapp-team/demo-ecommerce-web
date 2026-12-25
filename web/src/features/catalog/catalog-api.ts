@@ -51,13 +51,18 @@ export function useProductList(listOptions: ProductListOptions) {
   });
 }
 
-export function makeProductQuery(productId: string) {
+/** A product as a market offers it: the current one, unless another is given. */
+export function makeProductQuery(productId: string, marketCode = getCurrentMarket().code) {
   return queryOptions({
-    queryKey: ["catalog", "product", productId],
+    queryKey: ["catalog", "product", marketCode, productId],
     queryFn: ({ signal: abortSignal }) =>
       readAnswer(
         shopApi.GET("/v1/products/{product_id}", {
-          params: { path: { product_id: productId }, query: { include: "category" } },
+          params: {
+            path: { product_id: productId },
+            query: { include: "category" },
+            header: { "X-Market": marketCode },
+          },
           signal: abortSignal,
         }),
       ),

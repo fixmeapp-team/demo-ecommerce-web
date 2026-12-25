@@ -7,6 +7,7 @@ import { PageHeading } from "@/shared/components/PageHeading";
 import { EmptyState, LoadingState, ProblemState } from "@/shared/components/PageState";
 import { useLanguage } from "@/shared/language/use-language";
 import { CartLineItem } from "./CartLineItem";
+import { OtherCartHint } from "./OtherCartHint";
 import { canOrderLine, useCart, useCartActions } from "./use-cart";
 
 export function CartPage() {
@@ -27,6 +28,7 @@ export function CartPage() {
     return (
       <>
         <PageHeading title={texts.cart.title} />
+        <OtherCartHint />
         <EmptyState title={texts.cart.isEmpty}>
           <ButtonLink to="/products">{texts.cart.startShopping}</ButtonLink>
         </EmptyState>
@@ -42,6 +44,7 @@ export function CartPage() {
           {texts.cart.emptyCart}
         </ActionButton>
       </PageHeading>
+      <OtherCartHint />
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
         <ul className="divide-y divide-line rounded-panel border border-line bg-surface">
           {cartLines.map((cartLine) => (

@@ -23,6 +23,12 @@ it("shows a saved number as people write it", () => {
   expect(formatPhoneNumber(null)).toBe("");
 });
 
+it("begins with the calling code for people in another country", () => {
+  expect(formatPhoneNumber("+84901234567", "VN")).toBe("0901 234 567");
+  expect(formatPhoneNumber("+84901234567", "US")).toBe("+84 901 234 567");
+  expect(formatPhoneNumber("+12125550123", "CA")).toBe("(212) 555-0123");
+});
+
 it("names countries in the language", () => {
   const findVietnam = (languageCode: "vi" | "en") =>
     listCountries(languageCode).find((countryOption) => countryOption.countryCode === "VN")?.countryLabel;

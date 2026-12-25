@@ -1,6 +1,10 @@
+import { setCurrentMarket } from "@/shared/market/current-market";
+import { WORLD_MARKET } from "@/shared/testing/sample-shop";
 import { addGuestItem, changeGuestItem, readGuestCart, removeGuestItem } from "./guest-cart";
 
-const STORAGE_KEY = "demo-shop.guest-cart";
+const STORAGE_KEY = "demo-shop.guest-cart.intl";
+
+beforeEach(() => setCurrentMarket(WORLD_MARKET));
 
 it("adds, changes and removes products", () => {
   addGuestItem("a", 1);
@@ -15,6 +19,13 @@ it("adds, changes and removes products", () => {
   expect(readGuestCart()).toEqual([{ productId: "a", quantity: 9 }]);
   removeGuestItem("a");
   expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+});
+
+it("keeps one cart for each market, and the one from before there were markets for Vietnam", () => {
+  localStorage.setItem("demo-shop.guest-cart", '[{"productId":"old","quantity":2}]');
+  addGuestItem("a", 1);
+  expect(readGuestCart()).toEqual([{ productId: "a", quantity: 1 }]);
+  expect(readGuestCart("vn")).toEqual([{ productId: "old", quantity: 2 }]);
 });
 
 it("keeps to 99 of a product and 50 products", () => {
