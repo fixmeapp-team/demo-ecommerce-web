@@ -1,6 +1,6 @@
-import { makeUniqueCode } from "../support/shop-api.ts";
-import { adminAddress } from "../support/settings.ts";
-import { expect, test } from "../support/shop-test.ts";
+import { makeUniqueCode } from "../../support/shop-api.ts";
+import { adminAddress } from "../../support/settings.ts";
+import { expect, test } from "../../support/shop-test.ts";
 
 test("the shops follow when an admin creates, changes and hides a product", async ({
   openAdmin,

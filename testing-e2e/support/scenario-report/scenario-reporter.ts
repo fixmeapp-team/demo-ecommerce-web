@@ -23,10 +23,11 @@ function makeReadableName(technicalName: string): string {
   return spacedName.charAt(0).toUpperCase() + spacedName.slice(1);
 }
 
-/** "tests/admin/manage-markets.spec.ts" becomes "Admin: Manage markets". */
-function makeScenarioName(testFolder: string, testFile: string): string {
+/** "tests/admin/manage-markets.spec.ts" is the scenario "Manage markets" of the app "Admin". */
+function readScenarioNames(testFolder: string, testFile: string) {
   const filePath = relative(testFolder, testFile).replace(/\.spec\.ts$/, "");
-  return filePath.split(/[\\/]/).map(makeReadableName).join(": ");
+  const pathParts = filePath.split(/[\\/]/).map(makeReadableName);
+  return { scenarioName: pathParts.pop() ?? "", appName: pathParts.join(" ") };
 }
 
 function readErrorText({ message: errorMessage, value: thrownValue }: TestError): string {
@@ -81,10 +82,12 @@ function makeScreenRun(playwrightTest: PlaywrightTest): ScreenRun {
 function groupByScenario(testFolder: string, playwrightTests: PlaywrightTest[]): TestScenario[] {
   const testScenarios: TestScenario[] = [];
   for (const playwrightTest of playwrightTests) {
-    const scenarioName = makeScenarioName(testFolder, playwrightTest.location.file);
-    let testScenario = testScenarios.find((knownScenario) => knownScenario.scenarioName === scenarioName);
+    const { appName, scenarioName } = readScenarioNames(testFolder, playwrightTest.location.file);
+    let testScenario = testScenarios.find(
+      (knownScenario) => knownScenario.appName === appName && knownScenario.scenarioName === scenarioName,
+    );
     if (testScenario === undefined) {
-      testScenario = { scenarioName, testCases: [] };
+      testScenario = { appName, scenarioName, testCases: [] };
       testScenarios.push(testScenario);
     }
     let testCase = testScenario.testCases.find(({ caseTitle }) => caseTitle === playwrightTest.title);
@@ -94,8 +97,10 @@ function groupByScenario(testFolder: string, playwrightTests: PlaywrightTest[]):
     }
     testCase.screenRuns.push(makeScreenRun(playwrightTest));
   }
-  return testScenarios.sort((firstOne, secondOne) =>
-    firstOne.scenarioName.localeCompare(secondOne.scenarioName),
+  return testScenarios.sort(
+    (firstOne, secondOne) =>
+      firstOne.appName.localeCompare(secondOne.appName) ||
+      firstOne.scenarioName.localeCompare(secondOne.scenarioName),
   );
 }
 

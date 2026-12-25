@@ -11,9 +11,10 @@ They play the main journeys in a real browser against a real backend: buying in 
 ```
 
 1. The suite builds and serves both apps itself, so `./dev up web` is not needed.
-2. Arguments after the backend go to Playwright: `./dev e2e php buying` runs one file, `./dev e2e php --project phone` one screen size.
-3. The first run installs the packages. After pulling changes to a `package.json`, run `./dev install web`.
-4. Only Chromium is used. Check Firefox and Safari by hand before a release.
+2. `TEST_APP=shop ./dev e2e php` tests the shop only, `TEST_APP=admin ./dev e2e php` the admin app only.
+3. Arguments after the backend go to Playwright: `./dev e2e php buying` runs one file, `./dev e2e php --project phone` one screen size.
+4. The first run installs the packages. After pulling changes to a `package.json`, run `./dev install web`.
+5. Only Chromium is used. Check Firefox and Safari by hand before a release.
 
 ## Reports
 
@@ -35,9 +36,9 @@ testing-e2e/reports/
 
 ## Add a test
 
-Write it in `testing-e2e/tests`:
+Write it in `testing-e2e/tests/shop` or `testing-e2e/tests/admin`, whichever app it is about:
 
-1. Import `test` and `expect` from `../support/shop-test.ts`.
+1. Import `test` and `expect` from `../../support/shop-test.ts`.
 2. Prepare your own products, customers and orders with `shopApi`. Tests run side by side, so never change the demo data. Products are deleted after the test.
 3. `openAdmin` opens the admin app, already signed in. All tests share one session: never sign it out.
 4. Find things by their role and by the interface's `texts`, never by CSS classes.
@@ -48,7 +49,8 @@ Write it in `testing-e2e/tests`:
 
 | Folder | Holds |
 |---|---|
-| `tests/` | The journeys |
+| `tests/shop/` | The journeys in the shop |
+| `tests/admin/` | The journeys in the admin app. `manage-markets.spec.ts` changes the whole shop, so it runs alone, after all others |
 | `support/` | Helpers: the API, sign-in, page steps, settings |
 | `support/scenario-report/` | Writes the report. Its own tests: `npm run test:report` |
 | `reports/` | The HTML reports, one folder per run |

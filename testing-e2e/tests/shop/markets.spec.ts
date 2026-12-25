@@ -1,8 +1,8 @@
 import type { Page } from "@playwright/test";
-import { englishTexts } from "../../web/src/shared/language/text-en.ts";
-import { vietnameseTexts } from "../../web/src/shared/language/text-vi.ts";
-import { fillAddress, fillWorldAddress } from "../support/page-steps.ts";
-import { expect, test } from "../support/shop-test.ts";
+import { englishTexts } from "../../../web/src/shared/language/text-en.ts";
+import { vietnameseTexts } from "../../../web/src/shared/language/text-vi.ts";
+import { fillAddress, fillWorldAddress } from "../../support/page-steps.ts";
+import { expect, test } from "../../support/shop-test.ts";
 
 const VIETNAM_PRICE = /^125\.000\s₫$/;
 const WORLD_PRICE = "$19.99";

@@ -25,7 +25,12 @@ export type ScreenRun = {
 
 export type TestCase = { caseTitle: string; screenRuns: ScreenRun[] };
 
-export type TestScenario = { scenarioName: string; testCases: TestCase[] };
+export type TestScenario = {
+  /** The app it is about, from the folder of the file. Empty for a file without one. */
+  appName: string;
+  scenarioName: string;
+  testCases: TestCase[];
+};
 
 export type RunReport = {
   startTime: Date;

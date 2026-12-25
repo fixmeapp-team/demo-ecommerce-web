@@ -1,8 +1,8 @@
-import { callApi, makeUniqueCode, type Category } from "../support/shop-api.ts";
-import { makeAdminHeaders } from "../support/admin-session.ts";
-import { confirmAction } from "../support/page-steps.ts";
-import { adminAddress, siteAddress } from "../support/settings.ts";
-import { expect, test } from "../support/shop-test.ts";
+import { callApi, makeUniqueCode, type Category } from "../../support/shop-api.ts";
+import { makeAdminHeaders } from "../../support/admin-session.ts";
+import { confirmAction } from "../../support/page-steps.ts";
+import { adminAddress, siteAddress } from "../../support/settings.ts";
+import { expect, test } from "../../support/shop-test.ts";
 
 const callAdminApi = (httpMethod: string, apiPath: string, requestBody?: object) =>
   callApi(httpMethod, apiPath, {

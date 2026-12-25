@@ -36,8 +36,8 @@ const countMatches = (reportPage: string, searchPattern: RegExp) =>
 test("every scenario has a link to its section, and every case a tab", () => {
   const reportPage = renderPage({
     testScenarios: [
-      { scenarioName: "Buying", testCases: [makeCase("pays"), makeCase("cancels")] },
-      { scenarioName: "Orders", testCases: [makeCase("ships"), makeCase("delivers")] },
+      { appName: "Shop", scenarioName: "Buying", testCases: [makeCase("pays"), makeCase("cancels")] },
+      { appName: "Shop", scenarioName: "Orders", testCases: [makeCase("ships"), makeCase("delivers")] },
     ],
   });
   for (const scenarioId of ["scenario-1", "scenario-2"]) {
@@ -49,10 +49,24 @@ test("every scenario has a link to its section, and every case a tab", () => {
   assert.ok(reportPage.includes("All 4 tests passed"));
 });
 
+test("the links have a row for each app, also when two scenarios share a name", () => {
+  const reportPage = renderPage({
+    testScenarios: [
+      { appName: "Admin", scenarioName: "Accessibility", testCases: [makeCase("works")] },
+      { appName: "Shop", scenarioName: "Accessibility", testCases: [makeCase("works")] },
+    ],
+  });
+  assert.equal(countMatches(reportPage, /class="link-row"/g), 2);
+  assert.match(reportPage, /<ul aria-label="Shop"><li><a href="#scenario-2">/);
+  assert.ok(reportPage.includes("Admin: Accessibility</h2>"));
+  assert.ok(reportPage.includes("Shop: Accessibility</h2>"));
+});
+
 test("the failed case is open and shows its error", () => {
   const reportPage = renderPage({
     testScenarios: [
       {
+        appName: "Shop",
         scenarioName: "Buying",
         testCases: [
           makeCase("pays"),
@@ -73,6 +87,7 @@ test("titles, steps and errors are shown as text", () => {
     runErrors: [hostileText],
     testScenarios: [
       {
+        appName: hostileText,
         scenarioName: hostileText,
         testCases: [
           makeCase(hostileText, {
@@ -93,6 +108,7 @@ test("a skipped case gives the reason", () => {
   const reportPage = renderPage({
     testScenarios: [
       {
+        appName: "Shop",
         scenarioName: "Buying",
         testCases: [makeCase("pays", { runResult: "skipped", skipReason: "Only once" })],
       },
