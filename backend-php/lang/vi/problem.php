@@ -27,6 +27,7 @@ return [
         'second_step_required' => 'Nhập mã từ ứng dụng xác thực',
         'service_unavailable' => 'Dịch vụ tạm thời không khả dụng',
         'unauthenticated' => 'Vui lòng đăng nhập để tiếp tục',
+        'unknown_market' => 'Thị trường không tồn tại',
         'validation_failed' => 'Một số trường không hợp lệ',
     ],
     'account_blocked' => 'Quản trị viên đã khóa tài khoản này. Hãy liên hệ cửa hàng nếu bạn cho rằng có nhầm lẫn.',
@@ -54,6 +55,7 @@ return [
         'too_long' => ':attribute không được dài quá :max byte. Chữ có dấu chiếm 2 hoặc 3 byte.',
         'wrong_password' => 'Mật khẩu không đúng.',
     ],
+    'unknown_market' => 'X-Market không phải là thị trường của cửa hàng. Xem danh sách ở GET /v1/markets.',
     'names_missing' => [
         'detail' => 'Mọi tên mà khách hàng nhìn thấy phải có ở ngôn ngữ mặc định. Hãy thêm các tên còn thiếu trước.',
         'products' => ':count sản phẩm đang bán chưa có tên :language.',

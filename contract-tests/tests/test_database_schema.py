@@ -69,7 +69,7 @@ def read_column_row(shape: TableShape, table_name: str, cells: list[str]) -> Non
 
     shape.columns[column_name] = (SQL_TYPE_MAP.get(column_type, column_type), nullable == "yes")
     if default := re.search(r"default `?(\w+)`?", notes):
-        shape.defaults[column_name] = {"true": "1"}.get(default.group(1), default.group(1))
+        shape.defaults[column_name] = {"true": "1", "false": "0"}.get(default.group(1), default.group(1))
     if re.search(r"(^|\W)unique(\W|$)", notes):
         shape.unique_keys.add((column_name,))
     if own_index := re.search(r"index \(([^)]*)\)", notes):

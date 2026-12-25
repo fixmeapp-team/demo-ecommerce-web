@@ -17,6 +17,7 @@ def test_every_operation_succeeds_as_documented(shop_contract, anonymous_client,
     call(anonymous_client, "checkLiveness")
     assert call(anonymous_client, "checkReadiness")["status"] == "ok"
     assert [language["code"] for language in call(anonymous_client, "listLanguages")["items"]] == ["vi", "en"]
+    assert len(call(anonymous_client, "listMarkets")["items"]) == 2
 
     # Accounts
     email = f"{make_unique_text('tour')}@example.com"

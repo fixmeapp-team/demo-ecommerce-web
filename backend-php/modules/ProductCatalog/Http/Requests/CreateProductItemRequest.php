@@ -29,7 +29,7 @@ final class CreateProductItemRequest extends BaseRequest
             ...TranslatedTextRuleSet::make('name', ['required']),
             ...TranslatedTextRuleSet::make('description', ['sometimes', 'required']),
             'price' => ['bail', 'required', 'integer:strict', 'min:0', 'max:'.ProductItem::MAX_PRICE],
-            'currency' => ['bail', 'required', new NotSupported(array_column(CurrencyCode::cases(), 'value'))],
+            'currency' => ['bail', 'required', new NotSupported([CurrencyCode::VietnameseDong->value])],
             'stock_quantity' => ['bail', 'required', 'integer:strict', 'min:0', 'max:'.ProductItem::MAX_STOCK_QUANTITY],
             'image_url' => ['bail', 'nullable', 'string', 'url:http,https', 'max:2048'],
             'is_active' => ['bail', 'sometimes', 'required', 'boolean:strict'],

@@ -25,6 +25,7 @@ def test_every_documented_code(shop_contract, shop_data, anonymous_client, admin
     order = shop_data.place_order(customer_client, product)
     expect(anonymous_client, 400, "bad_request", "register", raw_body=b"{not json")
     expect(anonymous_client, 400, "invalid_cursor", "listProducts", query={"cursor": "changed"})
+    expect(anonymous_client, 400, "unknown_market", "listProducts", headers={"X-Market": "fr"})
     expect(anonymous_client, 401, "unauthenticated", "getMe")
     admin_account = read_demo_account("admin")
     waiting_session = enter_password(shop_contract, admin_account["email"], admin_account["password"])

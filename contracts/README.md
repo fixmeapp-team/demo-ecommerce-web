@@ -21,7 +21,7 @@ The three backends also share one MySQL 8.4 database, `demo_ecommerce` by defaul
 
 | Area | Endpoints | Token |
 |---|---|---|
-| System | `GET /up`, `GET /v1/health`, `GET /v1/languages` | No |
+| System | `GET /up`, `GET /v1/health`, `GET /v1/languages`, `GET /v1/markets` | No |
 | Accounts | `POST /v1/auth/register`, `POST /v1/auth/login`, `POST /v1/auth/logout`, `GET /v1/me`, `PATCH /v1/me` | Register and login: no |
 | Catalog | `GET /v1/categories`, `GET /v1/categories/{category_id}`, `GET /v1/products`, `GET /v1/products/{product_id}` | No |
 | Cart | `GET /v1/me/cart`, `DELETE /v1/me/cart`, `POST /v1/me/cart/items`, `PATCH /v1/me/cart/items/{cart_item_id}`, `DELETE /v1/me/cart/items/{cart_item_id}` | Yes |
@@ -62,8 +62,8 @@ A browser lets a page read answers from another address only when the API allows
 |---|---|
 | Allowed origins | `CORS_ALLOWED_ORIGINS`, comma-separated; `http://localhost:5173` (the web app) by default. `ADMIN_WEB_ORIGINS`, the same for the admin app; `http://localhost:5174` by default. Never `*`. |
 | Methods | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` |
-| Request headers | `Accept`, `Accept-Language`, `Authorization`, `Content-Type`, `Idempotency-Key` |
-| Readable response headers | `Content-Language`, `Retry-After` |
+| Request headers | `Accept`, `Accept-Language`, `Authorization`, `Content-Type`, `Idempotency-Key`, `X-Market` |
+| Readable response headers | `Content-Language`, `Content-Market`, `Retry-After` |
 | Cookies | Only for `/v1/admin` paths and only from `ADMIN_WEB_ORIGINS` (`Access-Control-Allow-Credentials: true`). Everywhere else callers send a bearer token |
 
 ### Admin sessions
@@ -130,7 +130,7 @@ cd dev-docker && make lint-contract
 
 | Decision | Status |
 |---|---|
-| Money: VND only, or several currencies | Open, see epic #2. The contract assumes VND only (`currency` enum `[VND]`). |
+| Money: VND only, or several currencies | Decided in #78: one currency for each market. Amounts are integers in the smallest unit, and prices are never converted. |
 | Text in `vi` and `en` | Assumed, see epic #2. Admins choose the default language (#75). Names need it, the other one is optional. |
 | Order code format `ORD-YYMM-NNNN` | Assumed, see epic #2. `api-naming.md` uses the `FMA-` prefix for other apps; this demo keeps `ORD-`. |
 | Liveness at `/up`, readiness at `/v1/health` | Decided, epic #15 |

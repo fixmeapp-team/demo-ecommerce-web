@@ -27,20 +27,20 @@ def test_the_web_app_reads_answers_and_errors(http_method, url_path, status_code
     response = send_from_page(http_method, url_path)
     assert response.status_code == status_code
     assert response.headers["Access-Control-Allow-Origin"] == WEB_ORIGIN
-    assert {"content-language", "retry-after"} <= split_header(response, "Access-Control-Expose-Headers")
+    assert {"content-language", "content-market", "retry-after"} <= split_header(response, "Access-Control-Expose-Headers")
 
 
 @pytest.mark.parametrize("requested_method", ["GET", "POST", "PUT", "PATCH", "DELETE"])
 def test_preflight_allows_what_the_contract_needs(requested_method):
     request_headers = {
         "Access-Control-Request-Method": requested_method,
-        "Access-Control-Request-Headers": "accept-language,authorization,content-type,idempotency-key",
+        "Access-Control-Request-Headers": "accept-language,authorization,content-type,idempotency-key,x-market",
     }
     response = requests.options(f"{BASE_URL}/v1/me/orders", headers={"Origin": WEB_ORIGIN, **request_headers}, timeout=REQUEST_TIMEOUT_SECONDS)
     assert response.ok
     assert response.headers["Access-Control-Allow-Origin"] == WEB_ORIGIN
     assert requested_method.lower() in split_header(response, "Access-Control-Allow-Methods")
-    assert {"accept-language", "authorization", "content-type", "idempotency-key"} <= split_header(response, "Access-Control-Allow-Headers")
+    assert {"accept-language", "authorization", "content-type", "idempotency-key", "x-market"} <= split_header(response, "Access-Control-Allow-Headers")
 
 
 def test_other_addresses_get_no_permission():

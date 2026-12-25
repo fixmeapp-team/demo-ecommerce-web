@@ -17,8 +17,8 @@ return [
     'allowed_origins_patterns' => [],
 
     'allowed_methods' => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    'allowed_headers' => ['Accept', 'Accept-Language', 'Authorization', 'Content-Type', 'Idempotency-Key'],
-    'exposed_headers' => ['Content-Language', 'Retry-After'],
+    'allowed_headers' => ['Accept', 'Accept-Language', 'Authorization', 'Content-Type', 'Idempotency-Key', 'X-Market'],
+    'exposed_headers' => ['Content-Language', 'Content-Market', 'Retry-After'],
 
     // Browsers may remember a preflight answer for two hours.
     'max_age' => 7200,

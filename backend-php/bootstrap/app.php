@@ -6,6 +6,7 @@ use App\Http\Middleware\HandleIdempotencyKey;
 use App\Http\Middleware\LimitAdminNetwork;
 use App\Http\Middleware\RejectMalformedJson;
 use App\Http\Middleware\SetRequestLanguage;
+use App\Http\Middleware\SetRequestMarket;
 use App\Services\ProblemDetailRenderer;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -42,7 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // The proxies are in config/trustedproxy.php. The host name is not needed from them.
         $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
 
-        $middleware->alias(['idempotency' => HandleIdempotencyKey::class]);
+        $middleware->alias(['idempotency' => HandleIdempotencyKey::class, 'market' => SetRequestMarket::class]);
 
         // There is no sign-in page: without this, a caller that does not ask
         // for JSON would be sent to a route "login" that does not exist (500).
