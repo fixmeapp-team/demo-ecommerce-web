@@ -30,6 +30,7 @@ All changes to `openapi.yaml`. Within `/v1`, only additive changes are allowed.
 - `NoStore` header: `Cache-Control` must include `no-store`; other directives may follow.
 
 ### Changed
+- Failed sign-ins of an admin are counted separately for addresses that the admin has signed in from before, and in production `ADMIN_ALLOWED_NETWORKS` needs a value, which may be `any` (#99).
 - `POST /v1/admin/session/two-factor-setup` takes the setup code of the admin, and answers `422` without the right one (#98).
 - `CreateCategoryRequest` no longer says that `vi` is required (#88): the default language is. The demo data has customers, products and orders for both markets.
 - The default language is the language of the default market (#87). It replaces the setting of #75: `GET` and `PATCH /v1/admin/settings` and the table `shop_settings` are removed before any release. The change log has `market.updated` instead of `settings.updated`.

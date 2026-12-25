@@ -71,8 +71,17 @@ it('uses the address that a trusted proxy names', function (string $forwardedTex
     'allowed one made up by the caller' => ['10.1.2.3, 203.0.113.7', 404],
 ]);
 
-it('has no limit without the setting', function () {
-    config(['admin.allowed_networks' => '']);
+it('has no limit without the setting, or when it says so', function (string $allowedNetworks) {
+    config(['admin.allowed_networks' => $allowedNetworks]);
 
     $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7'])->getJson('/v1/admin/products')->assertOk();
+})->with(['', 'any']);
+
+it('opens nothing in production without a decision', function () {
+    config(['admin.allowed_networks' => '']);
+    $this->app->detectEnvironment(fn () => 'production');
+
+    $this->getJson('/v1/admin/products')->assertInternalServerError();
+    config(['admin.allowed_networks' => 'any']);
+    $this->getJson('/v1/admin/products')->assertOk();
 });

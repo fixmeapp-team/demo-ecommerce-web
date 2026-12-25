@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Services\NetworkList;
+use App\Services\AdminNetworks;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,7 +20,7 @@ final class LimitAdminNetwork
     public function handle(Request $request, Closure $next): Response
     {
         if ($request->is('v1/admin', 'v1/admin/*')) {
-            $allowedNetworks = NetworkList::parse('ADMIN_ALLOWED_NETWORKS', config('admin.allowed_networks'));
+            $allowedNetworks = AdminNetworks::read(needsDecision: app()->isProduction());
 
             if (! $allowedNetworks->isEmpty() && ! $allowedNetworks->hasAddress($request->ip())) {
                 throw new NotFoundHttpException;

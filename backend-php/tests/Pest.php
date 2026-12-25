@@ -7,6 +7,7 @@ use Modules\UserAccount\Http\AdminSessionCookie;
 use Modules\UserAccount\Models\AdminChange;
 use Modules\UserAccount\Models\AdminSession;
 use Modules\UserAccount\Models\UserAccount;
+use Modules\UserAccount\Services\AdminChangeLog;
 use Modules\UserAccount\Services\Base32Text;
 use Modules\UserAccount\Services\SetupCodeIssuer;
 use Modules\UserAccount\Services\TimeCodeCalculator;
@@ -38,6 +39,19 @@ function callWithCookie(string $cookieText, string $httpMethod, string $requestP
 function readSessionCookie(TestResponse $signInResponse): string
 {
     return (string) $signInResponse->assertCreated()->getCookie(AdminSessionCookie::COOKIE_NAME, false)?->getValue();
+}
+
+/** The next requests come from this address. */
+function useAddress(string $ipAddress): void
+{
+    test()->withServerVariables(['REMOTE_ADDR' => $ipAddress]);
+}
+
+/** As if this admin had signed in to the admin area from the address of useAddress(). */
+function rememberSignIn(UserAccount $adminAccount): void
+{
+    readSessionCookie(signInAdmin($adminAccount->email));
+    app(AdminChangeLog::class)->recordSignIn('signed_in', $adminAccount);
 }
 
 /** Makes a setup code for this admin and starts the setup with it. */

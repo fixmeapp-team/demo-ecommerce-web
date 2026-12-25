@@ -67,7 +67,7 @@ services:
       ADMIN_WEB_ORIGINS: ${ADMIN_WEB_ORIGINS:-http://localhost:${ADMIN_WEB_PORT:-5174}}
       # Local development runs over HTTP, where Safari refuses Secure cookies.
       ADMIN_COOKIE_SECURE: "false"
-      # Networks that reach /v1/admin, and proxies in front of the backend. Empty: no limit, no proxies.
+      # Networks that reach /v1/admin, and proxies in front of the backend. Empty: no limit (not in production), no proxies.
       ADMIN_ALLOWED_NETWORKS: ${ADMIN_ALLOWED_NETWORKS:-}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       # Encrypts the secrets of authenticator apps. The default is public: for local use only.

@@ -559,7 +559,8 @@ export interface paths {
          *
          *     Codes change every 30 seconds; the ones just before and after work too. Each code
          *     works once. After five wrong codes the next attempt answers `429` and ends the
-         *     session, and the account has to wait up to 15 minutes, in every session.
+         *     session, and the account has to wait up to 15 minutes, in every session. An address
+         *     that the admin has signed in from before is counted on its own.
          */
         post: operations["adminVerifyTwoFactorCode"];
         delete?: never;

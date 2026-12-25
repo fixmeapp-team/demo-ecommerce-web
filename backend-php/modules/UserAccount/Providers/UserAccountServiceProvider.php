@@ -19,6 +19,7 @@ use Modules\UserAccount\Http\Middleware\EnsureAdminSession;
 use Modules\UserAccount\Http\Middleware\EnsureRecentPassword;
 use Modules\UserAccount\Models\AdminSession;
 use Modules\UserAccount\Models\UserAccount;
+use Modules\UserAccount\Services\SignInLimitKey;
 use Symfony\Component\HttpFoundation\Response;
 
 final class UserAccountServiceProvider extends BaseServiceProvider
@@ -54,12 +55,13 @@ final class UserAccountServiceProvider extends BaseServiceProvider
         });
 
         // Also per account from all addresses together: guessing from many places does not help.
+        // Addresses that the admin has signed in from before are counted on their own.
         RateLimiter::for('admin-login', fn (Request $request): array => [
             Limit::perMinute((int) config('auth.rate_limits.login'))
                 ->by("address|{$this->findLoginKey($request)}|{$request->ip()}")
                 ->after($this->isFailedLogin(...)),
             Limit::perMinutes(15, (int) config('admin.login_failure_limit'))
-                ->by("account|{$this->findLoginKey($request)}")
+                ->by('account|'.$this->app->make(SignInLimitKey::class)->make($this->findLoginKey($request)))
                 ->after($this->isFailedLogin(...)),
         ]);
 

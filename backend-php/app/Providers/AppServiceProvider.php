@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Services\AdminNetworks;
 use App\Services\CurrentMarket;
 use App\Services\DatabaseHealthCheck;
 use App\Services\DefaultLanguage;
@@ -28,11 +29,13 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * A wrong list of networks stops the backend here, at the start.
+     * A wrong list of networks stops the backend here, at the start. In production a missing one does too.
      */
     public function boot(): void
     {
-        NetworkList::parse('ADMIN_ALLOWED_NETWORKS', config('admin.allowed_networks'));
+        // Other commands may run without the settings of the server, such as those that build an image.
+        $isServer = ! $this->app->runningInConsole() || $this->app->runningConsoleCommand('serve');
+        AdminNetworks::read(needsDecision: $isServer && $this->app->isProduction());
         NetworkList::parse('TRUSTED_PROXIES', config('trustedproxy.proxies'));
     }
 }
