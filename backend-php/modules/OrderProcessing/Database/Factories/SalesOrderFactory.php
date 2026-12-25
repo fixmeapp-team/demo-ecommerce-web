@@ -43,20 +43,21 @@ final class SalesOrderFactory extends Factory
     }
 
     /**
-     * Adds a line for this product and sets the totals. The stock is not taken.
+     * Adds a line for this product, at its price in Vietnam, and sets the totals. The stock is not taken.
      */
     public function withProduct(ProductItem $productItem, int $lineQuantity = 1): self
     {
-        $lineTotal = $productItem->price * $lineQuantity;
+        $productListing = $productItem->productListings()->whereRelation('market', 'code', 'vn')->sole();
+        $lineTotal = $productListing->price * $lineQuantity;
 
         return $this
             ->state(['subtotal' => $lineTotal, 'total' => $lineTotal])
-            ->afterCreating(function (SalesOrder $salesOrder) use ($productItem, $lineQuantity, $lineTotal): void {
+            ->afterCreating(function (SalesOrder $salesOrder) use ($productItem, $productListing, $lineQuantity, $lineTotal): void {
                 $salesOrder->lineItems()->create([
                     'product_id' => $productItem->id,
                     'sku' => $productItem->sku,
-                    'name' => $productItem->name,
-                    'unit_price' => $productItem->price,
+                    'name' => ['vi' => $productListing->name],
+                    'unit_price' => $productListing->price,
                     'quantity' => $lineQuantity,
                     'line_total' => $lineTotal,
                 ]);

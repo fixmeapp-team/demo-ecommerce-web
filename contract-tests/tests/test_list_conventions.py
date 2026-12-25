@@ -36,11 +36,11 @@ def base_queries(admin_client, shop_data) -> dict[str, dict]:
     """The change log grows with every admin request of the suite, so its tests look at one product's records."""
     product = shop_data.create_product()
     for price in range(1, PAGE_SIZE + 2):
-        admin_client.call_operation("adminUpdateProduct", {"product_id": product["id"]}, body={"price": price})
+        shop_data.save_listing(product, price=price)
     # Enough users for some pages.
     for _ in range(PAGE_SIZE):
         shop_data.register_customer()
-    return {"adminListChanges": {"filter[target_id]": product["id"]}}
+    return {"adminListChanges": {"filter[target_id]": product["id"]}, "adminListProducts": {"market": "vn"}}
 
 
 @pytest.fixture
@@ -72,6 +72,13 @@ def test_pages_hold_every_row_once(call_list, operation):
     assert [item["id"] for item in call_list()["items"]] == listed_ids[:20]
 
 
+def read_sort_value(item: dict, sort_field: str):
+    """Admins see the prices of every market. The lists here are asked for Vietnam; without a price there, a product comes first."""
+    if "listings" in item and sort_field == "price":
+        return next((listing["price"] for listing in item["listings"] if listing["market_code"] == "vn"), -1)
+    return item[sort_field]
+
+
 @pytest.mark.parametrize(("operation", "sort_field"), SORT_CASES)
 def test_sorting(call_list, operation, sort_field):
     ascending_items = read_every_page(call_list, {"sort": sort_field})
@@ -80,9 +87,9 @@ def test_sorting(call_list, operation, sort_field):
 
     # Names follow the database's language rules, which Python does not know.
     if not sort_field.endswith("name"):
-        ascending_values = [item[sort_field] for item in ascending_items]
+        ascending_values = [read_sort_value(item, sort_field) for item in ascending_items]
         assert ascending_values == sorted(ascending_values)
-        assert [item[sort_field] for item in descending_items] == ascending_values[::-1]
+        assert [read_sort_value(item, sort_field) for item in descending_items] == ascending_values[::-1]
 
 
 @EACH_LIST
@@ -140,6 +147,31 @@ def test_product_filters(anonymous_client, shop_data):
     assert list_prices(q=products[0]["sku"].lower()) == [100]
     assert list_prices(q=hidden_product["sku"]) == []
     assert anonymous_client.call_operation("listProducts", query={"filter[category_id]": UNKNOWN_ID})["items"] == []
+
+
+def test_admin_product_filters(admin_client, shop_data):
+    category_id = shop_data.create_category()["id"]
+    home_product, hidden_product, abroad_product = (shop_data.create_product(category_id=category_id, price=price) for price in (300, 200, 100))
+    shop_data.save_listing(hidden_product, "intl", name="Hidden", price=1, is_active=False)
+    shop_data.save_listing(abroad_product, "intl", name="Abroad", price=1999)
+
+    def list_ids(**query):
+        return [item["id"] for item in admin_client.call_operation("adminListProducts", query={"filter[category_id]": category_id, **query})["items"]]
+
+    assert list_ids(market="vn", sort="price") == [abroad_product["id"], hidden_product["id"], home_product["id"]]
+    assert list_ids(market="intl", sort="-price") == [abroad_product["id"], hidden_product["id"], home_product["id"]]
+    assert list_ids(market="intl", **{"filter[is_offered]": "true"}) == [abroad_product["id"]]
+    assert set(list_ids(market="intl", **{"filter[is_offered]": "false"})) == {home_product["id"], hidden_product["id"]}
+    assert list_ids(q="abroad") == [abroad_product["id"]]
+
+
+@pytest.mark.parametrize(
+    ("query", "error_code"),
+    [({"sort": "price"}, "required"), ({"sort": "-name"}, "required"), ({"filter[is_offered]": "true"}, "required"), ({"market": "fr"}, "invalid_value")],
+)
+def test_prices_need_a_market(admin_client, query, error_code):
+    problem = admin_client.expect_problem(400, "bad_request", "adminListProducts", query=query)
+    assert [(error["field"], error["code"]) for error in problem["errors"]] == [("market", error_code)]
 
 
 def test_user_filters(admin_client, shop_data, customer_client):

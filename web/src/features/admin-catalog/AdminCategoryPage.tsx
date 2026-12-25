@@ -1,16 +1,16 @@
 import { useParams } from "react-router";
-import { useCategoryList } from "@/features/catalog/catalog-api";
 import { NotFoundMessage } from "@/shared/components/NotFoundMessage";
 import { PageHeading } from "@/shared/components/PageHeading";
 import { LoadingState, ProblemState } from "@/shared/components/PageState";
 import { useLanguage } from "@/shared/language/use-language";
+import { useAdminCategoryList } from "./admin-category-list";
 import { CategoryForm } from "./CategoryForm";
 
 /** `/categories/new` and `/categories/:categoryId`. The contract has no endpoint for one category. */
 export function AdminCategoryPage() {
   const { texts } = useLanguage();
   const { categoryId } = useParams();
-  const { data: categoryItems, error: categoryError, refetch: reloadCategories } = useCategoryList();
+  const { data: categoryItems, error: categoryError, refetch: reloadCategories } = useAdminCategoryList();
   if (categoryItems === undefined) {
     return categoryError ? (
       <ProblemState problem={categoryError} onRetry={() => void reloadCategories()} />

@@ -38,7 +38,7 @@ def test_purchase_from_cart_to_delivery(shop_data, admin_client, customer_client
 def test_order_keeps_its_names_and_prices(shop_data, admin_client, customer_client):
     product = shop_data.create_product(price=1000)
     order = shop_data.place_order(customer_client, product)
-    admin_client.call_operation("adminUpdateProduct", {"product_id": product["id"]}, body={"price": 9999, "name": {"vi": "Tên mới"}})
+    shop_data.save_listing(product, price=9999, name="Tên mới")
     admin_client.call_operation("adminDeleteProduct", {"product_id": product["id"]}, expect=204)
     assert customer_client.call_operation("getMyOrder", {"order_id": order["id"]}) == order
 
@@ -48,12 +48,17 @@ def test_cart_flags_what_cannot_be_ordered(shop_data, admin_client, customer_cli
     cart = customer_client.call_operation("addMyCartItem", body={"product_id": product["id"], "quantity": 3})
     item_field = f"cart.items.{cart['items'][0]['id']}"
 
-    for change, expected_state, error_code in [
-        ({"stock_quantity": 2, "price": 1500}, (True, 2, 4500), "out_of_stock"),
-        ({"stock_quantity": 0}, (False, 0, 4500), "out_of_stock"),
-        ({"stock_quantity": 5, "is_active": False}, (False, 0, 4500), "not_available"),
+    for stock_quantity, is_active, expected_state, error_code in [
+        (2, True, (True, 2, 4500), "out_of_stock"),
+        (0, True, (False, 0, 4500), "out_of_stock"),
+        (5, False, (False, 0, 4500), "not_available"),
+        (5, None, (False, 0, 4500), "not_available"),
     ]:
-        admin_client.call_operation("adminUpdateProduct", {"product_id": product["id"]}, body=change)
+        admin_client.call_operation("adminUpdateProduct", {"product_id": product["id"]}, body={"stock_quantity": stock_quantity})
+        if is_active is None:
+            admin_client.call_operation("adminRemoveListing", {"product_id": product["id"], "market_code": "vn"}, expect=204)
+        else:
+            shop_data.save_listing(product, price=1500, is_active=is_active)
         cart = customer_client.call_operation("getMyCart")
         assert (cart["items"][0]["is_available"], cart["items"][0]["available_quantity"], cart["total"]) == expected_state
         customer_client.expect_problem(

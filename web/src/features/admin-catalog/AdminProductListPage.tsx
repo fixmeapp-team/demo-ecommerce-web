@@ -1,5 +1,4 @@
 import { Link, useSearchParams } from "react-router";
-import { useCategoryList } from "@/features/catalog/catalog-api";
 import { listCategoryIds } from "@/features/catalog/category-tree";
 import type { AdminProduct } from "@/shared/api/contract-models";
 import { ActionButton, ButtonLink } from "@/shared/components/ActionButton";
@@ -11,6 +10,7 @@ import { ProductImage } from "@/shared/components/ProductImage";
 import { StatusBadge } from "@/shared/components/StatusBadge";
 import { formatNumber } from "@/shared/format/format-value";
 import { useLanguage } from "@/shared/language/use-language";
+import { useAdminCategoryList } from "./admin-category-list";
 import { useAdminProductList } from "./admin-catalog-api";
 import {
   readAdminProductFilter,
@@ -18,12 +18,13 @@ import {
   type AdminProductFilter,
 } from "./admin-product-filter";
 import { AdminProductFilterForm } from "./AdminProductFilterForm";
+import { findListing, getProductName } from "./product-form";
 
 export function AdminProductListPage() {
   const { texts, languageCode } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const productFilter = readAdminProductFilter(searchParams);
-  const { data: categoryItems = [] } = useCategoryList();
+  const { data: categoryItems = [] } = useAdminCategoryList();
   const chosenCategory = categoryItems.find((categoryItem) => categoryItem.id === productFilter.categoryId);
   const productList = useAdminProductList({
     ...productFilter,
@@ -104,25 +105,27 @@ type ProductRowProps = { productItem: AdminProduct };
 
 function ProductRow({ productItem }: ProductRowProps) {
   const { texts, translate, languageCode } = useLanguage();
+  const productListing = findListing(productItem);
+  const isOffered = productListing?.is_active === true;
   return (
     <tr>
       <td>
         <div className="flex min-w-56 items-center gap-3">
           <ProductImage className="max-w-12 shrink-0" imageUrl={productItem.image_url} productName="" />
           <Link className="font-medium text-brand hover:underline" to={`/products/${productItem.id}`}>
-            {translate(productItem.name)}
+            {getProductName(productItem)}
           </Link>
         </div>
       </td>
       <td className="whitespace-nowrap">{productItem.sku}</td>
       <td>{productItem.category && translate(productItem.category.name)}</td>
       <td className="text-right whitespace-nowrap">
-        <MoneyText dongAmount={productItem.price} />
+        {productListing && <MoneyText dongAmount={productListing.price} />}
       </td>
       <td className="text-right">{formatNumber(productItem.stock_quantity, languageCode)}</td>
       <td>
-        <StatusBadge tone={productItem.is_active ? "brand" : "neutral"}>
-          {productItem.is_active ? texts.adminCatalog.stateShown : texts.adminCatalog.stateHidden}
+        <StatusBadge tone={isOffered ? "brand" : "neutral"}>
+          {isOffered ? texts.adminCatalog.stateShown : texts.adminCatalog.stateHidden}
         </StatusBadge>
       </td>
     </tr>

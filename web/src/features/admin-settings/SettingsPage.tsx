@@ -116,7 +116,6 @@ type MissingNamesProps = { newLanguage: LanguageCode; errorItems: FieldError[] }
 function MissingNames({ newLanguage, errorItems }: MissingNamesProps) {
   const { texts } = useLanguage();
   const listAddressMap: Partial<Record<string, string>> = {
-    products: `/products?state=shown&missing=${newLanguage}`,
     categories: `/categories?missing=${newLanguage}`,
   };
   return (

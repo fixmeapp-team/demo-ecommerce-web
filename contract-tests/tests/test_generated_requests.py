@@ -97,6 +97,8 @@ class FuzzTargets:
         if "{category_id}" in operation_label:
             return {"category_id": self.shop_data.create_category()["id"]}
         product = self.shop_data.create_product(stock_quantity=1000)
+        if "{market_code}" in operation_label:
+            return {"product_id": product["id"], "market_code": "vn"}
         if "{product_id}" in operation_label:
             return {"product_id": product["id"]}
         if "{order_id}" in operation_label:

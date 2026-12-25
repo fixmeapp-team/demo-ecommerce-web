@@ -9,7 +9,7 @@ from support.shop_data import CUSTOMER_PASSWORD, UNKNOWN_ID, enter_password
 OPERATIONS = ShopContract().operation_map.values()
 PROTECTED_OPERATIONS = [operation for operation in OPERATIONS if operation.needs_token]
 ADMIN_OPERATIONS = [operation for operation in PROTECTED_OPERATIONS if operation.needs_admin]
-ID_VALUES = {"category_id": UNKNOWN_ID, "product_id": UNKNOWN_ID, "cart_item_id": UNKNOWN_ID, "order_id": UNKNOWN_ID, "user_id": UNKNOWN_ID}
+ID_VALUES = {"category_id": UNKNOWN_ID, "product_id": UNKNOWN_ID, "cart_item_id": UNKNOWN_ID, "order_id": UNKNOWN_ID, "user_id": UNKNOWN_ID, "market_code": "vn"}
 
 
 def name_operation(operation) -> str:

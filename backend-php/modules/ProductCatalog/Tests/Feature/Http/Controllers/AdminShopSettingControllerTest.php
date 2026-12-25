@@ -39,43 +39,33 @@ it('changes the default language everywhere, and records it', function () {
 });
 
 it('counts the names that are missing, and changes nothing', function () {
-    $categoryId = ProductCategory::factory()->create(['name' => ['vi' => 'Sách']])->id;
-    ProductItem::factory()->count(2)->create(['name' => ['vi' => 'Loa'], 'category_id' => $categoryId]);
-    ProductItem::factory()->create(['name' => ['vi' => 'Ẩn'], 'is_active' => false, 'category_id' => $categoryId]);
-    ProductItem::factory()->create(['name' => ['vi' => 'Xóa'], 'category_id' => $categoryId])->delete();
+    $productCategory = ProductCategory::factory()->create(['name' => ['vi' => 'Sách']]);
+    // Products have names in the language of each market, so they stop nothing.
+    ProductItem::factory()->for($productCategory)->create();
 
     $this->patchJson(SETTINGS_PATH, ['default_language' => 'en'])->assertConflict()->assertJsonPath('code', 'names_missing')->assertJsonPath('errors', [
-        ['field' => 'products', 'code' => 'missing_name', 'message' => '2 active products have no English name.'],
         ['field' => 'categories', 'code' => 'missing_name', 'message' => '1 category has no English name.'],
     ]);
     expect(ShopSetting::query()->sole()->default_language)->toBe(LanguageCode::Vietnamese);
-    $this->getJson('/v1/admin/products?filter[missing_language]=en&filter[is_active]=true')->assertJsonCount(2, 'items');
-    $this->getJson('/v1/admin/products?filter[missing_language]=vi')->assertJsonCount(0, 'items');
-    $this->getJson('/v1/admin/products?filter[missing_language]=vi,en')->assertJsonCount(3, 'items');
     $this->getJson('/v1/admin/categories?filter[missing_language]=en')->assertJsonCount(1, 'items');
+    $this->getJson('/v1/admin/categories?filter[missing_language]=vi')->assertJsonCount(0, 'items');
+    $this->getJson('/v1/admin/categories?filter[missing_language]=vi,en')->assertJsonCount(1, 'items');
     $this->getJson('/v1/admin/categories?filter[missing_language]=fr')->assertBadRequest();
 });
 
 it('needs names in the new default language from then on', function () {
-    $hiddenProduct = ProductItem::factory()->create(['name' => ['vi' => 'Ẩn'], 'is_active' => false]);
     $this->patchJson(SETTINGS_PATH, ['default_language' => 'en'])->assertOk();
 
-    $bodyMap = ['category_id' => $hiddenProduct->category_id, 'sku' => 'NEW-1', 'price' => 1, 'currency' => 'VND', 'stock_quantity' => 1];
-    $this->postJson('/v1/admin/products', [...$bodyMap, 'name' => ['vi' => 'Loa']])->assertUnprocessable()->assertJsonPath('errors.0.code', 'missing_default_language');
-    $this->postJson('/v1/admin/products', [...$bodyMap, 'name' => ['en' => 'Speaker']])->assertCreated()->assertJsonPath('name', ['en' => 'Speaker']);
-
-    $hiddenPath = "/v1/admin/products/{$hiddenProduct->id}";
-    $this->patchJson($hiddenPath, ['price' => 5])->assertOk();
-    $this->patchJson($hiddenPath, ['is_active' => true])->assertUnprocessable()->assertJsonPath('errors.0.field', 'name')->assertJsonPath('errors.0.code', 'missing_default_language');
-    $this->patchJson($hiddenPath, ['is_active' => true, 'name' => ['en' => 'Shown']])->assertOk();
+    $this->postJson('/v1/admin/categories', ['slug' => 'loa', 'name' => ['vi' => 'Loa']])->assertUnprocessable()->assertJsonPath('errors.0.code', 'missing_default_language');
+    $this->postJson('/v1/admin/categories', ['slug' => 'loa', 'name' => ['en' => 'Speakers']])->assertCreated()->assertJsonPath('name', ['en' => 'Speakers']);
 });
 
 it('sorts by any language that a name has', function () {
-    foreach (['b' => ['vi' => 'B'], 'a' => ['en' => 'A'], 'c' => ['vi' => 'C', 'en' => 'Z']] as $skuText => $nameMap) {
-        ProductItem::factory()->create(['sku' => $skuText, 'name' => $nameMap, 'is_active' => false]);
+    foreach (['b' => ['vi' => 'B'], 'a' => ['en' => 'A'], 'c' => ['vi' => 'C', 'en' => 'Z']] as $slugText => $nameMap) {
+        ProductCategory::factory()->create(['slug' => $slugText, 'name' => $nameMap]);
     }
 
-    expect($this->getJson('/v1/admin/products?sort=name', ['Accept-Language' => 'vi'])->json('items.*.sku'))->toBe(['a', 'b', 'c']);
+    expect($this->getJson('/v1/admin/categories?sort=name', ['Accept-Language' => 'vi'])->json('items.*.slug'))->toBe(['a', 'b', 'c']);
 });
 
 it('refuses other languages', function (mixed $languageValue, string $errorCode) {

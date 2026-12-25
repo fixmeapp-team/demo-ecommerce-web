@@ -49,12 +49,15 @@ def test_every_change_has_one_record(shop_contract, shop_data, admin_client, new
     call("adminDeleteCategory", "category.deleted", category_path, expect=204)
 
     product_body = {
-        "category_id": shop_data.create_category()["id"], "sku": make_unique_text("LOG"), "name": {"vi": "Sách", "en": "Book"}, "price": 1, "currency": "VND",
-        "stock_quantity": 9,
+        "category_id": shop_data.create_category()["id"], "sku": make_unique_text("LOG"), "stock_quantity": 9,
+        "listings": [{"market_code": "vn", "name": "Sách", "price": 1}],
     }  # fmt: skip
     product = call("adminCreateProduct", "product.created", expect=201, body=product_body)
     product_path = {"product_id": product["id"]}
-    call("adminUpdateProduct", "product.updated", product_path, body={"price": 2})
+    call("adminUpdateProduct", "product.updated", product_path, body={"stock_quantity": 8})
+    call("adminSaveListing", "product.updated", {**product_path, "market_code": "vn"}, body={"name": "Sách", "price": 2})
+    call("adminSaveListing", "product.updated", {**product_path, "market_code": "intl"}, body={"name": "Book", "price": 3})
+    call("adminRemoveListing", "product.updated", {**product_path, "market_code": "intl"}, expect=204)
 
     user_path = {"user_id": shop_data.register_customer().user["id"]}
     call("adminBlockUser", "user.blocked", user_path, body={"reason": "Test"})
@@ -80,18 +83,19 @@ def test_every_change_has_one_record(shop_contract, shop_data, admin_client, new
     assert recorded_operations == CHANGING_OPERATIONS - OPERATIONS_WITHOUT_RECORD, "a new changing operation needs a step here"
 
     # The records of a deleted product are still there, with old and new values.
-    price_changes = [
-        item["changed_fields"]["price"]
-        for item in admin_client.call_operation("adminListChanges", query={"filter[target_id]": product["id"], "sort": "created_at"})["items"]
-    ]
-    assert price_changes == [{"old": None, "new": 1}, {"old": 1, "new": 2}, {"old": 2, "new": None}]
+    changes = admin_client.call_operation("adminListChanges", query={"filter[target_id]": product["id"], "sort": "created_at"})["items"]
+    price_changes = [item["changed_fields"].get("price.vn") for item in changes]
+    assert price_changes == [{"old": None, "new": 1}, None, {"old": 1, "new": 2}, None, None, {"old": 2, "new": None}]
+    assert [item["changed_fields"]["price.intl"] for item in changes[3:5]] == [{"old": None, "new": 3}, {"old": 3, "new": None}]
 
 
 def test_nothing_changed_and_refused_changes_leave_no_record(admin_client, shop_data):
     product = shop_data.create_product(price=5)
     product_path = {"product_id": product["id"]}
-    admin_client.call_operation("adminUpdateProduct", product_path, body={"price": 5, "name": product["name"]})
-    admin_client.expect_problem(422, "validation_failed", "adminUpdateProduct", product_path, body={"price": -1})
+    admin_client.call_operation("adminUpdateProduct", product_path, body={"stock_quantity": 10, "sku": product["sku"]})
+    shop_data.save_listing(product, price=5)
+    admin_client.expect_problem(422, "validation_failed", "adminUpdateProduct", product_path, body={"stock_quantity": -1})
+    admin_client.expect_problem(422, "validation_failed", "adminSaveListing", {**product_path, "market_code": "vn"}, body={"name": "Loa", "price": -1})
     admin_client.expect_problem(409, "invalid_state", "adminDeleteCategory", {"category_id": product["category_id"]})
     for target_id, action_items in ((product["id"], ["product.created"]), (product["category_id"], ["category.created"])):
         page = admin_client.call_operation("adminListChanges", query={"filter[target_id]": target_id})

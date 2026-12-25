@@ -1,5 +1,4 @@
 import { Link, useSearchParams } from "react-router";
-import { useCategoryList } from "@/features/catalog/catalog-api";
 import { buildCategoryTree } from "@/features/catalog/category-tree";
 import type { Category } from "@/shared/api/contract-models";
 import { ButtonLink } from "@/shared/components/ActionButton";
@@ -7,12 +6,13 @@ import { DataTable } from "@/shared/components/DataTable";
 import { PageHeading } from "@/shared/components/PageHeading";
 import { EmptyState, LoadingState, ProblemState } from "@/shared/components/PageState";
 import { useLanguage } from "@/shared/language/use-language";
-import { readMissingLanguage } from "./admin-product-filter";
+import { useAdminCategoryList } from "./admin-category-list";
+import { readMissingLanguage } from "./missing-language";
 import { MissingNameField } from "./MissingNameField";
 
 export function CategoryListPage() {
   const { texts } = useLanguage();
-  const { data: categoryItems, error: categoryError, refetch: reloadCategories } = useCategoryList();
+  const { data: categoryItems, error: categoryError, refetch: reloadCategories } = useAdminCategoryList();
 
   const [searchParams, setSearchParams] = useSearchParams();
   const missingLanguage = readMissingLanguage(searchParams);

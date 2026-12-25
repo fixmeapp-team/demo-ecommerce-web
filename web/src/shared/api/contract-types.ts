@@ -836,18 +836,21 @@ export interface paths {
         };
         /**
          * List products (admin)
-         * @description Active and inactive products. Deleted products are never listed.
+         * @description Every product with its listings, also those that no market shows. Deleted products are never listed.
          *
-         *     - **Sort**: `price`, `stock_quantity`, `created_at`, `name` (by the request language). Default `-created_at`.
-         *     - **Filter**: `filter[is_active]`, `filter[category_id]`, `filter[missing_language]` (no name in this language).
-         *     - **Search**: `q` matches the name (any language) and the SKU.
+         *     - **Market**: `market` says which name, price and visibility a sort or filter means. On its own it changes nothing.
+         *     - **Sort**: `stock_quantity`, `created_at`, and with `market` also `price` and `name`; products
+         *       without a listing there count as the lowest. Default `-created_at`.
+         *     - **Filter**: `filter[category_id]`, and with `market` also `filter[is_offered]`.
+         *     - **Search**: `q` matches the names in every market and the SKU.
          *     - **Include**: `category`. `include_total=true` adds `total_count`.
          */
         get: operations["adminListProducts"];
         put?: never;
         /**
          * Create a product
-         * @description `sku` must be unique. `name` needs a text in the default language. `currency` must be `VND`.
+         * @description Creates the product with at least one listing, all or nothing. `sku` must be unique.
+         *     Later, each listing changes on its own.
          */
         post: operations["adminCreateProduct"];
         delete?: never;
@@ -867,7 +870,7 @@ export interface paths {
         };
         /**
          * Get a product (admin)
-         * @description Works for inactive products too. A deleted product answers `404`.
+         * @description Works for products that no market shows too. A deleted product answers `404`.
          */
         get: operations["adminGetProduct"];
         put?: never;
@@ -884,10 +887,41 @@ export interface paths {
         /**
          * Update a product
          * @description Updates only the fields sent. `stock_quantity` is set directly (no stock
-         *     history in v1). `is_active: false` hides the product from the shop without
-         *     deleting it. `image_url: null` removes the image.
+         *     history in v1), and is the same stock for every market. `image_url: null`
+         *     removes the image. Name and price are in the listings.
          */
         patch: operations["adminUpdateProduct"];
+        trace?: never;
+    };
+    "/v1/admin/products/{product_id}/listings/{market_code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: components["parameters"]["ProductId"];
+                /** @description Code of a market. One that is switched off works too, to prepare it. */
+                market_code: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Offer a product in a market
+         * @description Creates or replaces the listing: a `description` left out is removed, and the
+         *     listing is shown unless `is_active` is `false`. Other markets and past orders
+         *     stay as they are. The price is in the smallest unit of the market's currency.
+         */
+        put: operations["adminSaveListing"];
+        post?: never;
+        /**
+         * Stop selling a product in a market
+         * @description The product disappears from this market. Past orders stay as they are, and items in
+         *     carts are flagged with `is_available: false`. `404` when it is not offered there.
+         */
+        delete: operations["adminRemoveListing"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/admin/orders": {
@@ -1323,9 +1357,10 @@ export interface components {
             /** @description What people know it by, at that time: SKU, slug, order code or email. */
             target_label: string;
             /**
-             * @description Each changed field with its old and new value. Empty when no field changed, such as at a sign-in.
+             * @description Each changed field with its old and new value. Empty when no field changed, such as at a
+             *     sign-in. A field of a listing has the market after a dot, such as `price.intl`.
              * @example {
-             *       "price": {
+             *       "price.vn": {
              *         "old": 5990000,
              *         "new": 5490000
              *       }
@@ -1430,29 +1465,38 @@ export interface components {
             updated_at: components["schemas"]["Timestamp"];
         };
         /**
-         * @description A product as admins see it, with the exact stock and whether it is active. `name`,
-         *     `description`, `price` and `is_active` are what the shop shows in Vietnam: the
-         *     Vietnamese text, and the price in `VND`.
+         * @description A product as admins see it: what is the same in every market, with the exact stock,
+         *     and its listings.
          */
         AdminProduct: {
             id: components["schemas"]["Id"];
             category_id: components["schemas"]["Id"];
             /** @example PHN-0001 */
             sku: string;
-            name: components["schemas"]["LocalizedText"];
-            /** @description `null` when the product has no description. */
-            description: components["schemas"]["LocalizedText"] | null;
-            price: components["schemas"]["Amount"];
-            currency: components["schemas"]["Currency"];
             /** @description `true` when at least one unit is in stock. */
             is_in_stock: boolean;
             /** Format: uri */
             image_url: string | null;
+            /** @description One stock for all markets. */
             stock_quantity: number;
-            /** @description `false` hides the product from the shop. */
-            is_active: boolean;
+            /** @description One for each market that the product has been given a name and price in, in the order of the markets. */
+            listings: components["schemas"]["ProductListing"][];
             /** @description Only present with `include=category`. */
             category?: components["schemas"]["Category"];
+            created_at: components["schemas"]["Timestamp"];
+            updated_at: components["schemas"]["Timestamp"];
+        };
+        /** @description What a product is called and costs in one market. */
+        ProductListing: {
+            /** @example vn */
+            market_code: string;
+            /** @description In the language of the market. */
+            name: string;
+            description: string | null;
+            price: components["schemas"]["Amount"];
+            currency: components["schemas"]["Currency"];
+            /** @description `false` hides the product in this market. */
+            is_active: boolean;
             created_at: components["schemas"]["Timestamp"];
             updated_at: components["schemas"]["Timestamp"];
         };
@@ -1466,29 +1510,42 @@ export interface components {
             category_id: components["schemas"]["Id"];
             /** @description Unique among all products, deleted ones included. */
             sku: string;
-            name: components["schemas"]["LocalizedTextInput"] & unknown;
-            description?: components["schemas"]["LocalizedTextInput"];
-            /** @description Whole đồng, no decimals. Free products (0) are allowed. */
-            price: number;
-            currency: components["schemas"]["Currency"];
             stock_quantity: number;
             /** Format: uri */
             image_url?: string | null;
-            /** @default true */
-            is_active: boolean;
+            /** @description At most one for each market. */
+            listings: components["schemas"]["NewListing"][];
         };
         UpdateProductRequest: {
             category_id?: components["schemas"]["Id"];
             sku?: string;
-            name?: components["schemas"]["LocalizedTextInput"];
-            description?: components["schemas"]["LocalizedTextInput"];
-            /** @description Whole đồng, no decimals. Free products (0) are allowed. */
-            price?: number;
-            currency?: components["schemas"]["Currency"];
             stock_quantity?: number;
             /** Format: uri */
             image_url?: string | null;
-            is_active?: boolean;
+        };
+        SaveListingRequest: {
+            /** @description In the language of the market. */
+            name: string;
+            description?: string | null;
+            /** @description In the smallest unit of the market's currency: whole đồng, or cents. Free products (0) are allowed. */
+            price: number;
+            /** @description The market decides it. Send it to be sure that both sides mean the same; another one is refused. */
+            currency?: components["schemas"]["Currency"];
+            /** @default true */
+            is_active: boolean;
+        };
+        NewListing: {
+            /** @example vn */
+            market_code: string;
+            /** @description In the language of the market. */
+            name: string;
+            description?: string | null;
+            /** @description In the smallest unit of the market's currency: whole đồng, or cents. Free products (0) are allowed. */
+            price: number;
+            /** @description The market decides it. Send it to be sure that both sides mean the same; another one is refused. */
+            currency?: components["schemas"]["Currency"];
+            /** @default true */
+            is_active: boolean;
         };
         /** @description The product details a cart line needs. */
         ProductSummary: {
@@ -1669,6 +1726,20 @@ export interface components {
          *     Code `unknown_market`: `X-Market` names no open market.
          */
         BadMarketListQuery: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetail"];
+            };
+        };
+        /**
+         * @description As for every list: code `bad_request` with `not_sortable`, `not_filterable`,
+         *     `not_includable` or `invalid_value`, or code `invalid_cursor`. Also `bad_request`
+         *     with `market`: `required` when the sort or filter needs it, or `invalid_value`
+         *     when the shop has no such market.
+         */
+        BadAdminProductListQuery: {
             headers: {
                 [name: string]: unknown;
             };
@@ -1896,12 +1967,25 @@ export interface components {
         /**
          * @description Code `validation_failed`. Field error codes: `required`, `too_long`,
          *     `sku`: `already_taken`; `category_id`: `not_found`;
-         *     `name`: `missing_default_language` (no text in the default language);
-         *     `price`, `stock_quantity`: `out_of_range` (negative or too large);
-         *     `currency`: `not_supported` (anything but `VND`);
-         *     `image_url`: `invalid_url`.
+         *     `stock_quantity`: `out_of_range` (negative or too large); `image_url`: `invalid_url`;
+         *     `listings`: `required` (none). In each listing, such as `listings.0.price`, the codes
+         *     of the listing itself, and `market_code`: `not_supported` (no such market) or
+         *     `already_taken` (the market is there twice).
          */
         ProductValidationFailed: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetail"];
+            };
+        };
+        /**
+         * @description Code `validation_failed`. Field error codes: `required`, `too_long`,
+         *     `price`: `invalid_type` (decimals) or `out_of_range` (negative or too large);
+         *     `currency`: `not_supported` (not the market's).
+         */
+        ListingValidationFailed: {
             headers: {
                 [name: string]: unknown;
             };
@@ -3482,8 +3566,8 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             /**
-             * @description Code `names_missing`. `errors` has an item for `products` and for `categories` that
-             *     miss names. Its `code` is `missing_name`, and its message says how many.
+             * @description Code `names_missing`. `errors` has the item `categories`. Its `code` is
+             *     `missing_name`, and its message says how many have no name in the language.
              */
             409: {
                 headers: {
@@ -3705,13 +3789,14 @@ export interface operations {
                  *     and filters; otherwise, or when expired or changed, `400 invalid_cursor`.
                  */
                 cursor?: components["parameters"]["Cursor"];
-                /** @description Allowed fields: `price`, `stock_quantity`, `created_at`, `name`. Default `-created_at`. */
+                /** @description Allowed fields: `price`, `stock_quantity`, `created_at`, `name`. Default `-created_at`. `price` and `name` need `market`. */
                 sort?: string;
-                "filter[is_active]"?: boolean;
+                /** @description Code of a market. Without it, sorting by `price` or `name` and `filter[is_offered]` answer `400`. */
+                market?: string;
+                /** @description `true`: shoppers of `market` see the product. `false`: it has no listing there, or a hidden one. */
+                "filter[is_offered]"?: boolean;
                 /** @description Only products in these categories (comma for any of several). Products of child categories are not included. */
                 "filter[category_id]"?: components["parameters"]["FilterCategoryId"];
-                /** @description Only rows without a name in this language, or in any of several with a comma. */
-                "filter[missing_language]"?: components["parameters"]["FilterMissingLanguage"];
                 /** @description Free-text search. What it matches is stated on each endpoint. */
                 q?: components["parameters"]["Search"];
                 /** @description Allowed: `category`. */
@@ -3734,7 +3819,7 @@ export interface operations {
                     "application/json": components["schemas"]["AdminProductList"];
                 };
             };
-            400: components["responses"]["BadListQuery"];
+            400: components["responses"]["BadAdminProductListQuery"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             500: components["responses"]["InternalError"];
@@ -3753,19 +3838,24 @@ export interface operations {
                  * @example {
                  *       "category_id": "01938b6e-7c1a-7d2e-9f00-5a1b2c3d4e5f",
                  *       "sku": "PHN-0001",
-                 *       "name": {
-                 *         "vi": "Điện thoại Mẫu A",
-                 *         "en": "Sample Phone A"
-                 *       },
-                 *       "description": {
-                 *         "vi": "Màn hình 6,1 inch, pin 4000 mAh.",
-                 *         "en": "6.1-inch screen, 4000 mAh battery."
-                 *       },
-                 *       "price": 5990000,
-                 *       "currency": "VND",
                  *       "stock_quantity": 25,
                  *       "image_url": "https://example.com/images/phone-a.jpg",
-                 *       "is_active": true
+                 *       "listings": [
+                 *         {
+                 *           "market_code": "vn",
+                 *           "name": "Điện thoại Mẫu A",
+                 *           "description": "Màn hình 6,1 inch, pin 4000 mAh.",
+                 *           "price": 5990000,
+                 *           "currency": "VND"
+                 *         },
+                 *         {
+                 *           "market_code": "intl",
+                 *           "name": "Sample Phone A",
+                 *           "description": "6.1-inch screen, 4000 mAh battery.",
+                 *           "price": 24900,
+                 *           "currency": "USD"
+                 *         }
+                 *       ]
                  *     }
                  */
                 "application/json": components["schemas"]["CreateProductRequest"];
@@ -3855,7 +3945,6 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "price": 5490000,
                  *       "stock_quantity": 40
                  *     }
                  */
@@ -3877,6 +3966,75 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ProductValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    adminSaveListing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: components["parameters"]["ProductId"];
+                /** @description Code of a market. One that is switched off works too, to prepare it. */
+                market_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "name": "Sample Phone A",
+                 *       "description": "6.1-inch screen, 4000 mAh battery.",
+                 *       "price": 24900,
+                 *       "currency": "USD",
+                 *       "is_active": true
+                 *     }
+                 */
+                "application/json": components["schemas"]["SaveListingRequest"];
+            };
+        };
+        responses: {
+            /** @description The listing as it is now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductListing"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ListingValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    adminRemoveListing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: components["parameters"]["ProductId"];
+                /** @description Code of a market. One that is switched off works too, to prepare it. */
+                market_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The listing was removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
         };
     };

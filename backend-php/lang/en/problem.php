@@ -43,6 +43,7 @@ return [
     'json_expected' => 'Send the request body as JSON, with Content-Type: application/json.',
     'malformed_json' => 'The request body is not valid JSON.',
     'field_errors' => [
+        'already_taken' => 'The :attribute is there more than once.',
         'invalid_code' => 'The code is wrong or was already used. Wait for the next one.',
         'invalid_recovery_code' => 'The recovery code is wrong or was already used.',
         'invalid_phone' => 'The :attribute must be a phone number in international format, such as +84901234567.',
@@ -60,7 +61,6 @@ return [
     'unknown_market' => 'X-Market names no market of this shop. GET /v1/markets lists them.',
     'names_missing' => [
         'detail' => 'Every name that shoppers see must exist in the default language. Add the missing ones first.',
-        'products' => '{1} 1 active product has no :language name.|[2,*] :count active products have no :language name.',
         'categories' => '{1} 1 category has no :language name.|[2,*] :count categories have no :language name.',
     ],
     'language_names' => ['vi' => 'Vietnamese', 'en' => 'English'],
@@ -90,6 +90,7 @@ return [
         'invalid_cursor_format' => 'The cursor is not valid.',
         'invalid_value' => 'The value of :field is not valid.',
         'limit_out_of_range' => 'limit must be a whole number from :min to :max.',
+        'market_needed' => 'Say in :field which market this sort or filter is for.',
         'not_filterable' => 'Cannot filter by :field',
         'not_includable' => 'Cannot include :field',
         'not_sortable' => 'Cannot sort by :field',

@@ -13,9 +13,9 @@ it('does not undo a stock change made since the product was read', function () {
     $staleProduct = ProductItem::query()->findOrFail($productItem->id);
     $productItem->update(['stock_quantity' => 9]);
 
-    app(SaveProductItem::class)->execute($staleProduct, ['price' => 1]);
+    app(SaveProductItem::class)->execute($staleProduct, ['image_url' => 'https://example.com/a.jpg']);
 
-    expect($productItem->refresh())->stock_quantity->toBe(9)->price->toBe(1);
+    expect($productItem->refresh())->stock_quantity->toBe(9)->image_url->toBe('https://example.com/a.jpg');
 });
 
 it('sets the stock sent, although a sale changed it since the product was read', function () {
@@ -26,17 +26,4 @@ it('sets the stock sent, although a sale changed it since the product was read',
     $savedProduct = app(SaveProductItem::class)->execute($staleProduct, ['stock_quantity' => 10]);
 
     expect($savedProduct->stock_quantity)->toBe(10)->and($productItem->refresh()->stock_quantity)->toBe(10);
-});
-
-it('keeps the languages another admin changed since the product was read', function () {
-    $textMap = ['vi' => 'Cũ', 'en' => 'Old'];
-    $productItem = ProductItem::factory()->create(['name' => $textMap, 'description' => $textMap]);
-    $staleProduct = ProductItem::query()->findOrFail($productItem->id);
-    $productItem->update(['name' => ['vi' => 'Mới', 'en' => 'Old'], 'description' => ['vi' => 'Mới', 'en' => 'Old']]);
-
-    app(SaveProductItem::class)->execute($staleProduct, ['name' => ['en' => 'New'], 'description' => ['en' => 'New']]);
-
-    expect($productItem->refresh())
-        ->name->toEqual(['vi' => 'Mới', 'en' => 'New'])
-        ->description->toEqual(['vi' => 'Mới', 'en' => 'New']);
 });

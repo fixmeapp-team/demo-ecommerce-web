@@ -11,12 +11,11 @@ use App\Services\TranslatedText;
 use Illuminate\Support\Facades\DB;
 use Modules\ProductCatalog\Exceptions\NamesMissingException;
 use Modules\ProductCatalog\Models\ProductCategory;
-use Modules\ProductCatalog\Models\ProductItem;
 use Modules\UserAccount\Services\AdminChangeLog;
 
 /**
- * Changes the settings of the shop. It is in this module, because every name
- * that shoppers can see must exist in the default language.
+ * Changes the settings of the shop. It is in this module, because every category
+ * needs a name in the default language. Products do not: their names belong to a market.
  */
 final class ChangeShopSettings
 {
@@ -50,13 +49,10 @@ final class ChangeShopSettings
     private function checkNames(LanguageCode $newLanguage): void
     {
         $nameText = TranslatedText::forLanguage('name', $newLanguage);
-        $missingCountMap = [
-            'products' => ProductItem::query()->where('is_active', true)->whereNull($nameText)->count(),
-            'categories' => ProductCategory::query()->whereNull($nameText)->count(),
-        ];
+        $missingCount = ProductCategory::query()->whereNull($nameText)->count();
 
-        if (array_sum($missingCountMap) > 0) {
-            throw new NamesMissingException($newLanguage, $missingCountMap);
+        if ($missingCount > 0) {
+            throw new NamesMissingException($newLanguage, ['categories' => $missingCount]);
         }
     }
 }

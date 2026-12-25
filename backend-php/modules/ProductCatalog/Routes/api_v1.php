@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use Modules\ProductCatalog\Http\Controllers\AdminProductCategoryController;
 use Modules\ProductCatalog\Http\Controllers\AdminProductItemController;
+use Modules\ProductCatalog\Http\Controllers\AdminProductListingController;
 use Modules\ProductCatalog\Http\Controllers\AdminShopSettingController;
 use Modules\ProductCatalog\Http\Controllers\ProductCategoryController;
 use Modules\ProductCatalog\Http\Controllers\ProductItemController;
@@ -31,4 +32,6 @@ Route::middleware('admin')->prefix('admin')->name('admin.')->group(function (): 
     Route::get('products/{product_id}', [AdminProductItemController::class, 'showProduct'])->whereUuid('product_id')->name('products.show');
     Route::patch('products/{product_id}', [AdminProductItemController::class, 'updateProduct'])->whereUuid('product_id')->name('products.update');
     Route::delete('products/{product_id}', [AdminProductItemController::class, 'deleteProduct'])->whereUuid('product_id')->name('products.delete');
+    Route::put('products/{product_id}/listings/{market_code}', [AdminProductListingController::class, 'saveListing'])->whereUuid('product_id')->name('products.listings.save');
+    Route::delete('products/{product_id}/listings/{market_code}', [AdminProductListingController::class, 'removeListing'])->whereUuid('product_id')->name('products.listings.remove');
 });

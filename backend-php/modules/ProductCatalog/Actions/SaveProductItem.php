@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\ProductCatalog\Actions;
 
 use App\Exceptions\InvalidFieldException;
-use App\Services\DefaultLanguage;
+use App\Models\Market;
 use App\Services\FieldError;
 use App\Services\UniqueFieldGuard;
 use Illuminate\Support\Facades\DB;
@@ -16,24 +16,20 @@ use Modules\UserAccount\Services\AdminChangeLog;
 /**
  * Creates or updates a product. An update works on the row as it is now, not
  * as it was when the request was validated, so it neither undoes nor misses
- * what a sale or another admin changed in between.
+ * what a sale or another admin changed in between. Listings are saved with a
+ * new product only: later, SaveProductListing changes them one by one.
  */
 final class SaveProductItem
 {
-    public function __construct(
-        private readonly DefaultLanguage $defaultLanguage,
-        private readonly AdminChangeLog $changeLog,
-    ) {}
+    public function __construct(private readonly AdminChangeLog $changeLog) {}
 
     /**
-     * @param  array<string, mixed>  $attributeMap  Validated fields; those left out do not change, nor do
-     *                                              the languages left out of "name" and "description".
+     * @param  array<string, mixed>  $attributeMap  Validated fields; those left out do not change.
+     * @param  list<array<string, mixed>>  $listingRowItems  The listings of a new product, each with its "market_code".
      */
-    public function execute(ProductItem $productItem, array $attributeMap): ProductItem
+    public function execute(ProductItem $productItem, array $attributeMap, array $listingRowItems = []): ProductItem
     {
-        return UniqueFieldGuard::run(['sku'], fn (): ProductItem => DB::transaction(function () use ($productItem, $attributeMap): ProductItem {
-            $this->defaultLanguage->lock();
-
+        return UniqueFieldGuard::run(['sku'], fn (): ProductItem => DB::transaction(function () use ($productItem, $attributeMap, $listingRowItems): ProductItem {
             // The category first, then the product: DeleteProductCategory locks in the same order.
             if (isset($attributeMap['category_id'])) {
                 $attributeMap['category_id'] = $this->lockCategory($attributeMap['category_id'])->id;
@@ -45,24 +41,24 @@ final class SaveProductItem
 
             $oldValueMap = $productItem->exists ? $this->changeLog->readValues($productItem) : null;
 
-            foreach (['name', 'description'] as $fieldName) {
-                if (isset($attributeMap[$fieldName])) {
-                    $attributeMap[$fieldName] = [...$productItem->getAttribute($fieldName) ?? [], ...$attributeMap[$fieldName]];
-                }
-            }
-
-            $productItem->fill($attributeMap);
-
-            // A hidden product may miss it: it does not stop a change of the default language.
-            if ($productItem->is_active) {
-                $this->defaultLanguage->requireText('name', $productItem->name);
-            }
-
-            $productItem->save();
+            $productItem->fill($attributeMap)->save();
+            $this->createListings($productItem, $listingRowItems);
             $this->changeLog->recordSave($productItem, $oldValueMap);
 
             return $productItem;
         }));
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $listingRowItems
+     */
+    private function createListings(ProductItem $productItem, array $listingRowItems): void
+    {
+        $marketMap = $listingRowItems === [] ? [] : Market::query()->get()->keyBy('code');
+
+        foreach ($listingRowItems as $listingRow) {
+            $productItem->productListings()->create([...$listingRow, 'market_id' => $marketMap[$listingRow['market_code']]->id]);
+        }
     }
 
     /**

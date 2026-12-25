@@ -7,6 +7,7 @@ import type {
   Category,
   Order,
   Product,
+  ProductListing,
   User,
 } from "@/shared/api/contract-models";
 
@@ -130,14 +131,32 @@ export function makeOrder(changedPart: Partial<Order> = {}): Order {
   };
 }
 
+export function makeListing(changedPart: Partial<ProductListing> = {}): ProductListing {
+  return {
+    market_code: "vn",
+    name: "Loa",
+    description: "Loa nhỏ.",
+    price: 1_990_000,
+    currency: "VND",
+    is_active: true,
+    created_at: SAMPLE_TIME,
+    updated_at: SAMPLE_TIME,
+    ...changedPart,
+  };
+}
+
 export function makeAdminProduct(changedPart: Partial<AdminProduct> = {}): AdminProduct {
   return {
-    ...makeProduct(),
+    id: "product-1",
+    category_id: "category-1",
+    sku: "SPK-0001",
+    is_in_stock: true,
+    image_url: null,
     category: makeCategory(),
-    name: { vi: "Loa", en: "Speaker" },
-    description: { vi: "Loa nhỏ.", en: "A small speaker." },
     stock_quantity: 10,
-    is_active: true,
+    listings: [makeListing()],
+    created_at: SAMPLE_TIME,
+    updated_at: SAMPLE_TIME,
     ...changedPart,
   };
 }

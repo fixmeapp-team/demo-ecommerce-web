@@ -123,26 +123,54 @@ def test_categories_stay_one_level_deep(shop_data, admin_client):
     admin_client.expect_problem(409, "invalid_state", "adminDeleteCategory", {"category_id": parent_category["id"]})
 
 
+LISTING = {"market_code": "vn", "name": "Thử", "price": 1}
+
+
 @pytest.mark.parametrize(
     ("change", "field_errors"),
     [
         ({"sku": "PHN-0001"}, {"sku": "already_taken"}),
         ({"category_id": UNKNOWN_ID}, {"category_id": "not_found"}),
-        ({"name": {"en": "Only English"}}, {"name": "missing_default_language"}),
-        ({"price": -1}, {"price": "out_of_range"}),
-        ({"price": 10**15}, {"price": "out_of_range"}),
         ({"stock_quantity": -1}, {"stock_quantity": "out_of_range"}),
         ({"stock_quantity": 2**31}, {"stock_quantity": "out_of_range"}),
-        ({"currency": "USD"}, {"currency": "not_supported"}),
         ({"image_url": "javascript:alert(1)"}, {"image_url": "invalid_url"}),
+        ({"listings": []}, {"listings": "required"}),
+        ({"listings": [{**LISTING, "market_code": "fr"}]}, {"listings.0.market_code": "not_supported"}),
+        ({"listings": [LISTING, LISTING]}, {"listings.1.market_code": "already_taken"}),
+        ({"listings": [LISTING, {**LISTING, "market_code": "intl", "currency": "VND"}]}, {"listings.1.currency": "not_supported"}),
+        ({"listings": [{**LISTING, "price": -1}]}, {"listings.0.price": "out_of_range"}),
     ],
 )
 def test_product_fields(shop_data, admin_client, change, field_errors):
-    product_body = {
-        "category_id": shop_data.create_category()["id"], "sku": make_unique_text("CT"), "name": {"vi": "Thử"},
-        "price": 1, "currency": "VND", "stock_quantity": 1, **change,
-    }
+    product_body = {"category_id": shop_data.create_category()["id"], "sku": make_unique_text("CT"), "stock_quantity": 1, "listings": [LISTING], **change}
     admin_client.expect_problem(422, "validation_failed", "adminCreateProduct", body=product_body, field_errors=field_errors)
+
+
+@pytest.fixture(scope="module")
+def listed_product(shop_data):
+    return shop_data.create_product()
+
+
+@pytest.mark.parametrize(
+    ("change", "field_errors"),
+    [
+        ({"name": " "}, {"name": "required"}),
+        ({"name": "a" * 2001}, {"name": "too_long"}),
+        ({"price": -1}, {"price": "out_of_range"}),
+        ({"price": 10**15}, {"price": "out_of_range"}),
+        ({"price": 19.99}, {"price": "invalid_type"}),
+        ({"currency": "VND"}, {"currency": "not_supported"}),
+    ],
+)
+def test_listing_fields(listed_product, admin_client, change, field_errors):
+    path_values = {"product_id": listed_product["id"], "market_code": "intl"}
+    admin_client.expect_problem(422, "validation_failed", "adminSaveListing", path_values, body={"name": "Test", "price": 1, **change}, field_errors=field_errors)
+
+
+@pytest.mark.parametrize("operation_id", ["adminSaveListing", "adminRemoveListing"])
+def test_listings_need_a_market_that_exists(listed_product, admin_client, operation_id):
+    options = {"body": {"name": "Test", "price": 1}} if operation_id == "adminSaveListing" else {}
+    admin_client.expect_problem(404, "not_found", operation_id, {"product_id": listed_product["id"], "market_code": "fr"}, **options)
 
 
 def test_cart_limits(shop_data, customer_client):

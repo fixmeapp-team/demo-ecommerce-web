@@ -26,8 +26,7 @@ import {
 import { makeCategorySlug, MAX_SLUG_LENGTH, SLUG_PATTERN } from "./category-slug";
 import { CategoryOptions } from "./CategoryOptions";
 import { DeleteButton } from "./DeleteButton";
-import { PRODUCT_LIMITS } from "./product-form";
-import { TextPairFields } from "./TextPairFields";
+import { NamePairFields } from "./NamePairFields";
 
 type CategoryFormProps = {
   /** Without it, a new category is created. */
@@ -108,10 +107,7 @@ export function CategoryForm({ loadedCategory, categoryItems }: CategoryFormProp
         {fieldErrors.root?.formProblem && (
           <NoticeMessage tone="danger">{fieldErrors.root.formProblem.message}</NoticeMessage>
         )}
-        <TextPairFields
-          fieldName="name"
-          label={texts.adminCatalog.name}
-          maxLength={PRODUCT_LIMITS.textLength}
+        <NamePairFields
           pairErrors={fieldErrors.name}
           register={register}
           savedPair={makeCategoryValues(savedCategory).name}

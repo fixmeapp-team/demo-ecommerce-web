@@ -115,11 +115,12 @@ backend-php/
     │   ├── Actions/
     │   │   ├── SaveProductCategory.php          # keeps categories one level deep
     │   │   ├── DeleteProductCategory.php        # refuses while products or child categories use it
-    │   │   ├── SaveProductItem.php
+    │   │   ├── SaveProductItem.php, SaveProductListing.php, RemoveProductListing.php
     │   │   └── ReserveItemStock.php, RestoreItemStock.php  # used by OrderProcessing
     │   ├── Exceptions/CategoryInUseException.php, ItemShortageException.php
     │   ├── Models/ProductCategory.php           # table categories
-    │   │   └── ProductItem.php                  # table products; queryVisible() is what shoppers see
+    │   │   └── ProductItem.php                  # table products; what is the same in every market; queryOffered() is what shoppers see
+    │   │   └── ProductListing.php               # table product_listings: name and price in one market
     │   ├── Http/
     │   │   ├── Controllers/ProductCategoryController.php, ProductItemController.php,
     │   │   │               AdminProductCategoryController.php, AdminProductItemController.php

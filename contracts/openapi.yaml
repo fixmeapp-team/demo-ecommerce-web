@@ -1467,8 +1467,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           description: |
-            Code `names_missing`. `errors` has an item for `products` and for `categories` that
-            miss names. Its `code` is `missing_name`, and its message says how many.
+            Code `names_missing`. `errors` has the item `categories`. Its `code` is
+            `missing_name`, and its message says how many have no name in the language.
           content:
             application/problem+json:
               schema:
@@ -1704,11 +1704,13 @@ paths:
       operationId: adminListProducts
       summary: List products (admin)
       description: |
-        Active and inactive products. Deleted products are never listed.
+        Every product with its listings, also those that no market shows. Deleted products are never listed.
 
-        - **Sort**: `price`, `stock_quantity`, `created_at`, `name` (by the request language). Default `-created_at`.
-        - **Filter**: `filter[is_active]`, `filter[category_id]`, `filter[missing_language]` (no name in this language).
-        - **Search**: `q` matches the name (any language) and the SKU.
+        - **Market**: `market` says which name, price and visibility a sort or filter means. On its own it changes nothing.
+        - **Sort**: `stock_quantity`, `created_at`, and with `market` also `price` and `name`; products
+          without a listing there count as the lowest. Default `-created_at`.
+        - **Filter**: `filter[category_id]`, and with `market` also `filter[is_offered]`.
+        - **Search**: `q` matches the names in every market and the SKU.
         - **Include**: `category`. `include_total=true` adds `total_count`.
       security:
         - adminSession: []
@@ -1717,17 +1719,23 @@ paths:
         - $ref: "#/components/parameters/Cursor"
         - name: sort
           in: query
-          description: "Allowed fields: `price`, `stock_quantity`, `created_at`, `name`. Default `-created_at`."
+          description: "Allowed fields: `price`, `stock_quantity`, `created_at`, `name`. Default `-created_at`. `price` and `name` need `market`."
           schema:
             type: string
             pattern: "^-?(price|stock_quantity|created_at|name)(,-?(price|stock_quantity|created_at|name))*$"
             default: -created_at
-        - name: filter[is_active]
+        - name: market
           in: query
+          description: "Code of a market. Without it, sorting by `price` or `name` and `filter[is_offered]` answer `400`."
+          schema:
+            type: string
+            examples: [vn]
+        - name: filter[is_offered]
+          in: query
+          description: "`true`: shoppers of `market` see the product. `false`: it has no listing there, or a hidden one."
           schema:
             type: boolean
         - $ref: "#/components/parameters/FilterCategoryId"
-        - $ref: "#/components/parameters/FilterMissingLanguage"
         - $ref: "#/components/parameters/Search"
         - name: include
           in: query
@@ -1744,7 +1752,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/AdminProductList"
         "400":
-          $ref: "#/components/responses/BadListQuery"
+          $ref: "#/components/responses/BadAdminProductListQuery"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -1755,7 +1763,9 @@ paths:
       tags: [Admin catalog]
       operationId: adminCreateProduct
       summary: Create a product
-      description: "`sku` must be unique. `name` needs a text in the default language. `currency` must be `VND`."
+      description: |
+        Creates the product with at least one listing, all or nothing. `sku` must be unique.
+        Later, each listing changes on its own.
       security:
         - adminSession: []
       requestBody:
@@ -1767,17 +1777,19 @@ paths:
             example:
               category_id: 01938b6e-7c1a-7d2e-9f00-5a1b2c3d4e5f
               sku: PHN-0001
-              name:
-                vi: Điện thoại Mẫu A
-                en: Sample Phone A
-              description:
-                vi: Màn hình 6,1 inch, pin 4000 mAh.
-                en: 6.1-inch screen, 4000 mAh battery.
-              price: 5990000
-              currency: VND
               stock_quantity: 25
               image_url: https://example.com/images/phone-a.jpg
-              is_active: true
+              listings:
+                - market_code: vn
+                  name: Điện thoại Mẫu A
+                  description: Màn hình 6,1 inch, pin 4000 mAh.
+                  price: 5990000
+                  currency: VND
+                - market_code: intl
+                  name: Sample Phone A
+                  description: 6.1-inch screen, 4000 mAh battery.
+                  price: 24900
+                  currency: USD
       responses:
         "201":
           description: The new product.
@@ -1802,7 +1814,7 @@ paths:
       tags: [Admin catalog]
       operationId: adminGetProduct
       summary: Get a product (admin)
-      description: Works for inactive products too. A deleted product answers `404`.
+      description: Works for products that no market shows too. A deleted product answers `404`.
       security:
         - adminSession: []
       parameters:
@@ -1835,8 +1847,8 @@ paths:
       summary: Update a product
       description: |
         Updates only the fields sent. `stock_quantity` is set directly (no stock
-        history in v1). `is_active: false` hides the product from the shop without
-        deleting it. `image_url: null` removes the image.
+        history in v1), and is the same stock for every market. `image_url: null`
+        removes the image. Name and price are in the listings.
       security:
         - adminSession: []
       requestBody:
@@ -1846,7 +1858,6 @@ paths:
             schema:
               $ref: "#/components/schemas/UpdateProductRequest"
             example:
-              price: 5490000
               stock_quantity: 40
       responses:
         "200":
@@ -1880,6 +1891,78 @@ paths:
       responses:
         "204":
           description: The product was deleted.
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/admin/products/{product_id}/listings/{market_code}:
+    parameters:
+      - $ref: "#/components/parameters/ProductId"
+      - name: market_code
+        in: path
+        required: true
+        description: Code of a market. One that is switched off works too, to prepare it.
+        schema:
+          type: string
+          examples: [intl]
+    put:
+      tags: [Admin catalog]
+      operationId: adminSaveListing
+      summary: Offer a product in a market
+      description: |
+        Creates or replaces the listing: a `description` left out is removed, and the
+        listing is shown unless `is_active` is `false`. Other markets and past orders
+        stay as they are. The price is in the smallest unit of the market's currency.
+      security:
+        - adminSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveListingRequest"
+            example:
+              name: Sample Phone A
+              description: 6.1-inch screen, 4000 mAh battery.
+              price: 24900
+              currency: USD
+              is_active: true
+      responses:
+        "200":
+          description: The listing as it is now.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductListing"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ListingValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    delete:
+      tags: [Admin catalog]
+      operationId: adminRemoveListing
+      summary: Stop selling a product in a market
+      description: |
+        The product disappears from this market. Past orders stay as they are, and items in
+        carts are flagged with `is_available: false`. `404` when it is not offered there.
+      security:
+        - adminSession: []
+      responses:
+        "204":
+          description: The listing was removed.
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -2290,6 +2373,16 @@ components:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/ProblemDetail"
+    BadAdminProductListQuery:
+      description: |
+        As for every list: code `bad_request` with `not_sortable`, `not_filterable`,
+        `not_includable` or `invalid_value`, or code `invalid_cursor`. Also `bad_request`
+        with `market`: `required` when the sort or filter needs it, or `invalid_value`
+        when the shop has no such market.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
     BadListQuery:
       description: |
         Code `bad_request`: unknown `sort`, `filter` or `include` field, a value of the
@@ -2439,10 +2532,19 @@ components:
       description: |
         Code `validation_failed`. Field error codes: `required`, `too_long`,
         `sku`: `already_taken`; `category_id`: `not_found`;
-        `name`: `missing_default_language` (no text in the default language);
-        `price`, `stock_quantity`: `out_of_range` (negative or too large);
-        `currency`: `not_supported` (anything but `VND`);
-        `image_url`: `invalid_url`.
+        `stock_quantity`: `out_of_range` (negative or too large); `image_url`: `invalid_url`;
+        `listings`: `required` (none). In each listing, such as `listings.0.price`, the codes
+        of the listing itself, and `market_code`: `not_supported` (no such market) or
+        `already_taken` (the market is there twice).
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+    ListingValidationFailed:
+      description: |
+        Code `validation_failed`. Field error codes: `required`, `too_long`,
+        `price`: `invalid_type` (decimals) or `out_of_range` (negative or too large);
+        `currency`: `not_supported` (not the market's).
       content:
         application/problem+json:
           schema:
@@ -3011,7 +3113,9 @@ components:
           description: "What people know it by, at that time: SKU, slug, order code or email."
         changed_fields:
           type: object
-          description: Each changed field with its old and new value. Empty when no field changed, such as at a sign-in.
+          description: |
+            Each changed field with its old and new value. Empty when no field changed, such as at a
+            sign-in. A field of a listing has the market after a dot, such as `price.intl`.
           additionalProperties:
             type: object
             required: [old, new]
@@ -3019,7 +3123,7 @@ components:
               old: {}
               new: {}
           examples:
-            - price: { old: 5990000, new: 5490000 }
+            - price.vn: { old: 5990000, new: 5490000 }
         ip_address:
           type: [string, "null"]
         trace_id:
@@ -3198,10 +3302,9 @@ components:
     AdminProduct:
       type: object
       description: |
-        A product as admins see it, with the exact stock and whether it is active. `name`,
-        `description`, `price` and `is_active` are what the shop shows in Vietnam: the
-        Vietnamese text, and the price in `VND`.
-      required: [id, category_id, sku, name, description, price, currency, is_in_stock, image_url, stock_quantity, is_active, created_at, updated_at]
+        A product as admins see it: what is the same in every market, with the exact stock,
+        and its listings.
+      required: [id, category_id, sku, is_in_stock, image_url, stock_quantity, listings, created_at, updated_at]
       properties:
         id:
           $ref: "#/components/schemas/Id"
@@ -3210,17 +3313,6 @@ components:
         sku:
           type: string
           examples: [PHN-0001]
-        name:
-          $ref: "#/components/schemas/LocalizedText"
-        description:
-          description: "`null` when the product has no description."
-          oneOf:
-            - $ref: "#/components/schemas/LocalizedText"
-            - type: "null"
-        price:
-          $ref: "#/components/schemas/Amount"
-        currency:
-          $ref: "#/components/schemas/Currency"
         is_in_stock:
           type: boolean
           description: "`true` when at least one unit is in stock."
@@ -3230,12 +3322,39 @@ components:
         stock_quantity:
           type: integer
           minimum: 0
-        is_active:
-          type: boolean
-          description: "`false` hides the product from the shop."
+          description: One stock for all markets.
+        listings:
+          type: array
+          description: One for each market that the product has been given a name and price in, in the order of the markets.
+          items:
+            $ref: "#/components/schemas/ProductListing"
         category:
           $ref: "#/components/schemas/Category"
           description: Only present with `include=category`.
+        created_at:
+          $ref: "#/components/schemas/Timestamp"
+        updated_at:
+          $ref: "#/components/schemas/Timestamp"
+    ProductListing:
+      type: object
+      description: What a product is called and costs in one market.
+      required: [market_code, name, description, price, currency, is_active, created_at, updated_at]
+      properties:
+        market_code:
+          type: string
+          examples: [vn]
+        name:
+          type: string
+          description: In the language of the market.
+        description:
+          type: [string, "null"]
+        price:
+          $ref: "#/components/schemas/Amount"
+        currency:
+          $ref: "#/components/schemas/Currency"
+        is_active:
+          type: boolean
+          description: "`false` hides the product in this market."
         created_at:
           $ref: "#/components/schemas/Timestamp"
         updated_at:
@@ -3262,7 +3381,7 @@ components:
                 $ref: "#/components/schemas/AdminProduct"
     CreateProductRequest:
       type: object
-      required: [category_id, sku, name, price, currency, stock_quantity]
+      required: [category_id, sku, stock_quantity, listings]
       additionalProperties: false
       properties:
         category_id:
@@ -3272,19 +3391,6 @@ components:
           minLength: 1
           maxLength: 64
           description: Unique among all products, deleted ones included.
-        name:
-          allOf:
-            - $ref: "#/components/schemas/LocalizedTextInput"
-            - required: [vi]
-        description:
-          $ref: "#/components/schemas/LocalizedTextInput"
-        price:
-          type: integer
-          minimum: 0
-          maximum: 1000000000000
-          description: Whole đồng, no decimals. Free products (0) are allowed.
-        currency:
-          $ref: "#/components/schemas/Currency"
         stock_quantity:
           type: integer
           minimum: 0
@@ -3293,9 +3399,12 @@ components:
           type: [string, "null"]
           format: uri
           maxLength: 2048
-        is_active:
-          type: boolean
-          default: true
+        listings:
+          type: array
+          minItems: 1
+          description: At most one for each market.
+          items:
+            $ref: "#/components/schemas/NewListing"
     UpdateProductRequest:
       type: object
       minProperties: 1
@@ -3307,17 +3416,6 @@ components:
           type: string
           minLength: 1
           maxLength: 64
-        name:
-          $ref: "#/components/schemas/LocalizedTextInput"
-        description:
-          $ref: "#/components/schemas/LocalizedTextInput"
-        price:
-          type: integer
-          minimum: 0
-          maximum: 1000000000000
-          description: Whole đồng, no decimals. Free products (0) are allowed.
-        currency:
-          $ref: "#/components/schemas/Currency"
         stock_quantity:
           type: integer
           minimum: 0
@@ -3326,8 +3424,57 @@ components:
           type: [string, "null"]
           format: uri
           maxLength: 2048
+    SaveListingRequest:
+      type: object
+      required: [name, price]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: In the language of the market.
+        description:
+          type: [string, "null"]
+          maxLength: 2000
+        price:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+          description: "In the smallest unit of the market's currency: whole đồng, or cents. Free products (0) are allowed."
+        currency:
+          $ref: "#/components/schemas/Currency"
+          description: The market decides it. Send it to be sure that both sides mean the same; another one is refused.
         is_active:
           type: boolean
+          default: true
+    NewListing:
+      type: object
+      required: [market_code, name, price]
+      additionalProperties: false
+      properties:
+        market_code:
+          type: string
+          examples: [vn]
+        name:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: In the language of the market.
+        description:
+          type: [string, "null"]
+          maxLength: 2000
+        price:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+          description: "In the smallest unit of the market's currency: whole đồng, or cents. Free products (0) are allowed."
+        currency:
+          $ref: "#/components/schemas/Currency"
+          description: The market decides it. Send it to be sure that both sides mean the same; another one is refused.
+        is_active:
+          type: boolean
+          default: true
     ProductSummary:
       type: object
       description: The product details a cart line needs.

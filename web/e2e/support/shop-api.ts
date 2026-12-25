@@ -5,6 +5,7 @@ import { apiAddress } from "./settings.ts";
 
 type ContractSchemas = components["schemas"];
 export type AdminProduct = ContractSchemas["AdminProduct"];
+export type Category = ContractSchemas["Category"];
 export type Order = ContractSchemas["Order"];
 
 type CallOptions = { requestBody?: object; accessToken?: string; extraHeaders?: Record<string, string> };
@@ -42,7 +43,7 @@ export class ShopApi {
   readonly #adminHeaders = makeAdminHeaders(process.env.E2E_ADMIN_COOKIE ?? "");
   readonly #productIds: string[] = [];
 
-  async createProduct(stockQuantity: number, changedPart: object = {}): Promise<AdminProduct> {
+  async createProduct(stockQuantity: number): Promise<AdminProduct> {
     const uniqueCode = makeUniqueCode();
     const { items: categoryItems } = (await callApi("GET", "/v1/categories")) as { items: { id: string }[] };
     const newProduct = (await callApi("POST", "/v1/admin/products", {
@@ -50,12 +51,9 @@ export class ShopApi {
       requestBody: {
         category_id: categoryItems[0]?.id,
         sku: `E2E-${uniqueCode}`,
-        name: { vi: `Hàng thử ${uniqueCode}`, en: `Test item ${uniqueCode}` },
-        price: 125_000,
-        currency: "VND",
         stock_quantity: stockQuantity,
         image_url: "https://placehold.co/600x600",
-        ...changedPart,
+        listings: [{ market_code: "vn", name: `Hàng thử ${uniqueCode}`, price: 125_000 }],
       },
     })) as AdminProduct;
     this.forgetLater(newProduct.id);

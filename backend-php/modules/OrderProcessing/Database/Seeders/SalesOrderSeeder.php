@@ -63,13 +63,14 @@ final class SalesOrderSeeder extends Seeder
 
         foreach ($orderRow['items'] as $itemRow) {
             $productItem = ProductItem::query()->where('sku', $itemRow['product_sku'])->sole();
+            $productListing = $productItem->productListings()->whereRelation('market', 'code', 'vn')->sole();
 
             $demoFixture->saveModel(OrderLineItem::class, [
                 'id' => $itemRow['id'],
                 'order_id' => $orderRow['id'],
                 'product_id' => $productItem->id,
                 'sku' => $productItem->sku,
-                'name' => $productItem->name,
+                'name' => ['vi' => $productListing->name],
                 'unit_price' => $itemRow['unit_price'],
                 'quantity' => $itemRow['quantity'],
                 'line_total' => $itemRow['unit_price'] * $itemRow['quantity'],
