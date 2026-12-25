@@ -10,13 +10,15 @@ use Modules\UserAccount\Models\AdminSession;
 
 /**
  * Six digits can be guessed, so an account gets a few attempts only, however
- * often its password is entered in between. Entering the password again is
+ * often its password is entered in between (see SignInLimitKey). Entering the password again is
  * counted for the session: whoever has a stolen one must not guess it, and
  * somebody who types wrong codes elsewhere must not end the admin's session.
  */
 final class SecondStepLimiter
 {
     private const int LOCK_SECONDS = 900;
+
+    public function __construct(private readonly SignInLimitKey $limitKey) {}
 
     /**
      * Counts before the code is checked, so that many requests at once do not
@@ -61,6 +63,6 @@ final class SecondStepLimiter
 
     private function makeKey(AdminSession $adminSession): string
     {
-        return "second-step|{$adminSession->tokenable_id}";
+        return "second-step|{$this->limitKey->make($adminSession->tokenable_id)}";
     }
 }

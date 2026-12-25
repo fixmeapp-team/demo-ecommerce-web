@@ -84,6 +84,75 @@ describe('POST /v1/admin/session', function () {
         signInAdmin()->assertTooManyRequests()->assertJsonPath('code', 'rate_limited');
     });
 
+    describe('from an address that the admin has used before', function () {
+        beforeEach(function () {
+            config(['admin.login_failure_limit' => 3]);
+            useAddress('10.0.0.1');
+            rememberSignIn($this->adminAccount);
+
+            foreach (['203.0.113.1', '203.0.113.2', '203.0.113.3'] as $foreignAddress) {
+                useAddress($foreignAddress);
+                signInAdmin(plainPassword: 'wrong-password')->assertUnauthorized();
+            }
+        });
+
+        it('is not stopped by failures from elsewhere', function () {
+            useAddress('203.0.113.4');
+            signInAdmin()->assertTooManyRequests();
+            useAddress('10.0.0.1');
+            signInAdmin()->assertCreated();
+            useAddress('::ffff:10.0.0.1');
+            signInAdmin()->assertCreated();
+        });
+
+        it('has the same limit of its own', function () {
+            useAddress('10.0.0.1');
+
+            foreach (range(1, 3) as $attemptNumber) {
+                signInAdmin(plainPassword: 'wrong-password')->assertUnauthorized();
+            }
+
+            signInAdmin()->assertTooManyRequests();
+        });
+
+        it('is not known to other accounts, or after 90 days', function () {
+            $otherAdmin = UserAccount::factory()->asAdmin()->create(['email' => 'other@example.com']);
+            useAddress('10.0.0.2');
+            rememberSignIn($otherAdmin);
+            signInAdmin()->assertTooManyRequests();
+
+            $this->travel(91)->days();
+
+            foreach (['203.0.113.1', '203.0.113.2', '203.0.113.3'] as $foreignAddress) {
+                useAddress($foreignAddress);
+                signInAdmin(plainPassword: 'wrong-password')->assertUnauthorized();
+            }
+
+            useAddress('10.0.0.1');
+            signInAdmin()->assertTooManyRequests();
+        });
+    });
+
+    it('knows an IPv6 connection by its network', function () {
+        config(['admin.login_failure_limit' => 1]);
+        useAddress('2001:db8:1:2::5');
+        rememberSignIn($this->adminAccount);
+        useAddress('2001:db8:1:3::5');
+        signInAdmin(plainPassword: 'wrong-password')->assertUnauthorized();
+        signInAdmin()->assertTooManyRequests();
+
+        useAddress('2001:db8:1:2:aaaa::9');
+        signInAdmin()->assertCreated();
+    });
+
+    it('does not know an address where a sign-in only failed', function () {
+        config(['admin.login_failure_limit' => 1]);
+        useAddress('203.0.113.1');
+        signInAdmin(plainPassword: 'wrong-password')->assertUnauthorized();
+        app()->terminate();
+        signInAdmin()->assertTooManyRequests();
+    });
+
     it('refuses other pages', function (?string $pageOrigin) {
         $pageOrigin === null ? $this->withoutHeader('Origin') : $this->withHeader('Origin', $pageOrigin);
 

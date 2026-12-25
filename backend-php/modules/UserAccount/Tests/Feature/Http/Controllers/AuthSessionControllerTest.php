@@ -232,6 +232,21 @@ describe('POST /v1/auth/login', function () {
         $signInFrom(4, 'boss', UserAccountFactory::DEFAULT_PASSWORD)->assertOk();
     });
 
+    it('lets an admin in from an address of an earlier admin sign-in, whatever others do', function () {
+        config(['admin.login_failure_limit' => 1]);
+        $adminAccount = UserAccount::factory()->asAdmin()->create(['email' => 'boss@example.com']);
+        $rightBody = ['login' => 'boss@example.com', 'password' => UserAccountFactory::DEFAULT_PASSWORD];
+        $this->withHeader('Origin', ADMIN_APP_ORIGIN);
+        useAddress('10.0.0.1');
+        rememberSignIn($adminAccount);
+        useAddress('203.0.113.1');
+        $this->postJson('/v1/auth/login', ['password' => 'wrong-password'] + $rightBody)->assertUnauthorized();
+        $this->postJson('/v1/auth/login', $rightBody)->assertUnauthorized();
+
+        useAddress('10.0.0.1');
+        $this->postJson('/v1/auth/login', $rightBody)->assertOk();
+    });
+
     it('needs the exact email, although MySQL ignores accents', function () {
         UserAccount::factory()->create(['email' => 'admin@example.com']);
 

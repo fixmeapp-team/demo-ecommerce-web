@@ -76,13 +76,19 @@ The admin area does not use the shop's bearer tokens, which last until sign-out 
 | Ends | `ADMIN_SESSION_IDLE_MINUTES` (30) after the last request; `ADMIN_SESSION_LIFETIME_MINUTES` (720) after signing in at the latest |
 | Changing requests | `Origin` must be one of `ADMIN_WEB_ORIGINS`; else `403 forbidden`. `SameSite` alone does not stop other sites on the same domain. |
 | Role | Read from the database on every request, so removing it works at once |
-| Failed sign-ins | 5 per minute for an account and address; `ADMIN_LOGIN_FAILURE_LIMIT` (20) per 15 minutes for an account from all addresses. The shop's sign-in counts 20 per 15 minutes for admins too, and then answers even the right password with `401 invalid_credentials`. |
+| Failed sign-ins | 5 per minute for an account and address; `ADMIN_LOGIN_FAILURE_LIMIT` (20) per 15 minutes for an account from all addresses, see [Known addresses](#known-addresses). The shop's sign-in counts 20 per 15 minutes for admins too, and then answers even the right password with `401 invalid_credentials`. |
 
 `SameSite=Strict` means that the admin app and the API must share a site, such as `admin.example.com` and `api.example.com`.
 
+### Known addresses
+
+Anybody who knows the email of an admin can cause failed sign-ins. So an address from which this admin finished a sign-in in the last 90 days is counted on its own: failures from elsewhere do not lock the admin out there. It has the same limits, for wrong passwords in the admin area and in the shop, and for wrong codes. The addresses are those of `admin.signed_in`, `admin.second_step_set_up` and `admin.recovery_code_used` in `admin_changes`. With IPv6, the first 64 bits count.
+
+From a new address, an admin may still have to wait up to 15 minutes. Only a list of allowed networks prevents that.
+
 ### Allowed networks
 
-`ADMIN_ALLOWED_NETWORKS` limits `/v1/admin` to IP addresses and ranges. Every other caller gets `404 not_found` for every path below it, the sign-in included and whatever they send, as if the path did not exist. The address is that of the connection; `X-Forwarded-For` counts only when a proxy in `TRUSTED_PROXIES` sends it. A wrong value stops the backend at the start.
+`ADMIN_ALLOWED_NETWORKS` limits `/v1/admin` to IP addresses and ranges. Every other caller gets `404 not_found` for every path below it, the sign-in included and whatever they send, as if the path did not exist. The address is that of the connection; `X-Forwarded-For` counts only when a proxy in `TRUSTED_PROXIES` sends it. A wrong value stops the backend at the start. In production, an empty one does too: write `any` to leave the admin area open to everyone.
 
 ### Second step
 
@@ -93,7 +99,7 @@ A password alone does not open the admin area. After it, `next_step` of the sess
 
 Until then, every other admin endpoint answers `403 second_step_required`.
 
-The codes are TOTP (RFC 6238) with SHA-1, six digits and 30 seconds. The codes of one step before and after work too, and every code works once. After five wrong codes, setup codes included, the next attempt ends the session and answers `429`; the account then waits up to 15 minutes. Wrong passwords at `confirm-password` are counted for that session only.
+The codes are TOTP (RFC 6238) with SHA-1, six digits and 30 seconds. The codes of one step before and after work too, and every code works once. After five wrong codes, setup codes included, the next attempt ends the session and answers `429`; the account then waits up to 15 minutes, except at a known address. Wrong passwords at `confirm-password` are counted for that session only.
 
 The setup code keeps out somebody who knows the password of a new admin and would otherwise be faster with an app of their own. Another admin makes it with `POST /v1/admin/users/{user_id}/setup-code`; the admin app does so when it gives the role. It is shown once, works until the setup is finished, for 24 hours at most, and only its hash is stored. Pass it on in another way than the password, such as by phone.
 

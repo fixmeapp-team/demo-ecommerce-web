@@ -14,7 +14,8 @@ return [
     // Addresses of the admin app. Only these pages may use the session cookie.
     'web_origins' => $readOriginItems((string) env('ADMIN_WEB_ORIGINS', 'http://localhost:5174')),
 
-    // IP addresses and ranges that reach /v1/admin, comma-separated. Others get 404. Empty: no limit.
+    // IP addresses and ranges that reach /v1/admin, comma-separated. Others get 404.
+    // "any": no limit. Empty: no limit either, but in production the backend does not start without a decision.
     'allowed_networks' => env('ADMIN_ALLOWED_NETWORKS', ''),
 
     'session' => [

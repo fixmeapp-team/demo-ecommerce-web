@@ -260,6 +260,20 @@ describe('the code at sign-in', function () {
         callWithCookie($this->cookieText, 'POST', '/v1/admin/session/confirm-password', ['password' => UserAccountFactory::DEFAULT_PASSWORD])->assertNoContent();
     });
 
+    it('works from an earlier address of the admin while somebody guesses elsewhere', function () {
+        // setUpSecondStep() signed in from 127.0.0.1.
+        useAddress('203.0.113.1');
+        $foreignCookie = readSessionCookie(signInAdmin());
+
+        foreach (range(1, 5) as $attemptNumber) {
+            sendCode($foreignCookie, '000000')->assertUnprocessable();
+        }
+
+        sendCode($foreignCookie, makeTimeCode($this->secretText))->assertTooManyRequests();
+        useAddress('127.0.0.1');
+        sendCode($this->cookieText, makeTimeCode($this->secretText))->assertOk();
+    });
+
     it('stops guessing, also over several sign-ins', function () {
         foreach (range(1, 3) as $attemptNumber) {
             sendCode($this->cookieText, '000000')->assertUnprocessable();

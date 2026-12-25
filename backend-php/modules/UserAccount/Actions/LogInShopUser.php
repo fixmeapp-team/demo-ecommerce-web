@@ -9,6 +9,7 @@ use Modules\UserAccount\Enums\RoleCode;
 use Modules\UserAccount\Exceptions\AccountBlockedException;
 use Modules\UserAccount\Exceptions\InvalidCredentialsException;
 use Modules\UserAccount\Models\UserAccount;
+use Modules\UserAccount\Services\SignInLimitKey;
 
 /**
  * Checks a sign-in to the shop. The password of an admin is also half of the way
@@ -18,7 +19,10 @@ final class LogInShopUser
 {
     private const int LOCK_SECONDS = 900;
 
-    public function __construct(private readonly VerifyCredentials $verifyCredentials) {}
+    public function __construct(
+        private readonly VerifyCredentials $verifyCredentials,
+        private readonly SignInLimitKey $limitKey,
+    ) {}
 
     /**
      * After too many failures even the right password of an admin is refused, with the
@@ -31,7 +35,7 @@ final class LogInShopUser
     public function execute(string $loginText, string $plainPassword): UserAccount
     {
         $foundAccount = UserAccount::findByLogin($loginText);
-        $limiterKey = 'shop-login|'.($foundAccount->id ?? hash('sha256', mb_strtolower($loginText)));
+        $limiterKey = 'shop-login|'.$this->limitKey->make($foundAccount->id ?? hash('sha256', mb_strtolower($loginText)));
 
         // Counted for everybody, and before the check, so that neither the time nor many requests at once help.
         $attemptCount = RateLimiter::hit($limiterKey, self::LOCK_SECONDS);
