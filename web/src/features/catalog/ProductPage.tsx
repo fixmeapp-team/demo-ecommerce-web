@@ -2,13 +2,13 @@ import { Link, useParams } from "react-router";
 import { AddToCart } from "@/features/cart/AddToCart";
 import { hasProblemCode } from "@/shared/api/api-problem";
 import { MoneyText } from "@/shared/components/MoneyText";
-import { NotFoundMessage } from "@/shared/components/NotFoundMessage";
 import { PageHeading } from "@/shared/components/PageHeading";
 import { LoadingState, ProblemState } from "@/shared/components/PageState";
 import { ProductImage } from "@/shared/components/ProductImage";
 import { StatusBadge } from "@/shared/components/StatusBadge";
 import { useLanguage } from "@/shared/language/use-language";
 import { useProductItem } from "./catalog-api";
+import { MissingProduct } from "./MissingProduct";
 
 export function ProductPage() {
   const { texts, translate } = useLanguage();
@@ -16,7 +16,7 @@ export function ProductPage() {
   const { data: productItem, error: productError, refetch: reloadProduct } = useProductItem(productId);
 
   // Checked first: a product that was hidden since it was loaded is gone.
-  if (hasProblemCode(productError, "not_found")) return <NotFoundMessage />;
+  if (hasProblemCode(productError, "not_found")) return <MissingProduct productId={productId} />;
   if (productItem === undefined) {
     return productError ? (
       <ProblemState problem={productError} onRetry={() => void reloadProduct()} />
@@ -38,7 +38,11 @@ export function ProductPage() {
           </Link>
         )}
         <PageHeading title={productItem.name} />
-        <MoneyText className="-mt-4 text-2xl font-bold text-brand" dongAmount={productItem.price} />
+        <MoneyText
+          className="-mt-4 text-2xl font-bold text-brand"
+          currencyCode={productItem.currency}
+          exactAmount={productItem.price}
+        />
         <StatusBadge tone={productItem.is_in_stock ? "brand" : "neutral"}>
           {productItem.is_in_stock ? texts.catalog.inStock : texts.catalog.outOfStock}
         </StatusBadge>

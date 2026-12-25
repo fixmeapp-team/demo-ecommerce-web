@@ -76,7 +76,11 @@ function OrderListItem({ shownOrder }: OrderListItemProps) {
         <p className="text-sm text-ink-soft">{formatDateTime(shownOrder.created_at, languageCode)}</p>
       </div>
       <OrderStatusBadge orderStatus={shownOrder.status} />
-      <MoneyText className="ml-auto min-w-28 text-right font-bold" dongAmount={shownOrder.total} />
+      <MoneyText
+        className="ml-auto min-w-28 text-right font-bold"
+        currencyCode={shownOrder.currency}
+        exactAmount={shownOrder.total}
+      />
     </li>
   );
 }

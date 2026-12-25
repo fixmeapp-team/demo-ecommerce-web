@@ -8,14 +8,14 @@ export const MAX_SEARCH_LENGTH = 100;
 export type ProductFilter = {
   searchText: string;
   sortOrder: ProductSort;
+  /** In the smallest unit of the market's currency. */
   minPrice: number | undefined;
   maxPrice: number | undefined;
 };
 
-/** Reads an amount as people type it: `1.500.000`, `1,500,000` or `1500000`. */
-export function readAmount(amountText: string | null): number | undefined {
-  const digitText = (amountText ?? "").replaceAll(/[\s.,₫]/g, "");
-  return /^\d{1,13}$/.test(digitText) ? Number(digitText) : undefined;
+/** An amount in the address is in the smallest unit of the currency, like in the API. */
+function readExactAmount(amountText: string | null): number | undefined {
+  return amountText !== null && /^\d{1,13}$/.test(amountText) ? Number(amountText) : undefined;
 }
 
 /** Wrong values, such as an edited address, count as not chosen. */
@@ -24,8 +24,8 @@ export function readProductFilter(searchParams: URLSearchParams): ProductFilter 
   return {
     searchText: (searchParams.get("q") ?? "").trim().slice(0, MAX_SEARCH_LENGTH),
     sortOrder: PRODUCT_SORTS.find((sortOrder) => sortOrder === sortText) ?? PRODUCT_SORTS[0],
-    minPrice: readAmount(searchParams.get("min_price")),
-    maxPrice: readAmount(searchParams.get("max_price")),
+    minPrice: readExactAmount(searchParams.get("min_price")),
+    maxPrice: readExactAmount(searchParams.get("max_price")),
   };
 }
 

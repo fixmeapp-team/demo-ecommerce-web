@@ -1,10 +1,8 @@
 import { callApi, makeUniqueCode, type Category } from "../support/shop-api.ts";
 import { makeAdminHeaders } from "../support/admin-session.ts";
 import { confirmAction } from "../support/page-steps.ts";
-import { adminAddress, siteAddress } from "../support/settings.ts";
+import { adminAddress } from "../support/settings.ts";
 import { expect, test } from "../support/shop-test.ts";
-import { englishTexts } from "../../src/shared/language/text-en.ts";
-import { vietnameseTexts } from "../../src/shared/language/text-vi.ts";
 
 const callAdminApi = (httpMethod: string, apiPath: string, requestBody?: object) =>
   callApi(httpMethod, apiPath, {
@@ -20,20 +18,13 @@ test.afterEach(async () => {
   await callAdminApi("DELETE", `/v1/admin/categories/${categoryId}`);
 });
 
-test("the shop follows the default language", async ({ browser, openAdmin, texts }) => {
+test("the default language needs a name in every category", async ({ openAdmin, texts }) => {
   const categorySlug = `e2e-${makeUniqueCode()}`;
   const newCategory = await callAdminApi("POST", "/v1/admin/categories", {
     slug: categorySlug,
     name: { vi: "Hàng thử" },
   });
   ({ id: categoryId } = newCategory as Category);
-
-  const frenchContext = await browser.newContext({ locale: "fr-FR" });
-  const frenchPage = await frenchContext.newPage();
-  await frenchPage.goto(siteAddress);
-  await expect(
-    frenchPage.getByRole("heading", { name: vietnameseTexts.catalog.newestProducts }),
-  ).toBeVisible();
 
   const adminPage = await openAdmin();
   await adminPage.goto(`${adminAddress}/settings`);
@@ -49,11 +40,8 @@ test("the shop follows the default language", async ({ browser, openAdmin, texts
   await confirmAction(adminPage, texts.adminSettings.changeLanguage);
   await expect(adminPage.getByText(texts.adminSettings.languageDone)).toBeVisible();
 
-  await frenchPage.reload();
-  await expect(frenchPage.getByRole("heading", { name: englishTexts.catalog.newestProducts })).toBeVisible();
   await adminPage.goto(`${adminAddress}/changes?type=settings`);
   await expect(adminPage.getByRole("listitem").first()).toContainText(
     texts.adminChange.actions["settings.updated"],
   );
-  await frenchContext.close();
 });

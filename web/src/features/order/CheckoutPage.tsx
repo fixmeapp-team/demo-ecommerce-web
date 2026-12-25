@@ -15,7 +15,7 @@ import { OrderRecovery } from "./OrderRecovery";
 export function CheckoutPage() {
   const { texts } = useLanguage();
   const { currentUser } = useCurrentUser();
-  const { cartLines, totalPrice, cartError, reloadCart } = useCart();
+  const { cartLines, totalPrice, currencyCode, cartError, reloadCart } = useCart();
   const [placedOrder, setPlacedOrder] = useState<Order>();
   if (currentUser === undefined) return null;
 
@@ -40,6 +40,7 @@ export function CheckoutPage() {
         cartLines={cartLines}
         currentUser={currentUser}
         totalPrice={totalPrice}
+        currencyCode={currencyCode}
         onOrderPlaced={setPlacedOrder}
       />
     );

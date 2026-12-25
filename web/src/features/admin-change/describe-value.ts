@@ -43,7 +43,7 @@ export function describeValue(
   if (typeof fieldValue === "boolean") return fieldValue ? texts.adminChange.yes : texts.adminChange.no;
   if (typeof fieldValue === "number") {
     return fieldName === "price" && marketCode === "vn"
-      ? formatMoney(fieldValue, languageCode)
+      ? formatMoney(fieldValue, "VND", languageCode)
       : formatNumber(fieldValue, languageCode);
   }
   if (typeof fieldValue === "string") return describeText(fieldName, fieldValue, valueContext);

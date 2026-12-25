@@ -1,4 +1,6 @@
+import { setCurrentMarket } from "@/shared/market/current-market";
 import { answerRequest, makeProblem } from "@/shared/testing/fake-api";
+import { VIETNAM_MARKET, WORLD_MARKET } from "@/shared/testing/sample-shop";
 import { prepareLanguage } from "./default-language";
 import { chosenLanguage, defaultLanguage, getLanguageCode } from "./language-code";
 import { interfaceTextMap, translateText } from "./use-language";
@@ -24,6 +26,14 @@ describe("getLanguageCode", () => {
     chosenLanguage.writeText("xx");
     expect(getLanguageCode()).toBe("en");
   });
+});
+
+it("is the language of the market in the shop, whatever was chosen", () => {
+  setCurrentMarket(VIETNAM_MARKET);
+  expect(getLanguageCode()).toBe("vi");
+  setCurrentMarket(WORLD_MARKET);
+  chosenLanguage.writeText("vi");
+  expect(getLanguageCode()).toBe("en");
 });
 
 describe("the default language of the shop", () => {

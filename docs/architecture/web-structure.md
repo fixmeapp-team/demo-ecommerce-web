@@ -24,7 +24,8 @@ web/src/
   shared/         used by several features; knows nothing about any of them
     api/          the client, and the types generated from the contract
     components/   buttons, fields, tables, dialogs
-    language/     interface texts, the chosen language and the default of the shop
+    language/     interface texts, and which language is shown
+    market/       the market of the address, the first choice of a visitor
     format/       money, dates, names
     settings/     VITE_* settings
     testing/      helpers for tests
@@ -40,10 +41,19 @@ Create a folder when the first file needs it.
 2. **A page calls the API through the hooks of its feature** (`features/<name>/<name>-api.ts`), never with `fetch`.
 3. **Server data lives in TanStack Query**, not in component state. Filters, search and sorting live in the address, so that Back, reload and shared links keep them.
 4. **The API decides.** The app checks fields early to save the user a round trip, but the backend's answer is what counts. Totals come from the API.
-5. **No text in components.** Interface texts are in `shared/language`, in Vietnamese and English.
+5. **No text in components.** Interface texts are in `shared/language`, in Vietnamese and American English.
 6. **The shop contains nothing of the admin app.** Its build fails when an import brings in `features/admin*` or a call to `/v1/admin`.
 7. **The admin app knows no secret.** Its session is a cookie that scripts cannot read. Never store anything about it, and never send the shop's token there.
 8. **Nothing runs in a page but its own files.** The Content Security Policy in `vite.config.ts` refuses inline scripts and scripts, fonts and requests of other sites.
+
+## Markets
+
+1. **Every address of the shop begins with its market**: `/vn/products`, `/intl/products`. The router adds it, so links in the code are written without it: `to="/products"`.
+2. **`prepareMarket` finds the market before the first page.** An address without one, such as an old link, gets the visitor's: the one chosen with the switch, then one in a language of the browser, then the one for all other countries, then the default.
+3. **A market never changes while the page is open.** The switch loads a new page. So no price, no cached answer and no late answer of one market can appear in the other.
+4. **Every request sends `X-Market`.** A request that asks about another market sets the header itself.
+5. The market decides the language, the currency and how numbers and dates are written. The admin app has no market; there the user chooses the language.
+6. **An amount is a whole number in the smallest unit of its currency**, together with that currency, everywhere in the code and in the address. `MoneyText` and `readMoneyAmount` are the only places that know decimals.
 
 ## Calling the API
 

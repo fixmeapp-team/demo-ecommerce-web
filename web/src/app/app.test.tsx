@@ -18,16 +18,6 @@ describe("the app", () => {
     expect(screen.getByRole("link", { name: "Go to the home page" })).toHaveAttribute("href", "/");
   });
 
-  it("changes the language, and keeps it", async () => {
-    const { currentUser, unmount } = renderApp("/nope");
-    await currentUser.selectOptions(await screen.findByLabelText("Language"), "vi");
-    expect(screen.getByRole("heading", { name: "Không tìm thấy trang" })).toBeVisible();
-    expect(document.documentElement).toHaveAttribute("lang", "vi");
-    unmount();
-    renderApp("/nope");
-    expect(await screen.findByRole("heading", { name: "Không tìm thấy trang" })).toBeVisible();
-  });
-
   it("starts reading a new page at its content", async () => {
     const { currentUser, getPageAddress } = renderApp("/nope");
     await currentUser.click(await screen.findByRole("link", { name: "Go to the home page" }));
@@ -47,7 +37,9 @@ describe("the app", () => {
 
   it("names the setting that is missing instead of starting", async () => {
     const rootElement = document.body.appendChild(document.createElement("div"));
-    const appRoot = await act(async () => startApp(rootElement, {}, { appRoutes: [] }));
+    const appRoot = await act(async () =>
+      startApp(rootElement, {}, { appRoutes: [], prepareApp: async () => "/" }),
+    );
     expect(rootElement).toHaveTextContent("VITE_API_URL is not set");
     act(() => appRoot.unmount());
     rootElement.remove();

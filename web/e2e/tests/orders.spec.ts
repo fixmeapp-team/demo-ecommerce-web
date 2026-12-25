@@ -13,7 +13,7 @@ test("a declined payment can be tried again, and is taken once", async ({ openAs
   await expect(page.getByRole("alert")).toBeVisible();
   await page.getByLabel(texts.payment.declineLabel).uncheck();
   await page.getByRole("button", { name: texts.payment.payNow }).click();
-  await expect(page).toHaveURL(`/orders/${orderId}`);
+  await expect(page).toHaveURL(`/vn/orders/${orderId}`);
   const customerOrders = await shopApi.listOrders(testCustomer);
   expect(customerOrders.map((customerOrder) => customerOrder.status)).toEqual(["paid"]);
 });
@@ -78,7 +78,7 @@ test("two customers want the last one, and one gets it", async ({ openAs, shopAp
   );
   await Promise.all(checkoutPages.map((page) => page.waitForURL(/\/(cart|orders\/[^/]+\/pay)$/)));
   const pagePaths = checkoutPages.map((page) => new URL(page.url()).pathname);
-  const latePage = checkoutPages[pagePaths.indexOf("/cart")];
+  const latePage = checkoutPages[pagePaths.indexOf("/vn/cart")];
   if (latePage === undefined) throw new Error("Nobody was sent back to the cart");
   await expect(latePage.getByText(texts.cart.unavailable)).toBeVisible();
   const placedOrders = await Promise.all(

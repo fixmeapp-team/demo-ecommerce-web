@@ -3,18 +3,23 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider, type RouteObject } from "react-router";
 import { createQueryClient } from "@/shared/api/query-client";
-import { prepareLanguage } from "@/shared/language/default-language";
 import { MissingSettingError, readAppSettings } from "@/shared/settings/app-settings";
 import { AppProviders } from "./AppProviders";
+import { StartProblemPage } from "./pages/StartProblemPage";
 import { WrongSettingPage } from "./pages/WrongSettingPage";
 
 /** What is different between the shop and the admin app. */
-export type AppDefinition = { appRoutes: RouteObject[]; AppEffects?: ComponentType };
+export type AppDefinition = {
+  appRoutes: RouteObject[];
+  AppEffects?: ComponentType;
+  /** What must be known before the first page. Returns what every address of the app begins with. */
+  prepareApp: () => Promise<string>;
+};
 
 export async function startApp(
   rootElement: HTMLElement,
   environmentMap: Record<string, unknown>,
-  { appRoutes, AppEffects }: AppDefinition,
+  { appRoutes, AppEffects, prepareApp }: AppDefinition,
 ) {
   const appRoot = createRoot(rootElement);
   try {
@@ -24,14 +29,24 @@ export async function startApp(
     appRoot.render(<WrongSettingPage problemText={settingError.message} />);
     return appRoot;
   }
-  await prepareLanguage();
-  appRoot.render(
-    <StrictMode>
-      <AppProviders queryClient={createQueryClient()}>
-        {AppEffects && <AppEffects />}
-        <RouterProvider router={createBrowserRouter(appRoutes)} />
-      </AppProviders>
-    </StrictMode>,
-  );
+
+  const openApp = async (): Promise<void> => {
+    let basePath: string;
+    try {
+      basePath = await prepareApp();
+    } catch (thrownError) {
+      appRoot.render(<StartProblemPage problem={thrownError} onRetry={() => void openApp()} />);
+      return;
+    }
+    appRoot.render(
+      <StrictMode>
+        <AppProviders queryClient={createQueryClient()}>
+          {AppEffects && <AppEffects />}
+          <RouterProvider router={createBrowserRouter(appRoutes, { basename: basePath })} />
+        </AppProviders>
+      </StrictMode>,
+    );
+  };
+  await openApp();
   return appRoot;
 }

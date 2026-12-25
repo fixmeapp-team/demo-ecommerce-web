@@ -41,9 +41,9 @@ it("shows who changed what, with both prices and the local time", async () => {
   const { container } = renderAdminApp("/changes");
   const changeList = await screen.findByRole("list", { name: "Change log" });
   expect(changeList).toHaveTextContent(/Product changed: SPK-1/);
-  expect(changeList).toHaveTextContent(/25 December 2026, 00:30/);
+  expect(changeList).toHaveTextContent(/December 25, 2026, 12:30\sAM/);
   expect(changeList).toHaveTextContent("(an@example.com) · 192.0.2.1");
-  expect(changeList).toHaveTextContent(/Price \(vn\): before: 5,990,000\s₫ → now: 5,490,000\s₫/);
+  expect(changeList).toHaveTextContent(/Price \(vn\): before: ₫5,990,000 → now: ₫5,490,000/);
   expect(within(changeList).getByRole("link", { name: "SPK-1" })).toHaveAttribute(
     "href",
     "/products/product-1",

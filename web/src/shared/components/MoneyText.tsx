@@ -1,9 +1,14 @@
 import { formatMoney } from "@/shared/format/format-value";
 import { useLanguage } from "@/shared/language/use-language";
 
-type MoneyTextProps = { dongAmount: number; className?: string };
+type MoneyTextProps = {
+  /** In the smallest unit of the currency, as the API has it. */
+  exactAmount: number;
+  currencyCode: string;
+  className?: string;
+};
 
-export function MoneyText({ dongAmount, className }: MoneyTextProps) {
+export function MoneyText({ exactAmount, currencyCode, className }: MoneyTextProps) {
   const { languageCode } = useLanguage();
-  return <span className={className}>{formatMoney(dongAmount, languageCode)}</span>;
+  return <span className={className}>{formatMoney(exactAmount, currencyCode, languageCode)}</span>;
 }

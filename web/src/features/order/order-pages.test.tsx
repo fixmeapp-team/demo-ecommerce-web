@@ -32,7 +32,7 @@ describe("the order list", () => {
     const orderRow = within(orderLink.closest("li") as HTMLElement);
     expect(orderRow.getByText("Waiting for payment")).toBeVisible();
     expect(orderRow.getByText(/200,000/)).toBeVisible();
-    expect(orderRow.getByText(/5 December 2026/)).toBeVisible();
+    expect(orderRow.getByText(/December 5, 2026/)).toBeVisible();
     expect(readQuery(listRequests[0])).toEqual({ sort: "-created_at" });
   });
 

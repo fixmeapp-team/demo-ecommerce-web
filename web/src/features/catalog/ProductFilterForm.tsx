@@ -1,10 +1,12 @@
 import { useState, type SyntheticEvent } from "react";
 import { ActionButton } from "@/shared/components/ActionButton";
 import { SelectField, TextField } from "@/shared/components/FormField";
-import { formatNumber } from "@/shared/format/format-value";
+import { readMoneyAmount } from "@/shared/form/money-amount";
+import { formatAmount, getCurrencySymbol, getFractionDigits } from "@/shared/format/format-value";
 import type { InterfaceTexts } from "@/shared/language/text-en";
 import { useLanguage } from "@/shared/language/use-language";
-import { PRODUCT_SORTS, readAmount, type ProductFilter, type ProductSort } from "./product-filter";
+import { getCurrentMarket } from "@/shared/market/current-market";
+import { PRODUCT_SORTS, type ProductFilter, type ProductSort } from "./product-filter";
 
 type ProductFilterFormProps = {
   productFilter: ProductFilter;
@@ -24,18 +26,24 @@ function getSortLabel(sortOrder: ProductSort, texts: InterfaceTexts): string {
 /** Price range and sorting. Give it a `key` made of the prices, so that Back also changes the fields. */
 export function ProductFilterForm({ productFilter, onFilterChange }: ProductFilterFormProps) {
   const { texts, languageCode } = useLanguage();
-  const showAmount = (dongAmount: number | undefined) =>
-    dongAmount === undefined ? "" : formatNumber(dongAmount, languageCode);
+  const { currency: currencyCode } = getCurrentMarket();
+  const currencySymbol = getCurrencySymbol(currencyCode);
+  const hasFractions = getFractionDigits(currencyCode) > 0;
+  const priceMode = hasFractions ? "decimal" : "numeric";
+  const showAmount = (exactAmount: number | undefined) =>
+    exactAmount === undefined ? "" : formatAmount(exactAmount, currencyCode, languageCode);
   const [minText, setMinText] = useState(showAmount(productFilter.minPrice));
   const [maxText, setMaxText] = useState(showAmount(productFilter.maxPrice));
   const [priceErrors, setPriceErrors] = useState<{ minError?: string; maxError?: string }>({});
 
   const applyPrices = (submitEvent: SyntheticEvent) => {
     submitEvent.preventDefault();
-    const [minPrice, maxPrice] = [readAmount(minText), readAmount(maxText)];
+    const readPrice = (priceText: string) => readMoneyAmount(priceText, currencyCode, languageCode);
+    const [minPrice, maxPrice] = [readPrice(minText), readPrice(maxText)];
+    const wrongPrice = texts.catalog.wrongPrice(showAmount(hasFractions ? 1999 : 125_000));
     const foundErrors: typeof priceErrors = {};
-    if (minText.trim() !== "" && minPrice === undefined) foundErrors.minError = texts.catalog.wrongPrice;
-    if (maxText.trim() !== "" && maxPrice === undefined) foundErrors.maxError = texts.catalog.wrongPrice;
+    if (minText.trim() !== "" && minPrice === undefined) foundErrors.minError = wrongPrice;
+    if (maxText.trim() !== "" && maxPrice === undefined) foundErrors.maxError = wrongPrice;
     if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
       foundErrors.maxError = texts.catalog.wrongPriceRange;
     }
@@ -49,16 +57,16 @@ export function ProductFilterForm({ productFilter, onFilterChange }: ProductFilt
         <TextField
           className="w-36 max-w-[calc(50%-0.375rem)]"
           error={priceErrors.minError}
-          inputMode="numeric"
-          label={texts.catalog.minPrice}
+          inputMode={priceMode}
+          label={texts.catalog.minPrice(currencySymbol)}
           value={minText}
           onChange={(changeEvent) => setMinText(changeEvent.target.value)}
         />
         <TextField
           className="w-36 max-w-[calc(50%-0.375rem)]"
           error={priceErrors.maxError}
-          inputMode="numeric"
-          label={texts.catalog.maxPrice}
+          inputMode={priceMode}
+          label={texts.catalog.maxPrice(currencySymbol)}
           value={maxText}
           onChange={(changeEvent) => setMaxText(changeEvent.target.value)}
         />

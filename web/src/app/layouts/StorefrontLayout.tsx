@@ -3,7 +3,8 @@ import { AccountLinks } from "@/features/account/AccountLinks";
 import { CartLink } from "@/features/cart/CartLink";
 import { CategoryNavigation } from "@/features/catalog/CategoryNavigation";
 import { ProductSearchForm } from "@/features/catalog/ProductSearchForm";
-import { LanguageSwitch } from "@/shared/components/LanguageSwitch";
+import { MarketLinks } from "@/shared/components/MarketLinks";
+import { MarketSwitch } from "@/shared/components/MarketSwitch";
 import { useLanguage } from "@/shared/language/use-language";
 import { PageFrame } from "./PageFrame";
 
@@ -21,7 +22,7 @@ export function StorefrontLayout() {
         <div className="ml-auto flex items-center gap-2">
           <AccountLinks />
           <CartLink />
-          <LanguageSwitch />
+          <MarketSwitch />
         </div>
       </div>
       <CategoryNavigation />
@@ -34,6 +35,7 @@ export function StorefrontLayout() {
   );
   return (
     <PageFrame footer={pageFooter} header={pageHeader}>
+      <MarketLinks />
       <Outlet />
     </PageFrame>
   );

@@ -10,6 +10,8 @@ From the repository root. Node.js is not needed on your machine.
 ./dev up php web    # the shop on http://localhost:5173, the admin app on http://localhost:5174
 ```
 
+The shop opens in the market of your browser's language: `/vn` in Vietnamese and đồng, or `/intl` in English and dollars. Switch at the top right.
+
 Sign in to the admin app with the demo admin (`backend-php/README.md`, "Demo data"). `./dev artisan admin:show-code` prints the current code.
 
 | Command | Does |

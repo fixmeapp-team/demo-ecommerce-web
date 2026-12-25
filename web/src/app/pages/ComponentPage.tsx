@@ -103,7 +103,7 @@ export function ComponentPage() {
             </td>
             <td className="min-w-48 wrap-anywhere">{LONG_NAME}</td>
             <td>
-              <MoneyText dongAmount={1_000_000_000_000} />
+              <MoneyText currencyCode="VND" exactAmount={1_000_000_000_000} />
             </td>
           </tr>
         </DataTable>
