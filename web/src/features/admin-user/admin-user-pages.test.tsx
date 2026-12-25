@@ -30,7 +30,13 @@ function playUser(changedPart: Partial<AdminUser> = {}) {
   const roleRequests = answerRequest("put", `${USER_PATH}/roles`, async ({ request: apiRequest }) =>
     answerChange((await apiRequest.json()) as Pick<AdminUser, "roles">),
   );
-  return { userState, blockRequests, roleRequests };
+  const codeRequests = answerRequest("post", `${USER_PATH}/setup-code`, () =>
+    HttpResponse.json(
+      { setup_code: `aaaa-bbbb-cccc-000${codeRequests.length}`, expires_at: "2026-12-26T03:00:00Z" },
+      { status: 201 },
+    ),
+  );
+  return { userState, blockRequests, roleRequests, codeRequests };
 }
 
 const askToBlock = async (currentUser: CurrentUser, reasonText: string) => {
@@ -177,7 +183,7 @@ describe("the user page", () => {
   });
 
   it("says what an admin can do before making one, and takes the role away again", async () => {
-    const { roleRequests } = playUser();
+    const { roleRequests, codeRequests } = playUser();
     const { currentUser } = renderAdminApp("/users/user-1");
     const adminBox = await screen.findByRole("checkbox", { name: "Admin" });
     const pressChange = () => currentUser.click(screen.getByRole("button", { name: "Change the roles" }));
@@ -190,6 +196,10 @@ describe("the user page", () => {
     await currentUser.click(roleDialog.getByRole("button", { name: "Change the roles" }));
     expect(await screen.findByText("The roles are changed")).toBeVisible();
     expect(await roleRequests[0]?.json()).toEqual({ roles: ["customer", "admin"] });
+    const codeGroup = await screen.findByRole("group", { name: "Setup code" });
+    expect(codeGroup).toHaveTextContent("aaaa-bbbb-cccc-0001");
+    expect(codeGroup).toHaveTextContent(/not shown again/);
+    expect(codeGroup).toHaveFocus();
 
     await currentUser.click(screen.getByRole("checkbox", { name: "Admin" }));
     await pressChange();
@@ -197,6 +207,44 @@ describe("the user page", () => {
     expect(roleDialog.getByText(/can no longer open the admin area/)).toBeVisible();
     await currentUser.click(roleDialog.getByRole("button", { name: "Change the roles" }));
     await waitFor(() => expect(roleRequests).toHaveLength(2));
+    await waitFor(() => expect(screen.queryByText(/aaaa-bbbb/)).not.toBeInTheDocument());
+    expect(codeRequests).toHaveLength(1);
+  });
+
+  it("makes a new setup code for an admin who has not finished the setup", async () => {
+    playUser({ roles: ["admin"] });
+    const { currentUser } = renderAdminApp("/users/user-1");
+    const makeCode = async (buttonName: string) => {
+      await currentUser.click(await screen.findByRole("button", { name: buttonName }));
+      await currentUser.click((await findDialog()).getByRole("button", { name: "Make a setup code" }));
+    };
+    await makeCode("Make a setup code");
+    expect(await screen.findByText("aaaa-bbbb-cccc-0001")).toBeVisible();
+    await makeCode("Make a new code");
+    expect(await screen.findByText("aaaa-bbbb-cccc-0002")).toBeVisible();
+    expect(screen.queryByText("aaaa-bbbb-cccc-0001")).not.toBeInTheDocument();
+  });
+
+  it("keeps the role when the setup code could not be made, and says so", async () => {
+    playUser();
+    answerRequest("post", `${USER_PATH}/setup-code`, () => makeProblem(500, "internal_error"));
+    const { currentUser } = renderAdminApp("/users/user-1");
+    await currentUser.click(await screen.findByRole("checkbox", { name: "Admin" }));
+    await currentUser.click(screen.getByRole("button", { name: "Change the roles" }));
+    await currentUser.click((await findDialog()).getByRole("button", { name: "Change the roles" }));
+    expect(await screen.findByRole("button", { name: "Make a setup code" })).toBeVisible();
+    expect(await screen.findByText(/The shop has a problem right now/)).toBeVisible();
+  });
+
+  it("offers no setup code to those who do not need one", async () => {
+    const { codeRequests } = playUser({ roles: ["customer"], has_second_step: true });
+    const { currentUser } = renderAdminApp("/users/user-1");
+    await currentUser.click(await screen.findByRole("checkbox", { name: "Admin" }));
+    await currentUser.click(screen.getByRole("button", { name: "Change the roles" }));
+    await currentUser.click((await findDialog()).getByRole("button", { name: "Change the roles" }));
+    expect(await screen.findByText("The roles are changed")).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Setup code" })).not.toBeInTheDocument();
+    expect(codeRequests).toHaveLength(0);
   });
 
   it("wants at least one role", async () => {

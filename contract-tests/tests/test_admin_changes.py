@@ -36,7 +36,7 @@ def test_every_change_has_one_record(shop_contract, shop_data, admin_client, new
         recorded_operations.add(operation_id)
         return answer
 
-    secret_text = new_admin.call_operation("adminStartTwoFactorSetup")["secret"]
+    secret_text = shop_data.start_second_step(new_admin)
     confirmation = call("adminConfirmTwoFactorSetup", "admin.second_step_set_up", body={"code": make_time_code(secret_text)})
     second_session, third_session = (enter_password(shop_contract, new_admin.user["email"], CUSTOMER_PASSWORD) for _ in range(2))
     call("adminVerifyTwoFactorCode", "admin.signed_in", client=second_session, body={"code": make_time_code(secret_text, 1)})
@@ -63,6 +63,7 @@ def test_every_change_has_one_record(shop_contract, shop_data, admin_client, new
     call("adminBlockUser", "user.blocked", user_path, body={"reason": "Test"})
     call("adminUnblockUser", "user.unblocked", user_path)
     call("adminSetUserRoles", "user.roles_changed", user_path, body={"roles": ["admin"]})
+    call("adminCreateSetupCode", "user.setup_code_created", user_path, expect=201)
 
     try:
         record_count = len(list_actions())

@@ -88,7 +88,7 @@ def set_up_second_step(shop_contract, shop_data) -> tuple[ApiClient, str, list[s
     """A new admin with an authenticator app: a session that waits for a code, the secret and the recovery codes."""
     new_admin = shop_data.register_admin()
     first_session = enter_password(shop_contract, new_admin.user["email"], CUSTOMER_PASSWORD)
-    secret_text = first_session.call_operation("adminStartTwoFactorSetup")["secret"]
+    secret_text = shop_data.start_second_step(first_session)
     confirmation = first_session.call_operation("adminConfirmTwoFactorSetup", body={"code": make_time_code(secret_text)})
     return enter_password(shop_contract, new_admin.user["email"], CUSTOMER_PASSWORD), secret_text, confirmation["recovery_codes"]
 
@@ -102,7 +102,25 @@ def test_the_password_alone_opens_nothing(shop_contract):
             body_options = {"body": {}} if "requestBody" in operation.raw_definition else {}
             waiting_session.expect_problem(403, "second_step_required", operation.operation_id, path_values, **body_options)
     # Nor does it replace the authenticator app.
-    waiting_session.expect_problem(409, "invalid_state", "adminStartTwoFactorSetup")
+    waiting_session.expect_problem(409, "invalid_state", "adminStartTwoFactorSetup", body={"setup_code": "any"})
+
+
+def test_a_new_admin_needs_the_setup_code(shop_contract, shop_data):
+    session = enter_password(shop_contract, shop_data.register_admin().user["email"], CUSTOMER_PASSWORD)
+
+    def refuse_code(setup_code: str) -> None:
+        body = {"setup_code": setup_code}
+        session.expect_problem(422, "validation_failed", "adminStartTwoFactorSetup", body=body, field_errors={"setup_code": "invalid_code"})
+
+    refuse_code("aaaa-bbbb-cccc-dddd")
+    first_code, second_code = (shop_data.create_setup_code(session.user["id"]) for _ in range(2))
+    refuse_code(first_code)
+    secret_text = session.call_operation("adminStartTwoFactorSetup", body={"setup_code": second_code})["secret"]
+    with open_connection() as connection, connection.cursor() as cursor:
+        cursor.execute("select code_hash from admin_setup_codes where user_id = %s", (session.user["id"],))
+        assert cursor.fetchone()[0] == hashlib.sha256(second_code.replace("-", "").encode()).hexdigest()
+    session.call_operation("adminConfirmTwoFactorSetup", body={"code": make_time_code(secret_text)})
+    shop_data.admin_client.expect_problem(409, "invalid_state", "adminCreateSetupCode", {"user_id": session.user["id"]})
 
 
 def test_a_code_sent_twice_at_once_works_once(shop_contract, shop_data):

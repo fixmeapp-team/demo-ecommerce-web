@@ -38,6 +38,8 @@ use Modules\UserAccount\Enums\RoleCode;
  * @property Carbon|null $blocked_at Set while an admin keeps the account out.
  * @property string|null $blocked_reason
  * @property-read Collection<int, AccountRole> $accountRoles
+ * @property-read TwoFactorSecret|null $twoFactorSecret
+ * @property-read AdminSetupCode|null $setupCode
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -111,6 +113,22 @@ final class UserAccount extends BaseModel implements AuthenticatableContract, Au
     public function recoveryCodes(): HasMany
     {
         return $this->hasMany(RecoveryCode::class, 'user_id');
+    }
+
+    /**
+     * @return HasOne<AdminSetupCode, $this>
+     */
+    public function setupCode(): HasOne
+    {
+        return $this->hasOne(AdminSetupCode::class, 'user_id');
+    }
+
+    /**
+     * Whether an authenticator app is set up. One that somebody has only started to set up does not count.
+     */
+    public function hasSecondStep(): bool
+    {
+        return $this->twoFactorSecret?->confirmed_at !== null;
     }
 
     public function isBlocked(): bool

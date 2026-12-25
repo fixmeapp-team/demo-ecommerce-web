@@ -55,6 +55,7 @@ Run in this order. Every backend uses these exact names.
 | 19 | `2026_12_07_000016_add_country_to_markets_table` | `markets.country_code` |
 | 20 | `2026_12_07_000017_add_market_to_orders_table` | `orders.market_id`, `order_items.name` as plain text |
 | 21 | `2026_12_07_000018_drop_shop_settings_table` | drops `shop_settings` |
+| 22 | `2026_12_07_000019_create_admin_setup_codes_table` | `admin_setup_codes` |
 
 Numbers 1–3 are Laravel's defaults with UUID user ids. Tickets #6–#10 add numbers 4–10, #69 number 11, #70 number 12, #73 number 13, #75 number 14, #79 number 15, #80 number 16, #81 number 17, #82 number 18 and #83 numbers 19 and 20.
 
@@ -130,6 +131,19 @@ One row per admin who has an authenticator app, or has started to set one up.
 | timestamps | | | |
 
 Unique: (`user_id`, `code_hash`).
+
+### admin_setup_codes (#98)
+
+One row per admin who may set up an authenticator app, until the setup is finished.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| user_id | char(36) | no | primary key; → `users.id`, `ON DELETE CASCADE` |
+| code_hash | varchar(64) | no | made like the one of `recovery_codes`, see rule 11 |
+| expires_at | timestamp | no | 24 hours after the code was made |
+| timestamps | | | |
+
+Finishing the setup deletes the row, in the transaction that sets `two_factor_secrets.confirmed_at`, and fails when there is none. A new code deletes a secret that is not confirmed. Each of these steps first locks the row of the user.
 
 ### admin_changes (#70)
 

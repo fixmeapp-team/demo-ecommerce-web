@@ -29,6 +29,7 @@ Route::middleware('admin')->prefix('admin/users')->name('admin.users.')->group(f
         Route::post('{user_id}/block', [AdminUserController::class, 'blockUser'])->whereUuid('user_id')->name('block');
         Route::post('{user_id}/unblock', [AdminUserController::class, 'unblockUser'])->whereUuid('user_id')->name('unblock');
         Route::put('{user_id}/roles', [AdminUserController::class, 'changeRoles'])->whereUuid('user_id')->name('roles');
+        Route::post('{user_id}/setup-code', [AdminUserController::class, 'createSetupCode'])->whereUuid('user_id')->name('setup-code');
     });
 });
 

@@ -113,7 +113,8 @@ export function useSessionActions() {
       showSession(adminSession);
       return adminSession;
     },
-    startSetup: () => readAnswer(shopApi.POST("/v1/admin/session/two-factor-setup")),
+    startSetup: (setupCode: string) =>
+      readAnswer(shopApi.POST("/v1/admin/session/two-factor-setup", { body: { setup_code: setupCode } })),
     /** Call `showSession` with the answer's session after the recovery codes were shown. */
     confirmSetup: (timeCode: string) =>
       readAnswer(shopApi.POST("/v1/admin/session/two-factor-setup/confirm", { body: { code: timeCode } })),

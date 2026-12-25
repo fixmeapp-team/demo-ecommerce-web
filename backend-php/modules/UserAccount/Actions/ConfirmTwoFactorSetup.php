@@ -5,14 +5,12 @@ declare(strict_types=1);
 namespace Modules\UserAccount\Actions;
 
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Modules\UserAccount\Enums\SignInStep;
 use Modules\UserAccount\Exceptions\InvalidSignInStepException;
 use Modules\UserAccount\Models\AdminSession;
-use Modules\UserAccount\Models\RecoveryCode;
 use Modules\UserAccount\Models\UserAccount;
 use Modules\UserAccount\Services\AdminChangeLog;
-use Modules\UserAccount\Services\Base32Text;
+use Modules\UserAccount\Services\OneTimeCode;
 
 /**
  * Finishes the setup with a first code, which proves that the app has the
@@ -21,9 +19,6 @@ use Modules\UserAccount\Services\Base32Text;
 final class ConfirmTwoFactorSetup
 {
     private const int RECOVERY_CODE_COUNT = 10;
-
-    /** 80 bits: too many to guess, even for someone who has read the hashes. */
-    private const int RECOVERY_CODE_LENGTH = 10;
 
     public function __construct(
         private readonly CheckTimeCode $checkTimeCode,
@@ -44,16 +39,19 @@ final class ConfirmTwoFactorSetup
         $this->checkTimeCode->execute($userAccount, $adminSession, $twoFactorSecret, $typedCode);
 
         return DB::transaction(function () use ($userAccount, $adminSession, $twoFactorSecret): array {
+            UserAccount::query()->lockForUpdate()->findOrFail($userAccount->id);
+
             // Only the secret that the code was checked with: somebody may have started the setup again meanwhile.
-            if (! $twoFactorSecret->confirmSecret()) {
+            // The setup code is used up here and not at the start, so that a closed page does not cost a new one.
+            if (! $twoFactorSecret->confirmSecret() || $userAccount->setupCode()->delete() !== 1) {
                 throw new InvalidSignInStepException;
             }
 
             $userAccount->recoveryCodes()->delete();
-            $plainCodeItems = array_map($this->makePlainCode(...), range(1, self::RECOVERY_CODE_COUNT));
+            $plainCodeItems = array_map(static fn (): string => OneTimeCode::make(), range(1, self::RECOVERY_CODE_COUNT));
 
             foreach ($plainCodeItems as $plainCode) {
-                $userAccount->recoveryCodes()->create(['code_hash' => RecoveryCode::hashCode($plainCode)]);
+                $userAccount->recoveryCodes()->create(['code_hash' => OneTimeCode::hash($plainCode)]);
             }
 
             $adminSession->completeSignIn();
@@ -61,10 +59,5 @@ final class ConfirmTwoFactorSetup
 
             return $plainCodeItems;
         });
-    }
-
-    private function makePlainCode(): string
-    {
-        return implode('-', str_split(Str::lower(Base32Text::encode(random_bytes(self::RECOVERY_CODE_LENGTH))), 4));
     }
 }

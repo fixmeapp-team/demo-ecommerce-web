@@ -12,6 +12,7 @@ use Modules\UserAccount\Actions\StartTwoFactorSetup;
 use Modules\UserAccount\Actions\UseRecoveryCode;
 use Modules\UserAccount\Actions\VerifySecondStep;
 use Modules\UserAccount\Http\Requests\RecoveryCodeRequest;
+use Modules\UserAccount\Http\Requests\SetupCodeRequest;
 use Modules\UserAccount\Http\Requests\TimeCodeRequest;
 use Modules\UserAccount\Http\Resources\AdminSessionResource;
 use Modules\UserAccount\Models\AdminSession;
@@ -28,10 +29,10 @@ final class TwoFactorController extends BaseController
     /** These answers hold secrets, which nothing on the way may keep. */
     private const array NO_STORE_HEADER = ['Cache-Control' => 'no-store'];
 
-    public function startSetup(Request $request, StartTwoFactorSetup $startSetup): JsonResponse
+    public function startSetup(SetupCodeRequest $codeRequest, StartTwoFactorSetup $startSetup): JsonResponse
     {
-        [$userAccount, $adminSession] = $this->readSignIn($request);
-        $secretText = $startSetup->execute($userAccount, $adminSession);
+        [$userAccount, $adminSession] = $this->readSignIn($codeRequest);
+        $secretText = $startSetup->execute($userAccount, $adminSession, $codeRequest->validated('setup_code'));
 
         return new JsonResponse([
             'secret' => $secretText,

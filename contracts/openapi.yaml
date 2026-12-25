@@ -1086,8 +1086,21 @@ paths:
       description: |
         Makes the secret for the authenticator app. It is shown in this answer only.
         Starting again replaces it. Only while `next_step` is `two_factor_setup`.
+
+        Needs the setup code that another admin has made with
+        `POST /v1/admin/users/{user_id}/setup-code`: the password alone opens no setup. The code
+        works until the setup is finished, for 24 hours at most. Wrong codes count like wrong
+        codes of `POST /v1/admin/session/two-factor-code`.
       security:
         - adminSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TwoFactorSetupRequest"
+            example:
+              setup_code: k7qa-2mzp-x4bd-hw5c
       responses:
         "200":
           description: Done.
@@ -1098,12 +1111,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TwoFactorSetup"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/AdminSessionForbidden"
         "409":
           $ref: "#/components/responses/WrongSignInStep"
+        "422":
+          $ref: "#/components/responses/InvalidSignInCode"
+        "429":
+          $ref: "#/components/responses/RateLimited"
         "500":
           $ref: "#/components/responses/InternalError"
   /v1/admin/session/two-factor-setup/confirm:
@@ -1113,7 +1132,8 @@ paths:
       summary: Finish setting up the authenticator app
       description: |
         A code from the app proves that the setup worked, and completes the session. The
-        answer has ten recovery codes, which are not shown again.
+        answer has ten recovery codes, which are not shown again. The setup code no longer
+        works then. Answers `409` when a new setup code was made since the start.
       security:
         - adminSession: []
       requestBody:
@@ -1437,7 +1457,8 @@ paths:
       summary: Replace the roles of a user
       description: |
         Takes the full list, and works at once. The same list again changes nothing. A new
-        admin sets up the second step at the first sign-in. Admins cannot remove their own
+        admin sets up the second step at the first sign-in, and needs a setup code for it, see
+        `POST /v1/admin/users/{user_id}/setup-code`. Admins cannot remove their own
         `admin` role, so there is always at least one.
 
         Needs the password of the last 5 minutes, see `POST /v1/admin/session/confirm-password`.
@@ -1472,6 +1493,44 @@ paths:
           $ref: "#/components/responses/InvalidUserState"
         "422":
           $ref: "#/components/responses/UserRolesInvalid"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/admin/users/{user_id}/setup-code:
+    post:
+      tags: [Admin users]
+      operationId: adminCreateSetupCode
+      summary: Make a setup code for a new admin
+      description: |
+        A new admin needs this code once, after the password, to set up the authenticator app.
+        It is shown in this answer only, and works for 24 hours. Pass it on in another way than
+        the password, such as by phone. A new code replaces the old one, and ends a setup that
+        was started with it.
+
+        Refused for users who are not admins, and for admins who have an authenticator app.
+
+        Needs the password of the last 5 minutes, see `POST /v1/admin/session/confirm-password`.
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "201":
+          description: Created.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SetupCode"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/RecentPasswordForbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/InvalidUserState"
         "500":
           $ref: "#/components/responses/InternalError"
   /v1/admin/markets:
@@ -2566,8 +2625,8 @@ components:
     InvalidSignInCode:
       description: |
         Code `validation_failed`. Field error codes: `required`, `invalid_type`,
-        `invalid_format` (`code` is not six digits), `too_long` (`recovery_code`),
-        `invalid_code` (wrong or already used).
+        `invalid_format` (`code` is not six digits), `too_long` (`recovery_code`,
+        `setup_code`), `invalid_code` (wrong, too old or already used).
       content:
         application/problem+json:
           schema:
@@ -3002,13 +3061,17 @@ components:
       allOf:
         - $ref: "#/components/schemas/User"
         - type: object
-          required: [blocked_at, blocked_reason, order_count]
+          required: [blocked_at, blocked_reason, has_second_step, order_count]
           properties:
             blocked_at:
               $ref: "#/components/schemas/NullableTimestamp"
             blocked_reason:
               type: [string, "null"]
               description: For admins only. The user does not see it.
+            has_second_step:
+              type: boolean
+              description: |
+                Whether an authenticator app is set up. An admin without one needs a setup code.
             order_count:
               type: integer
               minimum: 0
@@ -3207,7 +3270,8 @@ components:
           description: |
             `product.created`, `product.updated`, `product.deleted`, the same for `category`,
             `order.shipped`, `order.delivered`, `order.canceled`, `user.blocked`,
-            `user.unblocked`, `user.roles_changed`, `market.updated`. About an admin's sign-in:
+            `user.unblocked`, `user.roles_changed`, `user.setup_code_created`, `market.updated`.
+            About an admin's sign-in:
             `admin.signed_in`, `admin.signed_out`, `admin.sign_in_failed`,
             `admin.recovery_code_used` (signed in with it), `admin.second_step_set_up` (the
             first sign-in), `admin.second_step_reset`, `admin.password_refused` (wrong when
@@ -3270,6 +3334,25 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/AdminChange"
+    SetupCode:
+      type: object
+      required: [setup_code, expires_at]
+      properties:
+        setup_code:
+          type: string
+          description: Never shown again. Capitals, spaces and dashes do not matter.
+          examples: [k7qa-2mzp-x4bd-hw5c]
+        expires_at:
+          $ref: "#/components/schemas/Timestamp"
+    TwoFactorSetupRequest:
+      type: object
+      required: [setup_code]
+      additionalProperties: false
+      properties:
+        setup_code:
+          type: string
+          minLength: 1
+          maxLength: 100
     TwoFactorSetup:
       type: object
       required: [secret, otpauth_uri]

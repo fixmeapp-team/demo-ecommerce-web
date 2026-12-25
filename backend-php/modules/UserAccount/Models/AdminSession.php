@@ -84,7 +84,7 @@ final class AdminSession extends PersonalAccessToken
     {
         return match (true) {
             $this->isComplete() => null,
-            $userAccount->twoFactorSecret?->confirmed_at !== null => SignInStep::TwoFactorCode,
+            $userAccount->hasSecondStep() => SignInStep::TwoFactorCode,
             default => SignInStep::TwoFactorSetup,
         };
     }

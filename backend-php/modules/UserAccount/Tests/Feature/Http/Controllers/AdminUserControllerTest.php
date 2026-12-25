@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Modules\UserAccount\Database\Factories\UserAccountFactory;
@@ -37,7 +38,7 @@ it('shows a user without anything secret', function () {
         'id' => $this->customerAccount->id, 'username' => 'an.nguyen', 'first_name' => 'An', 'middle_name' => 'Văn', 'last_name' => 'Nguyễn',
         'email' => 'an@example.com', 'phone' => '+84901234567', 'phone_country_code' => 'VN', 'roles' => ['customer'],
         'created_at' => $this->customerAccount->created_at->toIso8601ZuluString(), 'updated_at' => $this->customerAccount->updated_at->toIso8601ZuluString(),
-        'blocked_at' => null, 'blocked_reason' => null, 'order_count' => 0,
+        'blocked_at' => null, 'blocked_reason' => null, 'has_second_step' => false, 'order_count' => 0,
     ]);
     $this->getJson('/v1/admin/users/'.Str::uuid7())->assertNotFound()->assertJsonPath('code', 'not_found');
 });
@@ -135,6 +136,50 @@ it('changes roles, which works at once', function () {
     $this->getJson('/v1/admin/users')->assertForbidden();
 });
 
+describe('the setup code of a new admin', function () {
+    beforeEach(function () {
+        $this->newAdmin = UserAccount::factory()->asAdmin()->create(['email' => 'new@example.com']);
+    });
+
+    it('is shown once and opens the setup', function () {
+        $this->freezeSecond();
+        $codeResponse = changeUser($this->newAdmin, 'setup-code')->assertCreated()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonPath('expires_at', now()->addDay()->toIso8601ZuluString());
+        $setupCode = $codeResponse->json('setup_code');
+
+        expect($setupCode)->toMatch('/^([a-z2-7]{4}-){3}[a-z2-7]{4}$/')
+            ->and(json_encode([DB::table('admin_setup_codes')->get(), DB::table('admin_changes')->get()]))->not->toContain($setupCode)
+            ->and(AdminChange::query()->sole())
+            ->action->toBe('user.setup_code_created')->admin_id->toBe($this->adminAccount->id)->target_id->toBe($this->newAdmin->id);
+
+        $cookieText = readSessionCookie(signInAdmin('new@example.com'));
+        $secretText = callWithCookie($cookieText, 'POST', '/v1/admin/session/two-factor-setup', ['setup_code' => $setupCode])->assertOk()->json('secret');
+        callWithCookie($cookieText, 'POST', '/v1/admin/session/two-factor-setup/confirm', ['code' => makeTimeCode($secretText)])->assertOk();
+        callWithCookie($cookieText, 'GET', "/v1/admin/users/{$this->newAdmin->id}")->assertJsonPath('has_second_step', true);
+    });
+
+    it('is not made for somebody who does not need it', function () {
+        changeUser($this->customerAccount, 'setup-code')->assertConflict()->assertJsonPath('detail', 'The user is not an admin.');
+
+        $this->newAdmin->twoFactorSecret()->create(['encrypted_secret' => 'any', 'confirmed_at' => now()]);
+        changeUser($this->newAdmin, 'setup-code')->assertConflict()
+            ->assertJsonPath('code', 'invalid_state')
+            ->assertJsonPath('detail', 'The admin has an authenticator app already.');
+        $this->assertDatabaseCount('admin_setup_codes', 0);
+        $this->assertDatabaseCount('admin_changes', 0);
+        $this->postJson('/v1/admin/users/'.Str::uuid7().'/setup-code')->assertNotFound();
+    });
+
+    it('is gone with the admin role', function () {
+        changeUser($this->newAdmin, 'setup-code')->assertCreated();
+        changeUser($this->newAdmin, 'roles', ['roles' => ['admin', 'customer']])->assertOk();
+        $this->assertDatabaseCount('admin_setup_codes', 1);
+        changeUser($this->newAdmin, 'roles', ['roles' => ['customer']])->assertOk();
+        $this->assertDatabaseCount('admin_setup_codes', 0);
+    });
+});
+
 it('refuses wrong roles', function (mixed $roleItems, string $fieldPath, string $errorCode) {
     changeUser($this->customerAccount, 'roles', ['roles' => $roleItems])
         ->assertUnprocessable()->assertJsonPath('errors.0.field', $fieldPath)->assertJsonPath('errors.0.code', $errorCode);
@@ -148,7 +193,7 @@ it('refuses wrong roles', function (mixed $roleItems, string $fieldPath, string 
 
 it('asks for the password again after five minutes', function () {
     $this->travel(6)->minutes();
-    $changeItems = [['block', ['reason' => 'Fraud']], ['unblock', []], ['roles', ['roles' => ['admin']]]];
+    $changeItems = [['block', ['reason' => 'Fraud']], ['unblock', []], ['roles', ['roles' => ['admin']]], ['setup-code', []]];
 
     foreach ($changeItems as [$stepName, $bodyMap]) {
         changeUser($this->customerAccount, $stepName, $bodyMap)->assertForbidden()->assertJsonPath('code', 'password_confirmation_required');
@@ -175,7 +220,7 @@ it('ends the session when the password is guessed', function () {
 it('is for admins only', function () {
     $userPath = "/v1/admin/users/{$this->customerAccount->id}";
 
-    foreach ([['GET', '/v1/admin/users'], ['GET', $userPath], ['POST', "{$userPath}/block"], ['POST', "{$userPath}/unblock"], ['PUT', "{$userPath}/roles"]] as [$httpMethod, $urlPath]) {
+    foreach ([['GET', '/v1/admin/users'], ['GET', $userPath], ['POST', "{$userPath}/block"], ['POST', "{$userPath}/unblock"], ['PUT', "{$userPath}/roles"], ['POST', "{$userPath}/setup-code"]] as [$httpMethod, $urlPath]) {
         expectAdminsOnly($httpMethod, $urlPath);
     }
 

@@ -23,6 +23,7 @@ export type OrderStatus = ContractSchemas["OrderStatus"];
 export type PlaceOrderRequest = ContractSchemas["PlaceOrderRequest"];
 export type AdminSession = ContractSchemas["AdminSession"];
 export type AdminUser = ContractSchemas["AdminUser"];
+export type SetupCode = ContractSchemas["SetupCode"];
 export type AdminChange = ContractSchemas["AdminChange"];
 export type AdminProduct = ContractSchemas["AdminProduct"];
 export type ProductListing = ContractSchemas["ProductListing"];

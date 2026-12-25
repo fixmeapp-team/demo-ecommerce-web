@@ -24,6 +24,7 @@ final class AdminUserResource extends BaseResource
             ...(new UserAccountResource($this->resource))->toArray($request),
             'blocked_at' => $this->formatTimestamp($this->resource->blocked_at),
             'blocked_reason' => $this->resource->blocked_reason,
+            'has_second_step' => $this->resource->hasSecondStep(),
             'order_count' => $this->resource->orderCount,
         ];
     }

@@ -46,6 +46,7 @@ return [
         'already_taken' => 'The :attribute is there more than once.',
         'invalid_code' => 'The code is wrong or was already used. Wait for the next one.',
         'invalid_recovery_code' => 'The recovery code is wrong or was already used.',
+        'invalid_setup_code' => 'The setup code is wrong or no longer works. Ask another admin for a new one.',
         'invalid_phone' => 'The :attribute must be a phone number in international format, such as +84901234567.',
         'not_changeable' => 'The :attribute of a market cannot be changed.',
         'missing_default_language' => 'The :attribute needs a text in the default language of the shop.',
@@ -72,6 +73,8 @@ return [
         'already_blocked' => 'The user is already blocked.',
         'not_blocked' => 'The user is not blocked.',
         'own_admin_role' => 'You cannot remove your own admin role.',
+        'not_admin' => 'The user is not an admin.',
+        'has_second_step' => 'The admin has an authenticator app already.',
     ],
     'order_state' => [
         'current' => [

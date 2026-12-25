@@ -1,17 +1,20 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { ChangesLink } from "@/features/admin-change/ChangesLink";
 import { useAdminSession } from "@/features/admin-session/admin-session-api";
-import { hasProblemCode } from "@/shared/api/api-problem";
-import type { AdminUser } from "@/shared/api/contract-models";
+import { describeProblem, hasProblemCode } from "@/shared/api/api-problem";
+import type { AdminUser, SetupCode } from "@/shared/api/contract-models";
 import { NotFoundMessage } from "@/shared/components/NotFoundMessage";
 import { PageHeading } from "@/shared/components/PageHeading";
 import { LoadingState, ProblemState } from "@/shared/components/PageState";
+import { showToast } from "@/shared/components/toast-store";
 import { formatPhoneNumber } from "@/shared/form/phone-number";
 import { formatDateTime, formatNumber, formatPersonName } from "@/shared/format/format-value";
 import { useLanguage } from "@/shared/language/use-language";
-import { useAdminUser } from "./admin-user-api";
+import { needsSetupCode, useAdminUser, useAdminUserActions } from "./admin-user-api";
 import { BlockSection } from "./BlockSection";
 import { RoleForm } from "./RoleForm";
+import { SetupCodeSection } from "./SetupCodeSection";
 import { UserStatusBadge } from "./UserStatusBadge";
 
 export function AdminUserPage() {
@@ -31,6 +34,18 @@ type AdminUserDetailsProps = { shownUser: AdminUser };
 function AdminUserDetails({ shownUser }: AdminUserDetailsProps) {
   const { texts, languageCode } = useLanguage();
   const { adminSession } = useAdminSession();
+  const { createSetupCode } = useAdminUserActions(shownUser.id);
+  const [setupCode, setSetupCode] = useState<SetupCode | null>(null);
+  const createCode = async () => {
+    // Whatever happens, the last code is no longer sure to work.
+    setSetupCode(null);
+    setSetupCode(await createSetupCode());
+  };
+  // The role is given already, and its dialog is gone: the button of the section is still there.
+  const welcomeAdmin = () =>
+    createCode().catch((thrownError: unknown) =>
+      showToast(describeProblem(thrownError, texts), { isProblem: true }),
+    );
   const isOwnAccount = adminSession?.user.id === shownUser.id;
   const { username, email, phone, order_count: orderCount } = shownUser;
   const detailItems = [
@@ -69,7 +84,15 @@ function AdminUserDetails({ shownUser }: AdminUserDetailsProps) {
         </section>
         <div className="flex flex-col gap-6">
           <BlockSection isOwnAccount={isOwnAccount} shownUser={shownUser} />
-          <RoleForm key={shownUser.roles.join()} isOwnAccount={isOwnAccount} shownUser={shownUser} />
+          {needsSetupCode(shownUser) && (
+            <SetupCodeSection createCode={createCode} setupCode={setupCode} shownUser={shownUser} />
+          )}
+          <RoleForm
+            key={shownUser.roles.join()}
+            isOwnAccount={isOwnAccount}
+            shownUser={shownUser}
+            onNewAdmin={welcomeAdmin}
+          />
         </div>
       </div>
     </>

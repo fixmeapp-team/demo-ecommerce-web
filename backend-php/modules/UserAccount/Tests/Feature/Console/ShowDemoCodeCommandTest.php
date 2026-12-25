@@ -11,7 +11,7 @@ beforeEach(function () {
     $this->withHeaders(['Origin' => ADMIN_APP_ORIGIN]);
     $this->adminAccount = UserAccount::factory()->asAdmin()->create(['email' => 'boss@example.com', 'username' => 'boss']);
     $this->cookieText = readSessionCookie(signInAdmin());
-    $this->secretText = callWithCookie($this->cookieText, 'POST', '/v1/admin/session/two-factor-setup')->json('secret');
+    $this->secretText = startSecondStepSetup($this->cookieText, test()->adminAccount)->json('secret');
     callWithCookie($this->cookieText, 'POST', '/v1/admin/session/two-factor-setup/confirm', ['code' => makeTimeCode($this->secretText)])->assertOk();
 });
 

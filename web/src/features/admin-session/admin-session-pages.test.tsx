@@ -39,6 +39,12 @@ async function enterPassword(currentUser: CurrentUser) {
   await currentUser.type(screen.getByLabelText("Password"), "a-good-password{Enter}");
 }
 
+const answerSetup = () =>
+  answerRequest("post", `${SESSION_PATH}/two-factor-setup`, {
+    secret: "JBSWY3DPEHPK3PXP",
+    otpauth_uri: "otpauth://totp/Shop:admin?secret=JBSWY3DPEHPK3PXP",
+  });
+
 const findOverview = () => screen.findByRole("heading", { name: "Overview" });
 
 beforeEach(() => {
@@ -99,18 +105,16 @@ describe("signing in", () => {
   it("sets up the second step first, and shows the recovery codes once", async () => {
     const { moveTo } = playSignIn("two_factor_setup");
     const recoveryCodes = Array.from({ length: 10 }, (_, codeIndex) => `aaaa-bbbb-cccc-000${codeIndex}`);
-    answerRequest("post", `${SESSION_PATH}/two-factor-setup`, {
-      secret: "JBSWY3DPEHPK3PXP",
-      otpauth_uri: "otpauth://totp/Shop:admin?secret=JBSWY3DPEHPK3PXP",
-    });
+    const setupRequests = answerSetup();
     answerRequest("post", `${SESSION_PATH}/two-factor-setup/confirm`, () => {
       moveTo(null);
       return HttpResponse.json({ session: makeAdminSession(), recovery_codes: recoveryCodes });
     });
     const { container, currentUser } = renderAdminApp("/");
     await enterPassword(currentUser);
-    await currentUser.click(await screen.findByRole("button", { name: "Show the QR code" }));
+    await currentUser.type(await screen.findByLabelText("Setup code"), " k7qa-2mzp-x4bd-hw5c {Enter}");
     expect(await screen.findByRole("img", { name: "QR code for the authenticator app" })).toBeVisible();
+    expect(await setupRequests[0]?.json()).toEqual({ setup_code: "k7qa-2mzp-x4bd-hw5c" });
     expect(screen.getByText("JBSW Y3DP EHPK 3PXP")).toBeVisible();
     expect(await findAccessibilityProblems(container)).toEqual([]);
     await currentUser.type(screen.getByLabelText("Code from your authenticator app"), "123456{Enter}");
@@ -121,6 +125,37 @@ describe("signing in", () => {
     await currentUser.click(openButton);
     expect(await findOverview()).toBeVisible();
     expect(screen.queryByText("aaaa-bbbb-cccc-0009")).not.toBeInTheDocument();
+  });
+
+  it("shows no QR code without the right setup code", async () => {
+    playSignIn("two_factor_setup");
+    const setupRequests = answerRequest("post", `${SESSION_PATH}/two-factor-setup`, () =>
+      makeProblem(422, "validation_failed", { fieldCodes: { setup_code: "invalid_code" } }),
+    );
+    const { currentUser } = renderAdminApp("/");
+    await enterPassword(currentUser);
+    const codeInput = await screen.findByLabelText("Setup code");
+    await currentUser.type(codeInput, "{Enter}");
+    expect(codeInput).toBeInvalid();
+    expect(setupRequests).toHaveLength(0);
+    await currentUser.type(codeInput, "aaaa-bbbb{Enter}");
+    await waitFor(() => expect(codeInput).toHaveAccessibleDescription("setup_code is invalid_code"));
+    expect(codeInput).toHaveValue("aaaa-bbbb");
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("asks for the setup code again when another admin has made a new one", async () => {
+    playSignIn("two_factor_setup");
+    answerSetup();
+    answerRequest("post", `${SESSION_PATH}/two-factor-setup/confirm`, () =>
+      makeProblem(409, "invalid_state"),
+    );
+    const { currentUser } = renderAdminApp("/");
+    await enterPassword(currentUser);
+    await currentUser.type(await screen.findByLabelText("Setup code"), "k7qa-2mzp-x4bd-hw5c{Enter}");
+    await currentUser.type(await screen.findByLabelText("Code from your authenticator app"), "123456{Enter}");
+    expect(await screen.findByLabelText("Setup code")).toHaveValue("");
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 
   it("keeps the password step done after a wrong code", async () => {
