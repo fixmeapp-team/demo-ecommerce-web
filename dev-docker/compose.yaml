@@ -193,12 +193,12 @@ services:
         exec sleep infinity
 
   # Runs once and exits: ./dev contract-test php. The profile keeps it out of ./dev up.
-  contract-tests:
+  testing-contract:
     profiles: [tools]
     build:
-      context: ../contract-tests
+      context: ../testing-contract
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
-    working_dir: /workspace/contract-tests
+    working_dir: /workspace/testing-contract
     volumes:
       - ..:/workspace:ro
     environment:
@@ -215,8 +215,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-demo}
 
   # Runs once and exits: ./dev e2e php. Serves its own builds of both web apps and opens them
-  # in the image's browser. The version must be the one of @playwright/test in web/package.json.
-  e2e:
+  # in the image's browser. The version must be the one of @playwright/test in testing-e2e/package.json.
+  testing-e2e:
     profiles: [tools]
     image: mcr.microsoft.com/playwright:v1.63.0-noble
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
@@ -225,7 +225,7 @@ services:
     # Shares the backend's network, so that the backend is on localhost like the apps:
     # browsers send the admin session cookie only within one site.
     network_mode: "service:${E2E_BACKEND:-backend-php}"
-    working_dir: /workspace/web
+    working_dir: /workspace/testing-e2e
     volumes:
       - ..:/workspace
     environment:

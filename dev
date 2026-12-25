@@ -127,7 +127,8 @@ action_install() {
     backend-php) in_service backend-php no composer install --no-interaction ;;
     backend-rust) in_service backend-rust no cargo fetch ;;
     backend-go) in_service backend-go no go mod download ;;
-    web) in_service web no npm install ;;
+    # The end-to-end tests are a project of their own, with the tools of the web container.
+    web) in_service web no sh -c 'npm install && npm --prefix ../testing-e2e install' ;;
   esac
 }
 
@@ -137,7 +138,8 @@ action_update() {
     backend-php) in_service backend-php no composer update --no-interaction ;;
     backend-rust) in_service backend-rust no cargo update ;;
     backend-go) in_service backend-go no sh -c 'go get -u ./... && go mod tidy' ;;
-    web) in_service web no npm update ;;
+    # Playwright stays: its version is fixed to the one of the image in dev-docker/compose.yaml.
+    web) in_service web no sh -c 'npm update && npm --prefix ../testing-e2e update' ;;
   esac
 }
 
@@ -158,7 +160,7 @@ action_lint() {
     backend-php) in_service backend-php no composer lint ;;
     backend-rust) in_service backend-rust no sh -c 'cargo fmt --check && cargo clippy -- -D warnings' ;;
     backend-go) in_service backend-go no sh -c 'test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }; go vet ./...' ;;
-    web) in_service web no npm run lint --if-present ;;
+    web) in_service web no sh -c 'npm run lint && npm --prefix ../testing-e2e run lint' ;;
   esac
 }
 
@@ -213,7 +215,7 @@ Workflows (on all scaffolded projects, or the ones named)
                            test rows to its database; BASE_URL=<url> tests another server
   e2e [backend] [playwright arguments]
                            Test the web app in a browser against a running backend (default: php).
-                           Report in web/e2e/report; BASE_URL=<url> tests against another server
+                           Report in testing-e2e/report; BASE_URL=<url> tests against another server
   new <project>            Scaffold a project: php, rust, go or web
   env                      Create dev-docker/.env from .env.example
 EOF
@@ -351,7 +353,7 @@ cmd_contract_test() {
   [ -t 0 ] && [ -t 1 ] || tty_flag=(-T)
   # Another server has its own database, which this machine cannot look into.
   [ -z "${BASE_URL:-}" ] || target_env=(-e "BASE_URL=$BASE_URL" -e DB_HOST=)
-  compose run --rm --build "${tty_flag[@]}" "${target_env[@]}" contract-tests pytest "$@"
+  compose run --rm --build "${tty_flag[@]}" "${target_env[@]}" testing-contract pytest "$@"
 }
 
 cmd_e2e() {
@@ -366,8 +368,10 @@ cmd_e2e() {
   local tty_flag=()
   [ -t 0 ] && [ -t 1 ] || tty_flag=(-T)
   # shellcheck disable=SC2016 # expanded inside the container
-  E2E_BACKEND=$SERVICE compose run --rm "${tty_flag[@]}" -e "BASE_URL=${BASE_URL:-http://localhost:8000}" e2e \
-    sh -c '[ -x node_modules/.bin/playwright ] || npm ci --no-audit --no-fund; exec npm run test:e2e -- "$@"' e2e "$@"
+  E2E_BACKEND=$SERVICE compose run --rm "${tty_flag[@]}" -e "BASE_URL=${BASE_URL:-http://localhost:8000}" testing-e2e \
+    sh -c '[ -x ../web/node_modules/.bin/vite ] || npm --prefix ../web ci --no-audit --no-fund
+      [ -x node_modules/.bin/playwright ] || npm ci --no-audit --no-fund
+      exec npm test -- "$@"' e2e "$@"
 }
 
 cmd_new() {

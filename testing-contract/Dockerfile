@@ -1,6 +1,6 @@
 FROM python:3.13-slim
 
-WORKDIR /workspace/contract-tests
+WORKDIR /workspace/testing-contract
 COPY requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
 

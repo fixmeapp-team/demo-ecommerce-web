@@ -5,7 +5,7 @@ import { adminAddress } from "../support/settings.ts";
 import { CUSTOMER_PASSWORD } from "../support/shop-api.ts";
 import { expect, test } from "../support/shop-test.ts";
 import { makeTimeCode } from "../support/time-code.ts";
-import type { InterfaceTexts } from "../../src/shared/language/text-en.ts";
+import type { InterfaceTexts } from "../../web/src/shared/language/text-en.ts";
 
 /** Confirms the open question. The password is only wanted when the tests began a while ago. */
 async function confirmChange(adminPage: Page, buttonLabel: string, doneText: string, texts: InterfaceTexts) {

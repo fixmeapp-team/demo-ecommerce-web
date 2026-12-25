@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { components } from "../../src/shared/api/contract-types.ts";
+import type { components } from "../../web/src/shared/api/contract-types.ts";
 import { makeAdminHeaders } from "./admin-session.ts";
 import { apiAddress } from "./settings.ts";
 

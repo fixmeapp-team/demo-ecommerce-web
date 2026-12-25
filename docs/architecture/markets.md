@@ -40,7 +40,7 @@ As an example, Singapore: English, US dollars.
 
 3. **Offer products.** The admin app shows the closed market on every product. Give the products a name and a price there. A category is shown when it has a name in the market's language.
 4. **Open it** on the page "Markets".
-5. **Tests.** `contract-tests/tests/test_markets.py` lists the markets. `ShopData.set_default_market` needs the language of the new one.
+5. **Tests.** `testing-contract/tests/test_markets.py` lists the markets. `ShopData.set_default_market` needs the language of the new one.
 
 The two apps need no change. They read the markets from the API.
 

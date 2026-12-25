@@ -9,7 +9,7 @@ export const ADMIN_COOKIE = "admin_session";
 const CODE_TRY_LIMIT = 4;
 
 export function readDemoAdmin(): DemoAdmin {
-  const fixtureUrl = new URL("../../../contracts/fixtures/demo-shop.json", import.meta.url);
+  const fixtureUrl = new URL("../../contracts/fixtures/demo-shop.json", import.meta.url);
   const { accounts: demoAccounts } = JSON.parse(readFileSync(fixtureUrl, "utf8")) as {
     accounts: DemoAccount[];
   };

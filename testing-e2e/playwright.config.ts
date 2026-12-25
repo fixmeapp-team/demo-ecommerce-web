@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { adminAddress, adminPort, apiAddress, siteAddress, sitePort } from "./support/settings.ts";
 import type { TestLanguage } from "./support/shop-test.ts";
 
-const webFolder = fileURLToPath(new URL("..", import.meta.url));
+const webFolder = fileURLToPath(new URL("../web", import.meta.url));
 const isOnServer = Boolean(process.env.CI);
 
 const desktopDevice = devices["Desktop Chrome"];
@@ -35,7 +35,7 @@ export default defineConfig<TestLanguage>({
     { appMode: "production", appPort: sitePort, appAddress: siteAddress },
     { appMode: "admin", appPort: adminPort, appAddress: adminAddress },
   ].map(({ appMode, appPort, appAddress }) => {
-    const appOptions = `--mode ${appMode} --outDir e2e/site/${appMode}`;
+    const appOptions = `--mode ${appMode} --outDir ../testing-e2e/site/${appMode}`;
     return {
       cwd: webFolder,
       command: `npx vite build ${appOptions} --emptyOutDir --logLevel warn && npx vite preview ${appOptions} --port ${appPort} --strictPort`,
