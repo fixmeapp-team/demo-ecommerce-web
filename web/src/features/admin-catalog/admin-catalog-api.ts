@@ -14,7 +14,7 @@ import type { AdminProductFilter } from "./admin-product-filter";
 type AdminProductListOptions = AdminProductFilter & { categoryIds: string[] | undefined };
 
 export function useAdminProductList({ categoryIds, ...productFilter }: AdminProductListOptions) {
-  const { searchText, isActive, sortOrder } = productFilter;
+  const { searchText, isActive, missingLanguage, sortOrder } = productFilter;
   const currentToken = useAccessToken();
   return usePagedList({
     queryKey: makePrivateKey(currentToken, "admin-products", "list", productFilter, categoryIds),
@@ -29,6 +29,7 @@ export function useAdminProductList({ categoryIds, ...productFilter }: AdminProd
               ...(pageCursor === undefined ? {} : { cursor: pageCursor }),
               ...(searchText === "" ? {} : { q: searchText }),
               ...(isActive === undefined ? {} : { "filter[is_active]": isActive }),
+              ...(missingLanguage === undefined ? {} : { "filter[missing_language]": missingLanguage }),
               ...(categoryIds === undefined ? {} : { "filter[category_id]": categoryIds.join(",") }),
             },
           },

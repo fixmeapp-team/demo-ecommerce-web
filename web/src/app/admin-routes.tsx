@@ -76,6 +76,18 @@ export const adminRoutes: RouteObject[] = [
               Component: (await import("@/features/admin-catalog/AdminCategoryPage")).AdminCategoryPage,
             }),
           },
+          {
+            path: "/settings",
+            lazy: async () => ({
+              Component: (await import("@/features/admin-settings/SettingsPage")).SettingsPage,
+            }),
+          },
+          {
+            path: "/changes",
+            lazy: async () => ({
+              Component: (await import("@/features/admin-change/ChangeLogPage")).ChangeLogPage,
+            }),
+          },
           { path: "*", Component: NotFoundMessage },
         ],
       },

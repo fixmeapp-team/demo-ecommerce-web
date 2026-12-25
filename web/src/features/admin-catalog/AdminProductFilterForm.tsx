@@ -6,6 +6,7 @@ import type { InterfaceTexts } from "@/shared/language/text-en";
 import { useLanguage } from "@/shared/language/use-language";
 import { ADMIN_PRODUCT_SORTS, type AdminProductFilter, type AdminProductSort } from "./admin-product-filter";
 import { CategoryOptions } from "./CategoryOptions";
+import { MissingNameField } from "./MissingNameField";
 
 function getSortLabel(sortOrder: AdminProductSort, texts: InterfaceTexts): string {
   const sortLabelMap: Record<AdminProductSort, string> = {
@@ -28,7 +29,7 @@ type AdminProductFilterFormProps = {
 export function AdminProductFilterForm(formProps: AdminProductFilterFormProps) {
   const { productFilter, categoryItems, onFilterChange } = formProps;
   const { texts } = useLanguage();
-  const { searchText, isActive, categoryId, sortOrder } = productFilter;
+  const { searchText, isActive, categoryId, missingLanguage, sortOrder } = productFilter;
   return (
     <div className="mb-6 flex flex-wrap items-end gap-4">
       <SearchField
@@ -59,6 +60,10 @@ export function AdminProductFilterForm(formProps: AdminProductFilterFormProps) {
         <option value="true">{texts.adminCatalog.stateShown}</option>
         <option value="false">{texts.adminCatalog.stateHidden}</option>
       </SelectField>
+      <MissingNameField
+        missingLanguage={missingLanguage}
+        onLanguageChange={(newLanguage) => onFilterChange({ missingLanguage: newLanguage })}
+      />
       <SelectField
         className="w-48"
         label={texts.catalog.sortLabel}

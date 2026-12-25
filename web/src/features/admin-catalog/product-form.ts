@@ -69,7 +69,7 @@ export function makeCreateBody(productValues: ProductValues): CreateProductReque
   return {
     ...readPlainFields(productValues),
     currency: "VND",
-    name: { vi: productValues.name.vi.trim(), ...pickChangedTexts(productValues.name, NO_TEXTS) },
+    name: pickChangedTexts(productValues.name, NO_TEXTS) ?? {},
     ...(newDescription === undefined ? {} : { description: newDescription }),
   };
 }

@@ -13,11 +13,13 @@ type PagedListOptions<ListItem> = {
   queryKey: QueryKey;
   fetchPage: (pageCursor: string | undefined, abortSignal: AbortSignal) => Promise<ListPage<ListItem>>;
   isEnabled?: boolean;
+  /** How long a copy is good enough, when the usual time is too long. */
+  staleTime?: number;
 };
 
 /** A list of the API that grows page by page. */
 export function usePagedList<ListItem extends { id: string }>(listOptions: PagedListOptions<ListItem>) {
-  const { queryKey, fetchPage, isEnabled = true } = listOptions;
+  const { queryKey, fetchPage, isEnabled = true, staleTime } = listOptions;
   const queryClient = useQueryClient();
   const listQuery = useInfiniteQuery({
     queryKey,
@@ -25,6 +27,7 @@ export function usePagedList<ListItem extends { id: string }>(listOptions: Paged
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => (lastPage.has_more ? (lastPage.next_cursor ?? undefined) : undefined),
     enabled: isEnabled,
+    ...(staleTime === undefined ? {} : { staleTime }),
   });
 
   const loadMore = async () => {

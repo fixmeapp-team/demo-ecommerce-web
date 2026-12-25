@@ -1,7 +1,8 @@
 import type { FieldErrors, FieldValues, Path, UseFormRegister } from "react-hook-form";
 import { TextAreaField, TextField } from "@/shared/components/FormField";
 import { makeTextRules } from "@/shared/form/form-rules";
-import { useLanguage } from "@/shared/language/use-language";
+import { LANGUAGE_CODES, type LanguageCode } from "@/shared/language/language-code";
+import { useDefaultLanguage, useLanguage } from "@/shared/language/use-language";
 import type { TextPair } from "./changed-fields";
 
 type TextPairFieldsProps<FormValues extends FieldValues> = {
@@ -15,47 +16,39 @@ type TextPairFieldsProps<FormValues extends FieldValues> = {
   pairErrors: FieldErrors<TextPair> | undefined;
 };
 
-/** A text in Vietnamese and English. Vietnamese is the one that is always needed. */
+/** A text in both languages. The shop's default language comes first, and is the one that is always needed. */
 export function TextPairFields<FormValues extends FieldValues>(fieldsProps: TextPairFieldsProps<FormValues>) {
   const { fieldName, label, maxLength, isLong = false, savedPair, register, pairErrors } = fieldsProps;
   const { texts } = useLanguage();
-  const isNeeded = fieldName === "name";
-  const vietnameseName = `${fieldName}.vi` as Path<FormValues>;
-  const englishName = `${fieldName}.en` as Path<FormValues>;
-  const lengthRule = makeTextRules(texts, maxLength, { isRequired: false });
+  const defaultCode = useDefaultLanguage();
+  const shownCodes = [defaultCode, ...LANGUAGE_CODES.filter((languageCode) => languageCode !== defaultCode)];
+  const TextComponent = isLong ? TextAreaField : TextField;
   const isEmpty = (fieldText: unknown) => String(fieldText).trim() === "";
 
-  const vietnameseProps = {
-    ...register(vietnameseName, {
-      ...lengthRule,
-      validate: (fieldText, formValues) => {
-        if (!isEmpty(fieldText)) return true;
-        if (isNeeded) return texts.form.required;
-        if (savedPair.vi !== "") return texts.adminCatalog.cannotRemoveText;
-        const englishText = (formValues as unknown as Record<string, TextPair>)[fieldName]?.en ?? "";
-        return isEmpty(englishText) || texts.adminCatalog.vietnameseNeeded;
-      },
-    }),
-    label: `${label} (${texts.adminCatalog.inVietnamese})`,
-    error: pairErrors?.vi?.message,
-    isOptional: !isNeeded,
-    lang: "vi",
+  const checkText = (languageCode: LanguageCode, fieldText: unknown, formValues: FormValues) => {
+    if (!isEmpty(fieldText)) return true;
+    if (languageCode === defaultCode && fieldName === "name") return texts.form.required;
+    if (savedPair[languageCode] !== "") return texts.adminCatalog.cannotRemoveText;
+    const typedPair = (formValues as unknown as Record<string, TextPair>)[fieldName];
+    const hasOther = LANGUAGE_CODES.some((otherCode) => !isEmpty(typedPair?.[otherCode] ?? ""));
+    return languageCode !== defaultCode || !hasOther || texts.adminCatalog.defaultNeeded;
   };
-  const englishProps = {
-    ...register(englishName, {
-      ...lengthRule,
-      validate: (fieldText) =>
-        !isEmpty(fieldText) || savedPair.en === "" || texts.adminCatalog.cannotRemoveText,
-    }),
-    label: `${label} (${texts.adminCatalog.inEnglish})`,
-    error: pairErrors?.en?.message,
-    isOptional: true,
-    lang: "en",
-  };
+
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      {isLong ? <TextAreaField {...vietnameseProps} /> : <TextField {...vietnameseProps} />}
-      {isLong ? <TextAreaField {...englishProps} /> : <TextField {...englishProps} />}
+      {shownCodes.map((languageCode) => (
+        <TextComponent
+          key={languageCode}
+          error={pairErrors?.[languageCode]?.message}
+          isOptional={languageCode !== defaultCode || fieldName !== "name"}
+          label={`${label} (${texts.adminSettings.languageNames[languageCode]})`}
+          lang={languageCode}
+          {...register(`${fieldName}.${languageCode}` as Path<FormValues>, {
+            ...makeTextRules(texts, maxLength, { isRequired: false }),
+            validate: (fieldText, formValues) => checkText(languageCode, fieldText, formValues),
+          })}
+        />
+      ))}
     </div>
   );
 }

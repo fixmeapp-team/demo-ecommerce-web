@@ -9,4 +9,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   { sectionPath: "/users", getLabel: (texts) => texts.adminUser.listTitle },
   { sectionPath: "/products", getLabel: (texts) => texts.adminCatalog.productsTitle },
   { sectionPath: "/categories", getLabel: (texts) => texts.adminCatalog.categoriesTitle },
+  { sectionPath: "/settings", getLabel: (texts) => texts.adminSettings.title },
+  { sectionPath: "/changes", getLabel: (texts) => texts.adminChange.listTitle },
 ];

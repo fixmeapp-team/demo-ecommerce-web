@@ -32,7 +32,12 @@ test("an admin signs in with a code, and scripts find nothing to steal", async (
   const readableText = await page.evaluate(() =>
     JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie]),
   );
-  expect(JSON.parse(readableText)).toEqual([{}, {}, ""]);
+  const [localTexts, tabTexts, cookieText] = JSON.parse(readableText);
+  // The default language of the shop is the only thing that is kept.
+  expect(Object.keys(localTexts).filter((storageKey) => storageKey !== "demo-shop.default-language")).toEqual(
+    [],
+  );
+  expect([tabTexts, cookieText]).toEqual([{}, ""]);
 
   await page.reload();
   await expect(productTable).toBeVisible();

@@ -19,10 +19,12 @@ web/src/
     admin-catalog/  products and categories for admins
     admin-order/  orders for admins
     admin-user/   users, blocking and roles for admins
+    admin-settings/  settings of the shop, such as the default language
+    admin-change/ who changed what
   shared/         used by several features; knows nothing about any of them
     api/          the client, and the types generated from the contract
     components/   buttons, fields, tables, dialogs
-    language/     interface texts and the chosen language
+    language/     interface texts, the chosen language and the default of the shop
     format/       money, dates, names
     settings/     VITE_* settings
     testing/      helpers for tests

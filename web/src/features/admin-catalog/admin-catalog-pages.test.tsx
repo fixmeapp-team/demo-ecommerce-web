@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse } from "msw";
 import type { AdminProduct } from "@/shared/api/contract-models";
+import { defaultLanguage } from "@/shared/language/language-code";
 import { answerRequest, makeListPage, makeProblem } from "@/shared/testing/fake-api";
 import { renderAdminApp, startAdminTestSession } from "@/shared/testing/render-admin-app";
 import { makeAdminProduct, makeCategory } from "@/shared/testing/sample-shop";
@@ -223,7 +224,7 @@ describe("changing a product", () => {
     const { currentUser } = renderAdminApp("/products/product-1");
     await typeInto(currentUser, /^Description \(English\)/, "New");
     await pressSave(currentUser);
-    expect(screen.getByText("Needed when there is an English text")).toBeVisible();
+    expect(screen.getByText("Needed when there is a text in the other language")).toBeVisible();
   });
 
   it("hides a product, and the list shows it", async () => {
@@ -305,6 +306,27 @@ describe("categories", () => {
       parent_id: "category-3",
       position: 0,
     });
+  });
+
+  it("ask for the default language first, and take the slug from it", async () => {
+    defaultLanguage.writeText("en");
+    const createRequests = answerRequest("post", "/v1/admin/categories", () =>
+      HttpResponse.json(topCategory, { status: 201 }),
+    );
+    const { currentUser } = renderAdminApp("/categories/new");
+    await typeInto(currentUser, "Name (English)", "Phones");
+    expect(screen.getAllByRole("textbox")[0]).toHaveAccessibleName("Name (English)");
+    expect(screen.getByLabelText(/^Name \(Vietnamese\)/)).toHaveAccessibleName(/optional/);
+    await pressSave(currentUser);
+    await waitFor(() => expect(createRequests).toHaveLength(1));
+    expect(await createRequests[0]?.json()).toMatchObject({ slug: "phones", name: { en: "Phones" } });
+  });
+
+  it("can be narrowed to those without a name in a language", async () => {
+    const { currentUser } = renderAdminApp("/categories?missing=vi");
+    expect(await screen.findByText("No category misses this name")).toBeVisible();
+    await currentUser.selectOptions(screen.getByLabelText("Without a name in"), "All");
+    expect(await screen.findByRole("table")).toBeVisible();
   });
 
   it("offer only top categories as parents, and none to a category with children", async () => {

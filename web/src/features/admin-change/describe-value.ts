@@ -1,0 +1,77 @@
+import { getStatusLabel } from "@/features/order/OrderStatusBadge";
+import type { Category } from "@/shared/api/contract-models";
+import { formatMoney, formatNumber } from "@/shared/format/format-value";
+import { isLanguageCode, type LanguageCode } from "@/shared/language/language-code";
+import type { InterfaceTexts } from "@/shared/language/text-en";
+import { translateText } from "@/shared/language/use-language";
+
+export type ValueContext = {
+  texts: InterfaceTexts;
+  languageCode: LanguageCode;
+  /** To name the category of a product. Deleted ones are not in it. */
+  categoryItems: Category[];
+};
+
+const isObject = (fieldValue: unknown): fieldValue is Record<string, unknown> =>
+  typeof fieldValue === "object" && fieldValue !== null && !Array.isArray(fieldValue);
+
+function describeText(
+  fieldName: string,
+  fieldText: string,
+  { texts, languageCode, categoryItems }: ValueContext,
+) {
+  if (fieldName === "status") return getStatusLabel(fieldText, texts);
+  if (fieldName === "default_language" && isLanguageCode(fieldText)) {
+    return texts.adminSettings.languageNames[fieldText];
+  }
+  if (fieldName === "category_id" || fieldName === "parent_id") {
+    const namedCategory = categoryItems.find((categoryItem) => categoryItem.id === fieldText);
+    return namedCategory ? translateText(namedCategory.name, languageCode) : fieldText;
+  }
+  return fieldText;
+}
+
+/** A recorded value in the words of the admin app. Values it does not know are shown as they are. */
+export function describeValue(fieldName: string, fieldValue: unknown, valueContext: ValueContext): string {
+  const { texts, languageCode } = valueContext;
+  if (fieldValue === null || fieldValue === undefined || fieldValue === "") return texts.adminChange.nothing;
+  if (typeof fieldValue === "boolean") return fieldValue ? texts.adminChange.yes : texts.adminChange.no;
+  if (typeof fieldValue === "number") {
+    return fieldName === "price"
+      ? formatMoney(fieldValue, languageCode)
+      : formatNumber(fieldValue, languageCode);
+  }
+  if (typeof fieldValue === "string") return describeText(fieldName, fieldValue, valueContext);
+  if (Array.isArray(fieldValue)) {
+    const roleNames: Partial<Record<string, string>> = texts.adminUser.roleNames;
+    return fieldValue.map((listItem) => roleNames[String(listItem)] ?? String(listItem)).join(", ");
+  }
+  return JSON.stringify(fieldValue);
+}
+
+export type ChangedValue = { label: string; oldText: string; newText: string };
+
+/** One line for each changed field, and for a text in several languages one for each that changed. */
+export function listChangedValues(
+  changedFields: Record<string, { old?: unknown; new?: unknown }>,
+  valueContext: ValueContext,
+): ChangedValue[] {
+  const { texts } = valueContext;
+  const fieldLabels: Partial<Record<string, string>> = texts.adminChange.fields;
+  return Object.entries(changedFields).flatMap(([fieldName, { old: oldValue, new: newValue }]) => {
+    const fieldLabel = fieldLabels[fieldName] ?? fieldName;
+    const makeLine = (label: string, oldPart: unknown, newPart: unknown): ChangedValue => ({
+      label,
+      oldText: describeValue(fieldName, oldPart, valueContext),
+      newText: describeValue(fieldName, newPart, valueContext),
+    });
+    if (!isObject(oldValue) && !isObject(newValue)) return [makeLine(fieldLabel, oldValue, newValue)];
+    const [oldTexts, newTexts] = [oldValue, newValue].map((textMap) => (isObject(textMap) ? textMap : {}));
+    return [...new Set([...Object.keys(oldTexts ?? {}), ...Object.keys(newTexts ?? {})])]
+      .filter((partName) => oldTexts?.[partName] !== newTexts?.[partName])
+      .map((partName) => {
+        const partLabel = isLanguageCode(partName) ? texts.adminSettings.languageNames[partName] : partName;
+        return makeLine(`${fieldLabel} (${partLabel})`, oldTexts?.[partName], newTexts?.[partName]);
+      });
+  });
+}

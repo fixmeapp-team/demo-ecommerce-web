@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router";
+import { ChangesLink } from "@/features/admin-change/ChangesLink";
 import type { Category } from "@/shared/api/contract-models";
 import { ActionButton } from "@/shared/components/ActionButton";
 import { SelectField, TextField } from "@/shared/components/FormField";
@@ -12,7 +13,7 @@ import { LeaveGuard, SAVED_STATE } from "@/shared/form/LeaveGuard";
 import { showFormProblem } from "@/shared/form/show-form-problem";
 import { readWholeNumber } from "@/shared/form/whole-number";
 import { formatNumber } from "@/shared/format/format-value";
-import { useLanguage } from "@/shared/language/use-language";
+import { useDefaultLanguage, useLanguage } from "@/shared/language/use-language";
 import { createCategory, deleteCategory, updateCategory, useReloadCatalog } from "./admin-catalog-api";
 import {
   CATEGORY_FIELDS,
@@ -36,6 +37,7 @@ type CategoryFormProps = {
 
 export function CategoryForm({ loadedCategory, categoryItems }: CategoryFormProps) {
   const { texts, translate, languageCode } = useLanguage();
+  const nameField = `name.${useDefaultLanguage()}` as const;
   const navigate = useNavigate();
   const reloadCatalog = useReloadCatalog();
   // What the form was filled with: changes are measured against it.
@@ -82,6 +84,7 @@ export function CategoryForm({ loadedCategory, categoryItems }: CategoryFormProp
     <>
       {savedCategory !== undefined && (
         <PageHeading title={translate(savedCategory.name)}>
+          <ChangesLink targetId={savedCategory.id} />
           <DeleteButton
             explanation={texts.adminCatalog.deleteCategoryText}
             question={texts.adminCatalog.deleteCategoryQuestion}
@@ -97,8 +100,8 @@ export function CategoryForm({ loadedCategory, categoryItems }: CategoryFormProp
         className="flex max-w-3xl flex-col gap-4 rounded-panel border border-line bg-surface p-4 sm:p-6"
         noValidate
         onChangeCapture={({ target: changedField }) => {
-          if (!(changedField instanceof HTMLInputElement) || changedField.name !== "name.vi") return;
-          suggestSlug(getValues("name.vi"), changedField.value);
+          if (!(changedField instanceof HTMLInputElement) || changedField.name !== nameField) return;
+          suggestSlug(getValues(nameField), changedField.value);
         }}
         onSubmit={sendForm}
       >

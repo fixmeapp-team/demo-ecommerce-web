@@ -30,10 +30,7 @@ function readPlainFields(categoryValues: CategoryValues) {
 export function makeCreateBody(categoryValues: CategoryValues): CreateCategoryRequest {
   return {
     ...readPlainFields(categoryValues),
-    name: {
-      vi: categoryValues.name.vi.trim(),
-      ...pickChangedTexts(categoryValues.name, { vi: "", en: "" }),
-    },
+    name: pickChangedTexts(categoryValues.name, { vi: "", en: "" }) ?? {},
   };
 }
 
