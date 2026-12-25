@@ -17,7 +17,7 @@ They play the main journeys in a real browser against a real backend: buying in 
 
 ## Reports
 
-Every run adds an HTML report, named by its start time:
+Every run adds a report, named by its start time:
 
 ```
 testing-e2e/reports/
@@ -26,10 +26,12 @@ testing-e2e/reports/
 ```
 
 1. `./dev e2e` prints the path at the end. Open the `index.html` in a browser.
-2. A failed test has a screenshot and a trace, a recording of every step. If the trace does not open from the file, drop its `.zip` from the folder `data` onto [trace.playwright.dev](https://trace.playwright.dev).
-3. Nothing deletes old reports. Delete the folders you no longer need.
-4. Git ignores the reports: they are large, and traces contain passwords and session cookies of the demo shop.
-5. On GitHub, each run of the workflow `e2e` keeps its report for 7 days, as the artifact `e2e-report`.
+2. **By scenario**: the links at the top stay in place. A click scrolls to a scenario, a file in `tests/`. Its test cases are in tabs, each with result, steps and pictures for every screen size.
+3. The `index.html` is one file. It can be sent to others without the rest of the folder.
+4. **For developers**: `technical/index.html` is the report of Playwright. A failed test has a trace there, a recording of every step. If the trace does not open from the file, drop its `.zip` from `technical/data` onto [trace.playwright.dev](https://trace.playwright.dev).
+5. Nothing deletes old reports. Delete the folders you no longer need.
+6. Git ignores the reports: they are large, and steps and traces contain passwords and session cookies of the demo shop.
+7. On GitHub, each run of the workflow `e2e` keeps its report for 7 days, as the artifact `e2e-report`.
 
 ## Add a test
 
@@ -48,6 +50,7 @@ Write it in `testing-e2e/tests`:
 |---|---|
 | `tests/` | The journeys |
 | `support/` | Helpers: the API, sign-in, page steps, settings |
+| `support/scenario-report/` | Writes the report. Its own tests: `npm run test:report` |
 | `reports/` | The HTML reports, one folder per run |
 
 1. The tests read the interface texts and the API types from `web/src`, so a changed label does not break them.

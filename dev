@@ -373,7 +373,7 @@ cmd_e2e() {
     sh -c '[ -x ../web/node_modules/.bin/vite ] || npm --prefix ../web ci --no-audit --no-fund
       [ -x node_modules/.bin/playwright ] || npm ci --no-audit --no-fund
       exec npm test -- "$@"' e2e "$@" || exit_code=$?
-  # There is none when the run ended before Playwright started.
+  # There is none when the run ended before Playwright started, or only listed the tests.
   local report_page="testing-e2e/reports/$report_name/index.html"
   [ ! -f "$ROOT/$report_page" ] || printf '\nReport: %s\n' "$report_page"
   return "$exit_code"

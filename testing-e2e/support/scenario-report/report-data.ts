@@ -1,0 +1,50 @@
+/** What the page shows. Knows nothing about Playwright. */
+export type CaseResult = "passed" | "failed" | "flaky" | "skipped";
+
+export type StepRecord = {
+  stepTitle: string;
+  stepSeconds: number;
+  hasFailed: boolean;
+  childSteps: StepRecord[];
+};
+
+/** One test case on one screen size. */
+export type ScreenRun = {
+  screenName: string;
+  /** Size and language, such as "360 × 740, vi-VN". */
+  screenDetail: string;
+  runResult: CaseResult;
+  runSeconds: number;
+  stepRecords: StepRecord[];
+  errorTexts: string[];
+  /** Why it was skipped. */
+  skipReason: string;
+  /** Data URLs, so that the page is one file. */
+  pictureUrls: string[];
+};
+
+export type TestCase = { caseTitle: string; screenRuns: ScreenRun[] };
+
+export type TestScenario = { scenarioName: string; testCases: TestCase[] };
+
+export type RunReport = {
+  startTime: Date;
+  runSeconds: number;
+  backendAddress: string;
+  testScenarios: TestScenario[];
+  /** Errors outside the tests, such as a backend that does not answer. */
+  runErrors: string[];
+};
+
+/** The worst result counts. Skipped only when nothing ran. */
+export function findOverallResult(caseResults: CaseResult[]): CaseResult {
+  if (caseResults.includes("failed")) return "failed";
+  if (caseResults.includes("flaky")) return "flaky";
+  return caseResults.includes("passed") ? "passed" : "skipped";
+}
+
+export const findCaseResult = (testCase: TestCase) =>
+  findOverallResult(testCase.screenRuns.map(({ runResult }) => runResult));
+
+export const findScenarioResult = (testScenario: TestScenario) =>
+  findOverallResult(testScenario.testCases.map(findCaseResult));
