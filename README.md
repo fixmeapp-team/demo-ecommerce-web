@@ -37,7 +37,7 @@ curl http://localhost:8001/v1/health
 # {"status":"ok","checks":[{"name":"database","status":"ok"}]}
 ```
 
-The demo shop has an admin and two customers; their passwords are in [`backend-php/README.md`](backend-php/README.md#demo-data).
+The demo shop has an admin and three customers; their passwords are in [`backend-php/README.md`](backend-php/README.md#demo-data).
 
 The first `./dev` command also creates `dev-docker/.env` from [`dev-docker/.env.example`](dev-docker/.env.example). Edit that file to change ports, versions or database settings.
 
@@ -120,6 +120,7 @@ All three backends use the same MySQL database, and any of them can run the migr
 - **The contract comes first.** [`contracts/openapi.yaml`](contracts/openapi.yaml) defines every endpoint, field and error. [`contracts/database.md`](contracts/database.md) defines every table and migration. All three backends implement exactly these, and a change updates the contract before the code. See [`contracts/README.md`](contracts/README.md).
 - **`backend-php` is the reference implementation.** Its structure is described in [`docs/architecture/backend-php-structure.md`](docs/architecture/backend-php-structure.md).
 - **The contract tests** in [`contract-tests/`](contract-tests/README.md) call a backend over HTTP and check every answer against the contract, whichever backend it is.
+- **Two markets**, Vietnam and International, each with its own language, currency, prices and carts. [`docs/architecture/markets.md`](docs/architecture/markets.md) explains the rules and how to add another.
 - **The dev environment** is described in [`dev-docker/README.md`](dev-docker/README.md).
 
 ```

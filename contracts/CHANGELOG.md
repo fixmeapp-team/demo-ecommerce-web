@@ -29,6 +29,7 @@ All changes to `openapi.yaml`. Within `/v1`, only additive changes are allowed.
 - `NoStore` header: `Cache-Control` must include `no-store`; other directives may follow.
 
 ### Changed
+- `CreateCategoryRequest` no longer says that `vi` is required (#88): the default language is. The demo data has customers, products and orders for both markets.
 - The default language is the language of the default market (#87). It replaces the setting of #75: `GET` and `PATCH /v1/admin/settings` and the table `shop_settings` are removed before any release. The change log has `market.updated` instead of `settings.updated`.
 - `country_code` of a shipping address is required, and `name` of an order's item is plain text in the language of its market (#83). Sorting the admin list of orders by `total` needs `market`. The market is part of what an `Idempotency-Key` stands for.
 - `subtotal` and `total` of a cart leave out items that are not available (#82). `carts` has one row per user and market.

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use App\Models\Market;
 use App\Services\DemoFixture;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Modules\ProductCatalog\Database\Seeders\ProductCatalogSeeder;
 use Modules\ProductCatalog\Models\ProductItem;
@@ -43,6 +45,34 @@ it('has products in every state', function () {
         $this->getJson('/v1/products?limit=100', ['X-Market' => $market->code])->assertOk()
             ->assertJsonCount(ProductItem::queryOffered($market)->count(), 'items');
     }
+});
+
+it('offers every product as the fixture says', function () {
+    $this->seed(ProductCatalogSeeder::class);
+    $productRows = collect(app(DemoFixture::class)->getRows('products'));
+
+    foreach (Market::query()->get() as $market) {
+        app()->forgetScopedInstances();
+        $expectedRows = $productRows
+            ->flatMap(fn (array $productRow): array => array_map(fn (array $listingRow): array => [...$listingRow, 'sku' => $productRow['sku']], $productRow['listings']))
+            ->where('market_code', $market->code)->where('is_active', true)->keyBy('sku')
+            ->map(fn (array $listingRow): array => Arr::only($listingRow, ['name', 'description', 'price', 'currency']))->sortKeys();
+        $shownRows = $this->getJson('/v1/products?limit=100', ['X-Market' => $market->code])->assertOk()->collect('items')->keyBy('sku')
+            ->map(fn (array $shownRow): array => Arr::only($shownRow, ['name', 'description', 'price', 'currency']))->sortKeys();
+
+        expect($shownRows->all())->toEqual($expectedRows->all());
+    }
+});
+
+it('has products that only one market offers', function () {
+    $this->seed(ProductCatalogSeeder::class);
+    $findSoleListings = fn (string $marketCode): int => ProductListing::query()->where('is_active', true)
+        ->whereHas('market', fn (Builder $marketBuilder) => $marketBuilder->where('code', $marketCode))
+        ->whereDoesntHave('productItem.productListings', fn (Builder $listingBuilder) => $listingBuilder->where('is_active', true)
+            ->whereHas('market', fn (Builder $marketBuilder) => $marketBuilder->where('code', '!=', $marketCode)))
+        ->count();
+
+    expect($findSoleListings('vn'))->toBeGreaterThan(0)->and($findSoleListings('intl'))->toBeGreaterThan(0);
 });
 
 it('sets changed listings back', function () {

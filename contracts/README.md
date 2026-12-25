@@ -130,7 +130,7 @@ cd dev-docker && make lint-contract
 
 | Decision | Status |
 |---|---|
-| Money: VND only, or several currencies | Decided in #78: one currency for each market. Amounts are integers in the smallest unit, and prices are never converted. |
+| Money: VND only, or several currencies | Decided in #78: one currency for each market. Amounts are integers in the smallest unit, and prices are never converted. See [`markets.md`](../docs/architecture/markets.md). |
 | Text in `vi` and `en` | Assumed, see epic #2. The default language is that of the default market, which admins choose (#87). Names of categories need it, the other one is optional. Products are named in the language of each market (#80). |
 | Order code format `ORD-YYMM-NNNN` | Assumed, see epic #2. `api-naming.md` uses the `FMA-` prefix for other apps; this demo keeps `ORD-`. |
 | Liveness at `/up`, readiness at `/v1/health` | Decided, epic #15 |

@@ -28,7 +28,7 @@ After pulling changes to `package.json`, run `./dev install web`.
 
 ## End-to-end tests
 
-They play the main journeys in a real browser against a real backend: buying, a declined payment, canceling, delivery, the admin catalog and the last unit in stock.
+They play the main journeys in a real browser against a real backend: buying in both markets, on a desktop and at 360 px, a declined payment, canceling, delivery, the admin catalog and the last unit in stock.
 
 ```bash
 ./dev up php

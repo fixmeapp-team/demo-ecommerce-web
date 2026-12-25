@@ -39,13 +39,52 @@ def test_each_market_shows_its_own_listing(anonymous_client, admin_client, shop_
     assert read_offer("intl") == ("Speaker", 1999, "USD")
 
 
+def list_market_calls(product, cart_item_id):
+    """One call that succeeds for every operation that depends on the market, in an order that works for one customer."""
+    cart_item_path = {"cart_item_id": cart_item_id}
+    return [
+        ("listCategories", None, 200, None),
+        ("getCategory", {"category_id": product["category_id"]}, 200, None),
+        ("listProducts", None, 200, None),
+        ("getProduct", {"product_id": product["id"]}, 200, None),
+        ("getMyCart", None, 200, None),
+        ("updateMyCartItem", cart_item_path, 200, {"quantity": 2}),
+        ("removeMyCartItem", cart_item_path, 200, None),
+        ("addMyCartItem", None, 200, {"product_id": product["id"]}),
+        ("placeOrder", None, 201, ORDER_BODY),
+        ("emptyMyCart", None, 204, None),
+    ]
+
+
+def test_every_operation_with_a_market_is_covered(shop_contract):
+    """A new operation that takes X-Market belongs in the list above."""
+    market_operations = {
+        operation.operation_id
+        for operation in shop_contract.operation_map.values()
+        if any(shop_contract.resolve_reference(parameter)["name"] == "X-Market" for parameter in operation.raw_definition.get("parameters", []))
+    }
+    assert {operation_id for operation_id, *_ in list_market_calls({"id": "", "category_id": ""}, "")} == market_operations
+
+
+@pytest.mark.parametrize(("header_map", "expected_market"), [({}, "vn"), ({"X-Market": "vn"}, "vn"), ({"X-Market": "intl"}, "intl")])
+def test_every_operation_follows_the_header(shop_data, customer_client, header_map, expected_market):
+    category = shop_data.create_category(name={"vi": "Loa", "en": "Speakers"})
+    product = shop_data.create_world_product(category_id=category["id"])
+    cart = customer_client.call_operation("addMyCartItem", body={"product_id": product["id"]}, headers=header_map)
+    for operation_id, path_values, expected_status, body in list_market_calls(product, cart["items"][0]["id"]):
+        if operation_id == "placeOrder" and expected_market == "intl":
+            body = WORLD_ORDER_BODY
+        response = customer_client.send_request(operation_id, path_values, body=body, headers={**header_map, "Idempotency-Key": str(uuid.uuid4())})
+        assert (response.status_code, response.headers["Content-Market"]) == (expected_status, expected_market), f"{operation_id}: {response.text[:300]}"
+        shown_market = response.json().get("market_code") if response.content else None
+        assert shown_market in (None, expected_market), operation_id
+
+
 @pytest.mark.parametrize("market_code", ["fr", "", "VN"])
-@pytest.mark.parametrize(
-    ("operation_id", "path_values"),
-    [("listCategories", None), ("getCategory", {"category_id": UNKNOWN_ID}), ("listProducts", None), ("getProduct", {"product_id": UNKNOWN_ID})],
-)
-def test_another_market_is_never_used_instead(anonymous_client, operation_id, path_values, market_code):
-    anonymous_client.expect_problem(400, "unknown_market", operation_id, path_values, headers={"X-Market": market_code})
+def test_another_market_is_never_used_instead(customer_client, market_code):
+    headers = {"X-Market": market_code, "Idempotency-Key": str(uuid.uuid4())}
+    for operation_id, path_values, _, body in list_market_calls({"id": UNKNOWN_ID, "category_id": UNKNOWN_ID}, UNKNOWN_ID):
+        customer_client.expect_problem(400, "unknown_market", operation_id, path_values, body=body, headers=headers)
 
 
 @pytest.mark.parametrize(
@@ -77,11 +116,6 @@ def test_each_market_has_its_own_cart(shop_data, customer_client):
     customer_client.expect_problem(404, "not_found", "removeMyCartItem", item_path, headers={"X-Market": "intl"})
     call_cart("intl", "emptyMyCart", expect=204)
     assert call_cart("vn") == vietnam_cart
-
-
-@pytest.mark.parametrize("operation_id", ["getMyCart", "emptyMyCart"])
-def test_carts_need_a_known_market(customer_client, operation_id):
-    customer_client.expect_problem(400, "unknown_market", operation_id, headers={"X-Market": "fr"})
 
 
 def test_orders_keep_their_market(shop_data, admin_client, customer_client):

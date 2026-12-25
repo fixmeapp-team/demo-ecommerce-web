@@ -1,4 +1,7 @@
 import type { Page } from "@playwright/test";
+import { englishTexts } from "../../src/shared/language/text-en.ts";
+import { vietnameseTexts } from "../../src/shared/language/text-vi.ts";
+import { fillAddress, fillWorldAddress } from "../support/page-steps.ts";
 import { expect, test } from "../support/shop-test.ts";
 
 const VIETNAM_PRICE = /^125\.000\s₫$/;
@@ -93,4 +96,28 @@ test("a guest fills a cart in each market, and has both after signing in", async
   expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.includes("guest")))).toEqual(
     [],
   );
+});
+
+test("switching in the middle of the checkout keeps both carts", async ({ openAs, shopApi }) => {
+  const newProduct = await shopApi.createProduct(5);
+  const testCustomer = await shopApi.createCustomer();
+  await shopApi.fillCart(testCustomer, newProduct.id, 2, "vn");
+  await shopApi.fillCart(testCustomer, newProduct.id, 1, "intl");
+  const page = await openAs(testCustomer.accessToken);
+  await page.goto("/vn/checkout");
+  await fillAddress(page, vietnameseTexts);
+  await switchMarket(page, "intl");
+
+  await expect(page).toHaveURL("/intl/checkout");
+  await fillWorldAddress(page, englishTexts);
+  await expect(page.getByText(WORLD_PRICE).first()).toBeVisible();
+  await page.getByRole("button", { name: englishTexts.checkout.placeOrder }).click();
+  await expect(page.getByText(englishTexts.payment.demoNotice)).toBeVisible();
+
+  // The order took what was in the cart of its market, and nothing from the other.
+  await page.goto("/intl/cart");
+  await expect(page.getByText(englishTexts.cart.isEmpty)).toBeVisible();
+  await page.goto("/vn/cart");
+  await expect(page.getByText(/^250\.000\s₫$/).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: vietnameseTexts.cart.linkLabel(2) })).toBeVisible();
 });

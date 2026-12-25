@@ -1,4 +1,6 @@
-import { confirmAction, fillAddress } from "../support/page-steps.ts";
+import { englishTexts } from "../../src/shared/language/text-en.ts";
+import { vietnameseTexts } from "../../src/shared/language/text-vi.ts";
+import { confirmAction, fillAddress, fillWorldAddress } from "../support/page-steps.ts";
 import { adminAddress } from "../support/settings.ts";
 import { expect, test } from "../support/shop-test.ts";
 
@@ -61,28 +63,32 @@ test("an admin ships and delivers, and the customer sees it", async ({
   await expect(customerPage.getByText(texts.order.statusDelivered, { exact: true }).first()).toBeVisible();
 });
 
-test("two customers want the last one, and one gets it", async ({ openAs, shopApi, texts }) => {
+test("customers in two markets want the last one, and one gets it", async ({ openAs, shopApi }) => {
   const newProduct = await shopApi.createProduct(1);
-  const testCustomers = await Promise.all([shopApi.createCustomer(), shopApi.createCustomer()]);
-  const checkoutPages = await Promise.all(
-    testCustomers.map(async (testCustomer) => {
-      await shopApi.fillCart(testCustomer, newProduct.id);
+  const buyerItems = await Promise.all(
+    [
+      { marketCode: "vn", marketTexts: vietnameseTexts, fillForm: fillAddress },
+      { marketCode: "intl", marketTexts: englishTexts, fillForm: fillWorldAddress },
+    ].map(async ({ marketCode, marketTexts, fillForm }) => {
+      const testCustomer = await shopApi.createCustomer();
+      await shopApi.fillCart(testCustomer, newProduct.id, 1, marketCode);
       const page = await openAs(testCustomer.accessToken);
-      await page.goto("/checkout");
-      await fillAddress(page, texts);
-      return page;
+      await page.goto(`/${marketCode}/checkout`);
+      await fillForm(page, marketTexts);
+      return { page, marketTexts, testCustomer };
     }),
   );
   await Promise.all(
-    checkoutPages.map((page) => page.getByRole("button", { name: texts.checkout.placeOrder }).click()),
+    buyerItems.map(({ page, marketTexts }) =>
+      page.getByRole("button", { name: marketTexts.checkout.placeOrder }).click(),
+    ),
   );
-  await Promise.all(checkoutPages.map((page) => page.waitForURL(/\/(cart|orders\/[^/]+\/pay)$/)));
-  const pagePaths = checkoutPages.map((page) => new URL(page.url()).pathname);
-  const latePage = checkoutPages[pagePaths.indexOf("/vn/cart")];
-  if (latePage === undefined) throw new Error("Nobody was sent back to the cart");
-  await expect(latePage.getByText(texts.cart.unavailable)).toBeVisible();
+  await Promise.all(buyerItems.map(({ page }) => page.waitForURL(/\/(cart|orders\/[^/]+\/pay)$/)));
+  const lateBuyer = buyerItems.find(({ page }) => page.url().endsWith("/cart"));
+  if (lateBuyer === undefined) throw new Error("Nobody was sent back to the cart");
+  await expect(lateBuyer.page.getByText(lateBuyer.marketTexts.cart.unavailable)).toBeVisible();
   const placedOrders = await Promise.all(
-    testCustomers.map((testCustomer) => shopApi.listOrders(testCustomer)),
+    buyerItems.map(({ testCustomer }) => shopApi.listOrders(testCustomer)),
   );
   expect(placedOrders.flat()).toHaveLength(1);
   expect(await shopApi.readStock(newProduct.id)).toBe(0);
