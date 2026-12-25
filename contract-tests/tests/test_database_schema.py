@@ -7,10 +7,10 @@ import os
 import re
 from dataclasses import dataclass, field
 
-import pymysql
 import pytest
 
 from support.shop_contract import CONTRACTS_FOLDER
+from support.shop_database import open_connection
 
 DOCUMENT_TEXT = (CONTRACTS_FOLDER / "database.md").read_text(encoding="utf-8")
 pytestmark = pytest.mark.skipif(not os.environ.get("DB_HOST"), reason="DB_HOST is not set")
@@ -84,13 +84,7 @@ def read_column_row(shape: TableShape, table_name: str, cells: list[str]) -> Non
 
 @pytest.fixture(scope="module")
 def database_cursor():
-    connection = pymysql.connect(
-        host=os.environ["DB_HOST"],
-        port=int(os.environ.get("DB_PORT", "3306")),
-        user=os.environ["DB_USERNAME"],
-        password=os.environ.get("DB_PASSWORD", ""),
-        database=os.environ["DB_DATABASE"],
-    )
+    connection = open_connection()
     with connection, connection.cursor() as cursor:
         yield cursor
 

@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\Access\Authorizable;
 use Illuminate\Support\Carbon;
 use Laravel\Sanctum\HasApiTokens;
@@ -87,6 +89,22 @@ final class UserAccount extends BaseModel implements AuthenticatableContract, Au
     public function accountRoles(): BelongsToMany
     {
         return $this->belongsToMany(AccountRole::class, 'user_roles', 'user_id', 'role_id')->orderBy('code');
+    }
+
+    /**
+     * @return HasOne<TwoFactorSecret, $this>
+     */
+    public function twoFactorSecret(): HasOne
+    {
+        return $this->hasOne(TwoFactorSecret::class, 'user_id');
+    }
+
+    /**
+     * @return HasMany<RecoveryCode, $this>
+     */
+    public function recoveryCodes(): HasMany
+    {
+        return $this->hasMany(RecoveryCode::class, 'user_id');
     }
 
     public function hasRole(RoleCode $roleCode): bool

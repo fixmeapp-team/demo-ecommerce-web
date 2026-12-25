@@ -5,38 +5,17 @@ declare(strict_types=1);
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
-use Illuminate\Testing\TestResponse;
-use Modules\UserAccount\Database\Factories\UserAccountFactory;
 use Modules\UserAccount\Enums\RoleCode;
 use Modules\UserAccount\Http\AdminSessionCookie;
+use Modules\UserAccount\Models\AdminSession;
 use Modules\UserAccount\Models\UserAccount;
 
 uses(RefreshDatabase::class);
-
-const ADMIN_APP_ORIGIN = 'http://localhost:5174';
 
 beforeEach(function () {
     $this->withHeaders(['Accept-Language' => 'en', 'Origin' => ADMIN_APP_ORIGIN]);
     $this->adminAccount = UserAccount::factory()->asAdmin()->create(['email' => 'boss@example.com', 'username' => 'boss']);
 });
-
-function signInAdmin(string $loginText = 'boss@example.com', string $plainPassword = UserAccountFactory::DEFAULT_PASSWORD): TestResponse
-{
-    return test()->postJson('/v1/admin/session', ['login' => $loginText, 'password' => $plainPassword]);
-}
-
-/** Sends a request with this session cookie, as a browser would. */
-function callWithCookie(string $cookieText, string $httpMethod, string $requestPath, array $bodyMap = []): TestResponse
-{
-    app('auth')->forgetGuards();
-
-    return test()->withCredentials()->withUnencryptedCookie(AdminSessionCookie::COOKIE_NAME, $cookieText)->json($httpMethod, $requestPath, $bodyMap);
-}
-
-function readSessionCookie(TestResponse $signInResponse): string
-{
-    return (string) $signInResponse->assertCreated()->getCookie(AdminSessionCookie::COOKIE_NAME, false)?->getValue();
-}
 
 describe('POST /v1/admin/session', function () {
     it('signs an admin in with a cookie that scripts cannot read', function () {
@@ -56,7 +35,6 @@ describe('POST /v1/admin/session', function () {
             ->and($signInResponse->getContent())->not->toContain(explode('|', $sessionCookie->getValue())[1]);
 
         callWithCookie($sessionCookie->getValue(), 'GET', '/v1/admin/session')->assertOk()->assertJsonPath('user.email', 'boss@example.com');
-        callWithCookie($sessionCookie->getValue(), 'GET', '/v1/admin/products')->assertOk();
     });
 
     it('stores the session so that the other backends can use it', function () {
@@ -64,7 +42,7 @@ describe('POST /v1/admin/session', function () {
         $tokenRow = DB::table('personal_access_tokens')->where('id', $tokenId)->sole();
 
         expect($tokenRow->name)->toBe('admin')
-            ->and($tokenRow->abilities)->toBe('["admin"]')
+            ->and($tokenRow->abilities)->toBe('["admin:second-step"]')
             ->and($tokenRow->token)->toBe(hash('sha256', $plainSecret))
             ->and($tokenRow->expires_at)->not->toBeNull();
     });
@@ -128,6 +106,7 @@ describe('the session', function () {
     beforeEach(function () {
         $this->freezeSecond();
         $this->cookieText = readSessionCookie(signInAdmin());
+        AdminSession::query()->sole()->completeSignIn();
     });
 
     it('ends 30 minutes after the last request', function () {

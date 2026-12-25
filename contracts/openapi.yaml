@@ -839,6 +839,10 @@ paths:
       operationId: adminStartSession
       summary: Sign in to the admin area
       description: |
+        The first step: `next_step` in the answer says what comes next, a code from the
+        authenticator app or, the first time, its setup. Until then the session opens
+        nothing else.
+
         Only for accounts with the `admin` role. The session is a cookie that scripts
         cannot read; its secret is in no response body. The cookie is `HttpOnly`,
         `Secure` (except in local development), `SameSite=Strict` and has the path
@@ -860,7 +864,7 @@ paths:
               password: correct-horse-battery
       responses:
         "201":
-          description: Signed in.
+          description: The password is right. See `next_step`.
           headers:
             Set-Cookie:
               description: The session cookie, `admin_session`.
@@ -915,7 +919,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/Forbidden"
+          $ref: "#/components/responses/AdminSessionForbidden"
         "500":
           $ref: "#/components/responses/InternalError"
     delete:
@@ -931,7 +935,159 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/Forbidden"
+          $ref: "#/components/responses/AdminSessionForbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/admin/session/two-factor-setup:
+    post:
+      tags: [Admin session]
+      operationId: adminStartTwoFactorSetup
+      summary: Start setting up the authenticator app
+      description: |
+        Makes the secret for the authenticator app. It is shown in this answer only.
+        Starting again replaces it. Only while `next_step` is `two_factor_setup`.
+      security:
+        - adminSession: []
+      responses:
+        "200":
+          description: Done.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TwoFactorSetup"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/AdminSessionForbidden"
+        "409":
+          $ref: "#/components/responses/WrongSignInStep"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/admin/session/two-factor-setup/confirm:
+    post:
+      tags: [Admin session]
+      operationId: adminConfirmTwoFactorSetup
+      summary: Finish setting up the authenticator app
+      description: |
+        A code from the app proves that the setup worked, and completes the session. The
+        answer has ten recovery codes, which are not shown again.
+      security:
+        - adminSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TwoFactorCodeRequest"
+            example:
+              code: "492039"
+      responses:
+        "200":
+          description: Done.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TwoFactorConfirmation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/AdminSessionForbidden"
+        "409":
+          $ref: "#/components/responses/WrongSignInStep"
+        "422":
+          $ref: "#/components/responses/InvalidSignInCode"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/admin/session/two-factor-code:
+    post:
+      tags: [Admin session]
+      operationId: adminVerifyTwoFactorCode
+      summary: Enter the code of the authenticator app
+      description: |
+        Completes the session. Only while `next_step` is `two_factor_code`.
+
+        Codes change every 30 seconds; the ones just before and after work too. Each code
+        works once. After five wrong codes the next attempt answers `429` and ends the
+        session, and the account has to wait up to 15 minutes, in every session.
+      security:
+        - adminSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TwoFactorCodeRequest"
+            example:
+              code: "492039"
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSession"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/AdminSessionForbidden"
+        "409":
+          $ref: "#/components/responses/WrongSignInStep"
+        "422":
+          $ref: "#/components/responses/InvalidSignInCode"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/admin/session/recovery-code:
+    post:
+      tags: [Admin session]
+      operationId: adminUseRecoveryCode
+      summary: Use a recovery code
+      description: |
+        Completes the session without the authenticator app. Each recovery code works once.
+        Capitals, spaces and dashes do not matter. Shares its limit with the codes of the
+        app.
+      security:
+        - adminSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecoveryCodeRequest"
+            example:
+              recovery_code: k3q7-ab2x-m5pd-z6ty
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSession"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/AdminSessionForbidden"
+        "409":
+          $ref: "#/components/responses/WrongSignInStep"
+        "422":
+          $ref: "#/components/responses/InvalidSignInCode"
+        "429":
+          $ref: "#/components/responses/RateLimited"
         "500":
           $ref: "#/components/responses/InternalError"
   /v1/admin/categories:
@@ -1647,7 +1803,10 @@ components:
             status: 401
             code: unauthenticated
     Forbidden:
-      description: "Code `forbidden`: signed in, but not an admin; or a change that was not requested by a page of the admin app."
+      description: |
+        Code `forbidden`: signed in, but not an admin; or a change that was not requested by
+        a page of the admin app. Code `second_step_required`: signing in is not complete, see
+        `next_step` of the session.
       content:
         application/problem+json:
           schema:
@@ -1657,6 +1816,37 @@ components:
             title: You are not allowed to do this
             status: 403
             code: forbidden
+    AdminSessionForbidden:
+      description: "Code `forbidden`: not an admin any more, or the request does not come from a page of the admin app."
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+    WrongSignInStep:
+      description: "Code `invalid_state`: signing in is at another step. See `next_step` of the session."
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+    InvalidSignInCode:
+      description: |
+        Code `validation_failed`. Field error codes: `required`, `invalid_type`,
+        `invalid_format` (`code` is not six digits), `too_long` (`recovery_code`),
+        `invalid_code` (wrong or already used).
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+          example:
+            type: /problems/validation_failed
+            title: Some fields are invalid
+            status: 422
+            code: validation_failed
+            detail: 1 field is invalid
+            errors:
+              - field: code
+                code: invalid_code
+                message: The code is wrong or was already used. Wait for the next one.
     NotFound:
       description: "Code `not_found`: the resource does not exist or the caller may not see it."
       content:
@@ -2097,10 +2287,14 @@ components:
           $ref: "#/components/schemas/User"
     AdminSession:
       type: object
-      required: [user, expires_at, latest_end_at]
+      required: [user, next_step, expires_at, latest_end_at]
       properties:
         user:
           $ref: "#/components/schemas/User"
+        next_step:
+          type: [string, "null"]
+          enum: [two_factor_setup, two_factor_code, null]
+          description: What is left to do before the session opens the admin area. `null` when signing in is complete.
         expires_at:
           type: string
           format: date-time
@@ -2109,6 +2303,47 @@ components:
           type: string
           format: date-time
           description: When the session ends in any case.
+    TwoFactorSetup:
+      type: object
+      required: [secret, otpauth_uri]
+      properties:
+        secret:
+          type: string
+          description: The secret in base32, for typing it into the app.
+          examples: [JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP]
+        otpauth_uri:
+          type: string
+          description: The same as an `otpauth://` address, for a QR code.
+    TwoFactorConfirmation:
+      type: object
+      required: [session, recovery_codes]
+      properties:
+        session:
+          $ref: "#/components/schemas/AdminSession"
+        recovery_codes:
+          type: array
+          description: Each works once instead of a code from the app. Never shown again.
+          minItems: 10
+          maxItems: 10
+          items:
+            type: string
+    TwoFactorCodeRequest:
+      type: object
+      required: [code]
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          pattern: "^[0-9]{6}$"
+    RecoveryCodeRequest:
+      type: object
+      required: [recovery_code]
+      additionalProperties: false
+      properties:
+        recovery_code:
+          type: string
+          minLength: 1
+          maxLength: 100
 
     # ------------------------------------------------------------ Catalog
     Category:

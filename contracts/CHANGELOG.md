@@ -5,6 +5,7 @@ All changes to `openapi.yaml`. Within `/v1`, only additive changes are allowed.
 ## Unreleased
 
 ### Added
+- Second step of signing in to the admin area (#69): `POST /v1/admin/session/two-factor-setup`, `…/two-factor-setup/confirm`, `…/two-factor-code` and `…/recovery-code`, `next_step` in `AdminSession`, the error code `second_step_required`, and the tables `two_factor_secrets` and `recovery_codes`.
 - Admin sessions (#68): `POST`, `GET` and `DELETE /v1/admin/session` with the `admin_session` cookie (`adminSession` security scheme). `/v1/admin/*` accepts it besides the bearer token. Sessions are rows of `personal_access_tokens`.
 - All v1 shop endpoints (#3): accounts (`/v1/auth/*`, `/v1/me`), catalog (`/v1/categories`, `/v1/products`), cart (`/v1/me/cart`), orders (`/v1/me/orders`), admin catalog (`/v1/admin/categories`, `/v1/admin/products`) and admin orders (`/v1/admin/orders`).
 - `GET /v1/languages`: the supported languages (#3).

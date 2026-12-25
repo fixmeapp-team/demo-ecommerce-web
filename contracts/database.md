@@ -19,12 +19,14 @@ This file is part of the contract, like `openapi.yaml`. A schema change updates 
 5. **Passwords** are bcrypt hashes with cost 12 and the `$2y$` prefix, which Laravel writes. Rust and Go verify `$2y$` hashes as `$2b$`.
 6. **Access tokens** use Sanctum's format, so a token from any backend works on the others. The client gets `<id>|<plain>`, where `<id>` is the `personal_access_tokens.id` and `<plain>` is the secret: 40 random characters, then their CRC-32 checksum as 8 hex characters. A backend never checks the length or the checksum, only the hash. The `token` column stores the SHA-256 hex digest of `<plain>`. A backend accepts a token when the row with that `id` exists, its `token` matches, and `expires_at` is null or in the future.
 
-   **Admin sessions** are rows of the same table with `name` = `admin`, `abilities` = `["admin"]` and `expires_at` always set. The cookie holds `<id>|<plain>`. A backend accepts them from the cookie only, never as a bearer token, and accepts no other row from the cookie. Every request moves `expires_at` to 30 minutes later, at most 12 hours after `created_at` (`contracts/README.md`, "Admin sessions").
+   **Admin sessions** are rows of the same table with `name` = `admin`, `expires_at` always set. `abilities` is `["admin:second-step"]` after the password and `["admin"]` once the second step is done; only then does the session open the admin area. The cookie holds `<id>|<plain>`. A backend accepts them from the cookie only, never as a bearer token, and accepts no other row from the cookie. Every request moves `expires_at` to 30 minutes later, at most 12 hours after `created_at` (`contracts/README.md`, "Admin sessions").
 7. **Framework tables are shared but separated by name.** `cache`, `cache_locks`, `jobs`, `job_batches` and `failed_jobs` keep Laravel's layout, so the migration history stays the same. Each backend writes only its own entries:
    - cache keys start with the backend name (`php:`, `rust:`, `go:`);
    - queue names are the backend name (`php`, `rust`, `go`), so a worker never picks up another backend's job.
 8. **Storage settings**: InnoDB tables, `utf8mb4` with the `utf8mb4_unicode_ci` collation (Laravel's MySQL default). The collation compares text case-insensitively, so unique emails, usernames and slugs are case-insensitive too; emails and usernames are still stored lowercase. It also ignores accents, so code that looks a user up by email or username must compare the found value exactly before it checks the password. Column names avoid MySQL reserved words (no `key`, `year_month`, `order`).
 9. **Concurrency is handled in the database**, not in one backend's memory. Stock changes lock product rows (`SELECT … FOR UPDATE`), stock that is put back stops at 2147483647 instead of failing, order codes come from `order_code_sequences` under a row lock, and idempotency keys rely on a unique index.
+10. **Two-factor secrets** are encrypted with AES-256-GCM. The key is `TWO_FACTOR_KEY`: 32 bytes, written in base64. The column holds the base64 text of the 12-byte nonce, then the encrypted secret, then the 16-byte tag. The additional authenticated data is the `user_id` as text, so a value copied to another row cannot be decrypted. The secret itself is 20 raw bytes, not base32 text.
+11. **Codes work once.** A backend accepts a code only if `UPDATE two_factor_secrets SET last_used_step = <step> … WHERE last_used_step IS NULL OR last_used_step < <step>` changes a row, where `<step>` is the Unix time of the code divided by 30. A recovery code is accepted only if setting its `used_at` where it was null changes a row. Its `code_hash` is the SHA-256 hex digest of the code in lowercase without dashes and spaces.
 
 ## Migrations
 
@@ -42,8 +44,9 @@ Run in this order. Every backend uses these exact names.
 | 8 | `2026_12_07_000005_create_orders_table` | `orders`, `order_items`, `order_code_sequences` |
 | 9 | `2026_12_07_000006_create_idempotency_keys_table` | `idempotency_keys` |
 | 10 | `2026_12_07_000007_create_roles_table` | `roles` with its two rows, `user_roles` |
+| 11 | `2026_12_07_000008_create_two_factor_secrets_table` | `two_factor_secrets`, `recovery_codes` |
 
-Numbers 1–3 are Laravel's defaults with UUID user ids. Tickets #6–#10 add numbers 4–10.
+Numbers 1–3 are Laravel's defaults with UUID user ids. Tickets #6–#10 add numbers 4–10, and #69 number 11.
 
 ## Tables
 
@@ -90,6 +93,30 @@ A user has any number of roles.
 
 Primary key: (`user_id`, `role_id`).
 
+### two_factor_secrets (#69)
+
+One row per admin who has an authenticator app, or has started to set one up.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| user_id | char(36) | no | primary key; → `users.id`, `ON DELETE CASCADE` |
+| encrypted_secret | varchar(255) | no | see rule 10 |
+| confirmed_at | timestamp | yes | null until a first code proves that the app works |
+| last_used_step | bigint | yes | see rule 11 |
+| timestamps | | | |
+
+### recovery_codes (#69)
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| id | char(36) | no | primary key |
+| user_id | char(36) | no | → `users.id`, `ON DELETE CASCADE` |
+| code_hash | varchar(64) | no | see rule 11 |
+| used_at | timestamp | yes | |
+| timestamps | | | |
+
+Unique: (`user_id`, `code_hash`).
+
 ### password_reset_tokens, sessions
 
 Laravel's default layout. Not used by the v1 API. `sessions.user_id` is a nullable `char(36)` with an index.
@@ -107,7 +134,7 @@ Laravel's default layout, including `bigint` auto-increment ids on `jobs` and `f
 | tokenable_id | char(36) | no | `users.id`; index (`tokenable_type`, `tokenable_id`) |
 | name | text | no | `web` for the shop, `admin` for a session of the admin area |
 | token | varchar(64) | no | unique; SHA-256 hex, see rule 6 |
-| abilities | text | yes | JSON array; `["*"]`, or `["admin"]` for a session of the admin area |
+| abilities | text | yes | JSON array; `["*"]` for the shop; for the admin area see rule 6 |
 | last_used_at | timestamp | yes | |
 | expires_at | timestamp | yes | index |
 | timestamps | | | |

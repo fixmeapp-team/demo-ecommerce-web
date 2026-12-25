@@ -11,6 +11,7 @@
       "last_name": "Phạm",
       "email": "admin@example.com",
       "password": "demo-admin-password",
+      "two_factor_secret": "DEMOSHOPADMINONLYFORLOCALUSE2345",
       "phone": null,
       "phone_country_code": null,
       "created_minutes_ago": 86400

@@ -2,14 +2,8 @@
 
 import uuid
 
-from support.shop_data import (
-    CUSTOMER_PASSWORD,
-    ORDER_BODY,
-    ShopData,
-    make_unique_text,
-    read_demo_account,
-    start_admin_session,
-)
+from support.shop_data import CUSTOMER_PASSWORD, ORDER_BODY, ShopData, enter_password, make_unique_text, read_demo_account
+from support.time_codes import make_time_code
 
 
 def test_every_operation_succeeds_as_documented(shop_contract, anonymous_client, admin_client, shop_data: ShopData):
@@ -95,11 +89,19 @@ def test_every_operation_succeeds_as_documented(shop_contract, anonymous_client,
     admin_account = read_demo_account("admin")
     session = call(anonymous_client, "adminStartSession", expect=201, body={"login": admin_account["email"], "password": admin_account["password"]})
     assert session["user"]["email"] == admin_account["email"]
-    second_session = start_admin_session(shop_contract, admin_account["email"], admin_account["password"])
-    assert call(second_session, "adminGetSession")["user"] == session["user"]
-    call(second_session, "adminEndSession", expect=204)
-    second_session.expect_problem(401, "unauthenticated", "adminGetSession")
     assert call(admin_client, "adminGetSession")["user"] == session["user"]
+    new_admin = shop_data.register_admin()
+    first_session = enter_password(shop_contract, new_admin.user["email"], CUSTOMER_PASSWORD)
+    secret_text = call(first_session, "adminStartTwoFactorSetup")["secret"]
+    confirmation = call(first_session, "adminConfirmTwoFactorSetup", body={"code": make_time_code(secret_text)})
+    assert confirmation["session"]["next_step"] is None
+    second_session = enter_password(shop_contract, new_admin.user["email"], CUSTOMER_PASSWORD)
+    assert call(second_session, "adminVerifyTwoFactorCode", body={"code": make_time_code(secret_text, 1)})["next_step"] is None
+    third_session = enter_password(shop_contract, new_admin.user["email"], CUSTOMER_PASSWORD)
+    assert call(third_session, "adminUseRecoveryCode", body={"recovery_code": confirmation["recovery_codes"][0]})["next_step"] is None
+    call(third_session, "adminEndSession", expect=204)
+    third_session.expect_problem(401, "unauthenticated", "adminGetSession")
+    assert call(second_session, "adminGetSession")["next_step"] is None
 
     # Removal and sign-out
     call(admin_client, "adminDeleteProduct", product_path, expect=204)

@@ -23,6 +23,7 @@ return [
         'out_of_stock' => 'Some items cannot be ordered',
         'payment_failed' => 'The payment was declined',
         'rate_limited' => 'Too many attempts',
+        'second_step_required' => 'Enter the code from your authenticator app',
         'service_unavailable' => 'Service unavailable',
         'unauthenticated' => 'Sign in to continue',
         'validation_failed' => 'Some fields are invalid',
@@ -37,6 +38,8 @@ return [
     'json_expected' => 'Send the request body as JSON, with Content-Type: application/json.',
     'malformed_json' => 'The request body is not valid JSON.',
     'field_errors' => [
+        'invalid_code' => 'The code is wrong or was already used. Wait for the next one.',
+        'invalid_recovery_code' => 'The recovery code is wrong or was already used.',
         'invalid_phone' => 'The :attribute must be a phone number in international format, such as +84901234567.',
         'missing_default_language' => 'The :attribute needs a Vietnamese (vi) text.',
         'not_supported' => 'The :attribute must be one of: :values.',

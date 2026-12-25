@@ -26,6 +26,7 @@ final class AdminSessionResource extends BaseResource
 
         return [
             'user' => (new UserAccountResource($this->resource))->toArray($request),
+            'next_step' => $adminSession->findNextStep($this->resource)?->value,
             'expires_at' => $this->formatTimestamp($adminSession->expires_at),
             'latest_end_at' => $this->formatTimestamp($adminSession->findLatestEnd()),
         ];
