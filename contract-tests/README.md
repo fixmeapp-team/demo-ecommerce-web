@@ -46,6 +46,7 @@ A backend that does not answer `GET /v1/health` within 5 seconds stops the run w
 | `test_languages.py` | Vietnamese and English errors |
 | `test_cross_origin.py` | The web app's address (`WEB_ORIGIN`) may read answers and errors, others may not |
 | `test_admin_session.py` | The admin session: cookie attributes, foreign pages, and that tokens and sessions do not replace each other |
+| `test_admin_changes.py` | One record in the change log for every changing admin operation |
 | `test_concurrency.py` | The last unit, double clicks, and shipping against canceling |
 | `test_database_schema.py` | The migrated database against [`contracts/database.md`](../contracts/database.md). Skipped with `BASE_URL`, where the database is out of reach |
 

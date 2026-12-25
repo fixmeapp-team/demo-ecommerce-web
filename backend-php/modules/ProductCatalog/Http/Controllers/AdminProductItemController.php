@@ -8,6 +8,7 @@ use App\Http\Controllers\BaseController;
 use App\Services\CursorPaginator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
+use Modules\ProductCatalog\Actions\DeleteProductItem;
 use Modules\ProductCatalog\Actions\SaveProductItem;
 use Modules\ProductCatalog\Http\Requests\CreateProductItemRequest;
 use Modules\ProductCatalog\Http\Requests\ListAdminProductItemRequest;
@@ -53,12 +54,9 @@ final class AdminProductItemController extends BaseController
         );
     }
 
-    /**
-     * A soft delete: past orders and carts still point to the row.
-     */
-    public function deleteProduct(string $productId): Response
+    public function deleteProduct(string $productId, DeleteProductItem $deleteProductItem): Response
     {
-        ProductItem::query()->findOrFail($productId)->delete();
+        $deleteProductItem->execute($productId);
 
         return response()->noContent();
     }

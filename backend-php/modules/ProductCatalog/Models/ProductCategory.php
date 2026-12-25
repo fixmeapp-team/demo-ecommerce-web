@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\ProductCatalog\Models;
 
 use App\Models\BaseModel;
+use App\Models\RecordedModel;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Carbon;
@@ -22,7 +23,7 @@ use Modules\ProductCatalog\Database\Factories\ProductCategoryFactory;
  * @property Carbon|null $updated_at
  */
 #[UseFactory(ProductCategoryFactory::class)]
-final class ProductCategory extends BaseModel
+final class ProductCategory extends BaseModel implements RecordedModel
 {
     /** @use HasFactory<ProductCategoryFactory> */
     use HasFactory;
@@ -37,6 +38,21 @@ final class ProductCategory extends BaseModel
     protected $fillable = ['slug', 'name', 'parent_id', 'position'];
 
     protected $attributes = ['position' => 0];
+
+    public function getRecordedType(): string
+    {
+        return 'category';
+    }
+
+    public function getRecordedLabel(): string
+    {
+        return $this->slug;
+    }
+
+    public function getRecordedValues(): array
+    {
+        return $this->only(['slug', 'name', 'parent_id', 'position']);
+    }
 
     /**
      * @return array<string, string>

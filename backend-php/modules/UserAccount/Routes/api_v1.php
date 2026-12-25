@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use Modules\UserAccount\Http\Controllers\AdminChangeController;
 use Modules\UserAccount\Http\Controllers\AdminSessionController;
 use Modules\UserAccount\Http\Controllers\AuthSessionController;
 use Modules\UserAccount\Http\Controllers\ProfileController;
@@ -16,6 +17,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('me', [ProfileController::class, 'showProfile'])->name('me.show');
     Route::patch('me', [ProfileController::class, 'updateProfile'])->name('me.update');
 });
+
+Route::middleware('admin')->get('admin/changes', [AdminChangeController::class, 'listChanges'])->name('admin.changes.list');
 
 Route::prefix('admin/session')->name('admin.session.')->group(function (): void {
     Route::post('/', [AdminSessionController::class, 'startSession'])->middleware(['admin-origin', 'throttle:admin-login'])->name('start');

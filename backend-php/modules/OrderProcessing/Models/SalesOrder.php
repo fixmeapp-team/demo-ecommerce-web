@@ -6,6 +6,7 @@ namespace Modules\OrderProcessing\Models;
 
 use App\Enums\CurrencyCode;
 use App\Models\BaseModel;
+use App\Models\RecordedModel;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -41,7 +42,7 @@ use Modules\UserAccount\Models\UserAccount;
  * @property-read UserAccount $customerAccount
  */
 #[UseFactory(SalesOrderFactory::class)]
-final class SalesOrder extends BaseModel
+final class SalesOrder extends BaseModel implements RecordedModel
 {
     /** @use HasFactory<SalesOrderFactory> */
     use HasFactory;
@@ -84,6 +85,21 @@ final class SalesOrder extends BaseModel
     public function getQuantityMap(): array
     {
         return $this->lineItems->pluck('quantity', 'product_id')->all();
+    }
+
+    public function getRecordedType(): string
+    {
+        return 'order';
+    }
+
+    public function getRecordedLabel(): string
+    {
+        return $this->code;
+    }
+
+    public function getRecordedValues(): array
+    {
+        return $this->only(['status']);
     }
 
     /**

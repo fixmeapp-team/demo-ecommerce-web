@@ -76,7 +76,7 @@ class ShopData:
         """A new admin who has not signed in to the admin area yet, with a shop token."""
         admin_client = self.register_customer()
         with open_connection() as connection, connection.cursor() as cursor:
-            cursor.execute("insert into user_roles (user_id, role_id) select %s, id from roles where code = 'admin'", admin_client.user["id"])
+            cursor.execute("insert into user_roles (user_id, role_id) select %s, id from roles where code = 'admin'", (admin_client.user["id"],))
         return admin_client
 
     def create_category(self, **overrides: Any) -> dict[str, Any]:

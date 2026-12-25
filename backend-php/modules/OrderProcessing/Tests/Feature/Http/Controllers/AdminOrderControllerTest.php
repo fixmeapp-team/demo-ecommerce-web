@@ -140,3 +140,17 @@ it('says why a step is refused', function () {
 it('answers 404 for an unknown order', function (string $orderAction) {
     $this->postJson("/v1/admin/orders/01938b6e-7c1a-7d2e-9f00-5a1b2c3d4e5f/{$orderAction}")->assertNotFound();
 })->with(['ship', 'deliver', 'cancel']);
+
+it('records every change in the change log, once', function (OrderStatus $firstStatus, string $actionPath, string $actionName, string $newStatus) {
+    $salesOrder = SalesOrder::factory()->create(['status' => $firstStatus]);
+
+    $this->postJson("/v1/admin/orders/{$salesOrder->id}/{$actionPath}")->assertOk();
+    $this->postJson("/v1/admin/orders/{$salesOrder->id}/{$actionPath}")->assertConflict();
+
+    expect(readLastChange())->toBe([$actionName, ['status' => ['old' => $firstStatus->value, 'new' => $newStatus]]]);
+    $this->assertDatabaseCount('admin_changes', 1);
+})->with([
+    [OrderStatus::Paid, 'ship', 'order.shipped', 'shipped'],
+    [OrderStatus::Shipped, 'deliver', 'order.delivered', 'delivered'],
+    [OrderStatus::Paid, 'cancel', 'order.canceled', 'canceled'],
+]);

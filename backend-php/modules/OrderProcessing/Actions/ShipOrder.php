@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\OrderProcessing\Exceptions\InvalidOrderStateException;
 use Modules\OrderProcessing\Models\SalesOrder;
 use Modules\OrderProcessing\Services\OrderStatusTransition;
+use Modules\UserAccount\Services\AdminChangeLog;
 
 /**
  * Marks a paid order as shipped. The order's row is locked, so it cannot be
@@ -15,7 +16,10 @@ use Modules\OrderProcessing\Services\OrderStatusTransition;
  */
 final class ShipOrder
 {
-    public function __construct(private readonly OrderStatusTransition $statusTransition) {}
+    public function __construct(
+        private readonly OrderStatusTransition $statusTransition,
+        private readonly AdminChangeLog $changeLog,
+    ) {}
 
     /**
      * @throws InvalidOrderStateException
@@ -24,7 +28,9 @@ final class ShipOrder
     {
         return DB::transaction(function () use ($orderId): SalesOrder {
             $salesOrder = SalesOrder::query()->lockForUpdate()->findOrFail($orderId);
+            $oldValueMap = $this->changeLog->readValues($salesOrder);
             $this->statusTransition->markShipped($salesOrder);
+            $this->changeLog->recordStep('shipped', $salesOrder, $oldValueMap);
 
             return $salesOrder;
         });

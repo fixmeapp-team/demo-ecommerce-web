@@ -166,3 +166,15 @@ describe('DELETE /v1/admin/categories/{category_id}', function () {
         expect($productItem->refresh()->category_id)->toBeNull();
     });
 });
+
+it('records every change in the change log', function () {
+    $categoryId = $this->postJson('/v1/admin/categories', ['slug' => 'dien-tu', 'name' => ['vi' => 'Điện tử']])->assertCreated()->json('id');
+    expect(readLastChange()[0])->toBe('category.created')->and(readLastChange()[1]['slug'])->toBe(['old' => null, 'new' => 'dien-tu']);
+
+    $this->patchJson("/v1/admin/categories/{$categoryId}", ['position' => 3])->assertOk();
+    expect(readLastChange())->toBe(['category.updated', ['position' => ['old' => 0, 'new' => 3]]]);
+
+    $this->deleteJson("/v1/admin/categories/{$categoryId}")->assertNoContent();
+    expect(readLastChange()[0])->toBe('category.deleted');
+    $this->assertDatabaseCount('admin_changes', 3);
+});

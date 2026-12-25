@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\ProductCatalog\Exceptions\CategoryInUseException;
 use Modules\ProductCatalog\Models\ProductCategory;
 use Modules\ProductCatalog\Models\ProductItem;
+use Modules\UserAccount\Services\AdminChangeLog;
 
 /**
  * Deletes a category that nothing uses. Deleted products do not count: their
@@ -15,6 +16,8 @@ use Modules\ProductCatalog\Models\ProductItem;
  */
 final class DeleteProductCategory
 {
+    public function __construct(private readonly AdminChangeLog $changeLog) {}
+
     /**
      * @throws CategoryInUseException
      */
@@ -31,6 +34,7 @@ final class DeleteProductCategory
 
             ProductItem::onlyTrashed()->where('category_id', $categoryId)->update(['category_id' => null]);
             $productCategory->delete();
+            $this->changeLog->recordDelete($productCategory);
         });
     }
 }

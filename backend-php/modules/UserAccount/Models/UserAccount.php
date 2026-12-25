@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\UserAccount\Models;
 
 use App\Models\BaseModel;
+use App\Models\RecordedModel;
 use Illuminate\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Access\Authorizable as AuthorizableContract;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
@@ -39,7 +40,7 @@ use Modules\UserAccount\Enums\RoleCode;
  * @property Carbon|null $updated_at
  */
 #[UseFactory(UserAccountFactory::class)]
-final class UserAccount extends BaseModel implements AuthenticatableContract, AuthorizableContract
+final class UserAccount extends BaseModel implements AuthenticatableContract, AuthorizableContract, RecordedModel
 {
     use Authenticatable;
     use Authorizable;
@@ -119,6 +120,21 @@ final class UserAccount extends BaseModel implements AuthenticatableContract, Au
     {
         $this->accountRoles()->syncWithoutDetaching(AccountRole::query()->where('code', $roleCode->value)->sole());
         $this->unsetRelation('accountRoles');
+    }
+
+    public function getRecordedType(): string
+    {
+        return 'user';
+    }
+
+    public function getRecordedLabel(): string
+    {
+        return $this->email;
+    }
+
+    public function getRecordedValues(): array
+    {
+        return $this->only(['username', 'first_name', 'middle_name', 'last_name', 'email', 'phone', 'phone_country_code']);
     }
 
     /**

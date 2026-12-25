@@ -8,6 +8,7 @@ use Modules\UserAccount\Enums\RoleCode;
 use Modules\UserAccount\Exceptions\InvalidCredentialsException;
 use Modules\UserAccount\Models\AdminSession;
 use Modules\UserAccount\Models\UserAccount;
+use Modules\UserAccount\Services\AdminChangeLog;
 
 /**
  * Starts signing an admin in to the admin area. The session opens nothing
@@ -15,7 +16,10 @@ use Modules\UserAccount\Models\UserAccount;
  */
 final class StartAdminSession
 {
-    public function __construct(private readonly VerifyCredentials $verifyCredentials) {}
+    public function __construct(
+        private readonly VerifyCredentials $verifyCredentials,
+        private readonly AdminChangeLog $changeLog,
+    ) {}
 
     /**
      * @return array{UserAccount, string} The admin, with the new session as the current token, and
@@ -25,7 +29,14 @@ final class StartAdminSession
      */
     public function execute(string $loginText, string $plainPassword): array
     {
-        $userAccount = $this->verifyCredentials->execute($loginText, $plainPassword);
+        try {
+            $userAccount = $this->verifyCredentials->execute($loginText, $plainPassword);
+        } catch (InvalidCredentialsException $thrownError) {
+            // After the answer, so that its time does not tell who is an admin.
+            defer(fn () => $this->recordFailure($loginText))->always();
+
+            throw $thrownError;
+        }
 
         if (! $userAccount->hasRole(RoleCode::Admin)) {
             throw new InvalidCredentialsException;
@@ -44,5 +55,14 @@ final class StartAdminSession
         ])->extendTime();
 
         return [$userAccount->withAccessToken($adminSession), "{$adminSession->id}|{$plainSecret}"];
+    }
+
+    private function recordFailure(string $loginText): void
+    {
+        $userAccount = UserAccount::findByLogin($loginText);
+
+        if ($userAccount?->hasRole(RoleCode::Admin) === true) {
+            $this->changeLog->recordSignIn('sign_in_failed', $userAccount);
+        }
     }
 }

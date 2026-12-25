@@ -132,9 +132,9 @@ def test_other_backends_can_read_the_secret(shop_contract, shop_data):
     waiting_session, secret_text, recovery_codes = set_up_second_step(shop_contract, shop_data)
     user_id = waiting_session.user["id"]
     with open_connection() as connection, connection.cursor() as cursor:
-        cursor.execute("select encrypted_secret from two_factor_secrets where user_id = %s", user_id)
+        cursor.execute("select encrypted_secret from two_factor_secrets where user_id = %s", (user_id,))
         stored_text = cursor.fetchone()[0]
-        cursor.execute("select code_hash from recovery_codes where user_id = %s", user_id)
+        cursor.execute("select code_hash from recovery_codes where user_id = %s", (user_id,))
         code_hashes = {code_hash for (code_hash,) in cursor.fetchall()}
 
     stored_bytes = base64.b64decode(stored_text)

@@ -45,8 +45,9 @@ Run in this order. Every backend uses these exact names.
 | 9 | `2026_12_07_000006_create_idempotency_keys_table` | `idempotency_keys` |
 | 10 | `2026_12_07_000007_create_roles_table` | `roles` with its two rows, `user_roles` |
 | 11 | `2026_12_07_000008_create_two_factor_secrets_table` | `two_factor_secrets`, `recovery_codes` |
+| 12 | `2026_12_07_000009_create_admin_changes_table` | `admin_changes` |
 
-Numbers 1–3 are Laravel's defaults with UUID user ids. Tickets #6–#10 add numbers 4–10, and #69 number 11.
+Numbers 1–3 are Laravel's defaults with UUID user ids. Tickets #6–#10 add numbers 4–10, #69 number 11 and #70 number 12.
 
 ## Tables
 
@@ -116,6 +117,31 @@ One row per admin who has an authenticator app, or has started to set one up.
 | timestamps | | | |
 
 Unique: (`user_id`, `code_hash`).
+
+### admin_changes (#70)
+
+What admins did. A backend only adds rows, in the transaction of the change, and never changes or deletes one.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| id | char(36) | no | primary key |
+| admin_id | char(36) | yes | → `users.id`, `ON DELETE RESTRICT`; null when it was done on the server |
+| action | varchar(100) | no | `<target_type>.<verb>`, e.g. `product.updated`; `admin.<verb>` for sign-ins |
+| target_type | varchar(50) | no | `product`, `category`, `order`, `user` |
+| target_id | char(36) | no | no foreign key: the target may be gone |
+| target_label | varchar(255) | no | SKU, slug, order code or email at that time |
+| changed_fields | json | no | `{"price": {"old": 1, "new": 2}}`; `{}` or `[]` when no field changed |
+| ip_address | varchar(45) | yes | |
+| trace_id | varchar(32) | yes | |
+| created_at | timestamp | yes | index |
+
+Indexes: (`admin_id`, `created_at`), (`target_id`, `created_at`), (`action`, `created_at`).
+
+Recorded fields:
+
+- `product`: `category_id`, `sku`, `name`, `description`, `price`, `currency`, `stock_quantity`, `image_url`, `is_active`
+- `category`: `slug`, `name`, `parent_id`, `position`
+- `order`: `status`
 
 ### password_reset_tokens, sessions
 

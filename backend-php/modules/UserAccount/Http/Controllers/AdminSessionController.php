@@ -8,6 +8,7 @@ use App\Http\Controllers\BaseController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Modules\UserAccount\Actions\EndAdminSession;
 use Modules\UserAccount\Actions\StartAdminSession;
 use Modules\UserAccount\Http\AdminSessionCookie;
 use Modules\UserAccount\Http\Requests\LoginUserRequest;
@@ -39,9 +40,9 @@ final class AdminSessionController extends BaseController
         return new AdminSessionResource($request->user());
     }
 
-    public function endSession(Request $request): Response
+    public function endSession(Request $request, EndAdminSession $endAdminSession): Response
     {
-        AdminSession::requireCurrent($request->user())->delete();
+        $endAdminSession->execute($request->user(), AdminSession::requireCurrent($request->user()));
 
         return response()->noContent()->withCookie(AdminSessionCookie::makeExpired());
     }
