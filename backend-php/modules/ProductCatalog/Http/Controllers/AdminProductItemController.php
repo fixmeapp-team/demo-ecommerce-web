@@ -18,7 +18,7 @@ use Modules\ProductCatalog\Models\ProductItem;
 
 /**
  * /v1/admin/products: inactive products too, deleted ones never. The routes
- * let admins in only (role:admin).
+ * let admins in only (admin).
  */
 final class AdminProductItemController extends BaseController
 {

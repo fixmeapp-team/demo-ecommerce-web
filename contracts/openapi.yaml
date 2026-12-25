@@ -30,8 +30,11 @@ info:
     - Every error is `application/problem+json` (RFC 9457) with a stable `code`.
       Each response lists the `code` values it can carry.
     - Endpoints marked with a lock need `Authorization: Bearer <access_token>` from
-      `POST /v1/auth/register` or `POST /v1/auth/login`. `/v1/admin/*` also needs the
-      `admin` role.
+      `POST /v1/auth/register` or `POST /v1/auth/login`.
+    - `/v1/admin/*` needs the `admin` role, and the session cookie from
+      `POST /v1/admin/session`. A bearer token is still accepted for now. With the
+      cookie, a request that changes something must come from a page of the admin app:
+      its `Origin` is checked.
   license:
     name: MIT
     identifier: MIT
@@ -53,6 +56,8 @@ tags:
     description: The signed-in customer's cart. One cart per customer, created on first use.
   - name: Orders
     description: Checkout and the signed-in customer's orders.
+  - name: Admin session
+    description: Signing in to the admin area.
   - name: Admin catalog
     description: Category and product management. Admin role only.
   - name: Admin orders
@@ -828,6 +833,107 @@ paths:
           $ref: "#/components/responses/InternalError"
 
   # ---------------------------------------------------------------- Admin catalog
+  /v1/admin/session:
+    post:
+      tags: [Admin session]
+      operationId: adminStartSession
+      summary: Sign in to the admin area
+      description: |
+        Only for accounts with the `admin` role. The session is a cookie that scripts
+        cannot read; its secret is in no response body. The cookie is `HttpOnly`,
+        `Secure` (except in local development), `SameSite=Strict` and has the path
+        `/v1/admin`.
+
+        A session ends 30 minutes after the last request, and 12 hours after signing in
+        at the latest (both are settings). Several sessions can run at the same time.
+
+        Rate-limited per account and IP address, and per account from all addresses
+        together.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+            example:
+              login: shop.admin@example.com
+              password: correct-horse-battery
+      responses:
+        "201":
+          description: Signed in.
+          headers:
+            Set-Cookie:
+              description: The session cookie, `admin_session`.
+              schema:
+                type: string
+                pattern: "^admin_session="
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSession"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          description: |
+            Code `invalid_credentials`: the username or email is unknown, the password is
+            wrong, or the account is not an admin. The answer never says which.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+              example:
+                type: /problems/invalid_credentials
+                title: Wrong username, email or password
+                status: 401
+                code: invalid_credentials
+        "403":
+          description: "Code `forbidden`: the request does not come from a page of the admin app (`Origin`)."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    get:
+      tags: [Admin session]
+      operationId: adminGetSession
+      summary: Get the running session
+      description: Who is signed in, and when the session ends. Counts as activity, like every request.
+      security:
+        - adminSession: []
+      responses:
+        "200":
+          description: The session.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSession"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    delete:
+      tags: [Admin session]
+      operationId: adminEndSession
+      summary: Sign out of the admin area
+      description: Ends this session and removes the cookie. Other sessions keep running.
+      security:
+        - adminSession: []
+      responses:
+        "204":
+          description: The session has ended.
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
   /v1/admin/categories:
     get:
       tags: [Admin catalog]
@@ -839,6 +945,7 @@ paths:
         - **Search**: `q` matches the name (any language) and the slug.
         - **Include**: none. `include_total=true` adds `total_count`.
       security:
+        - adminSession: []
         - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/Limit"
@@ -878,6 +985,7 @@ paths:
       summary: Create a category
       description: "`slug` must be unique. `name` needs at least the `vi` text. A parent must be a top-level category."
       security:
+        - adminSession: []
         - bearerAuth: []
       requestBody:
         required: true
@@ -918,6 +1026,7 @@ paths:
       summary: Update a category
       description: "Updates only the fields sent. `parent_id: null` makes it a top-level category."
       security:
+        - adminSession: []
         - bearerAuth: []
       requestBody:
         required: true
@@ -954,6 +1063,7 @@ paths:
         Refused with `409 invalid_state` while the category has products (deleted
         products excluded) or child categories.
       security:
+        - adminSession: []
         - bearerAuth: []
       responses:
         "204":
@@ -981,6 +1091,7 @@ paths:
         - **Search**: `q` matches the name (any language) and the SKU.
         - **Include**: `category`. `include_total=true` adds `total_count`.
       security:
+        - adminSession: []
         - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/Limit"
@@ -1026,6 +1137,7 @@ paths:
       summary: Create a product
       description: "`sku` must be unique. `name` needs at least the `vi` text. `currency` must be `VND`."
       security:
+        - adminSession: []
         - bearerAuth: []
       requestBody:
         required: true
@@ -1073,6 +1185,7 @@ paths:
       summary: Get a product (admin)
       description: Works for inactive products too. A deleted product answers `404`.
       security:
+        - adminSession: []
         - bearerAuth: []
       parameters:
         - name: include
@@ -1107,6 +1220,7 @@ paths:
         history in v1). `is_active: false` hides the product from the shop without
         deleting it. `image_url: null` removes the image.
       security:
+        - adminSession: []
         - bearerAuth: []
       requestBody:
         required: true
@@ -1145,6 +1259,7 @@ paths:
         past orders keep their item snapshots. Cart items of the product are kept and
         flagged with `is_available: false`. Its SKU stays taken.
       security:
+        - adminSession: []
         - bearerAuth: []
       responses:
         "204":
@@ -1173,6 +1288,7 @@ paths:
         - **Search**: `q` matches the order `code` and the customer's email.
         - **Include**: `customer`, `items`. `include_total=true` adds `total_count`.
       security:
+        - adminSession: []
         - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/Limit"
@@ -1225,6 +1341,7 @@ paths:
       summary: Get an order (admin)
       description: Always includes `items` and `customer`.
       security:
+        - adminSession: []
         - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/OrderId"
@@ -1250,6 +1367,7 @@ paths:
       summary: Mark an order as shipped
       description: "Allowed only in `paid`. Moves to `shipped` and sets `shipped_at`."
       security:
+        - adminSession: []
         - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/OrderId"
@@ -1277,6 +1395,7 @@ paths:
       summary: Mark an order as delivered
       description: "Allowed only in `shipped`. Moves to `delivered` and sets `delivered_at`."
       security:
+        - adminSession: []
         - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/OrderId"
@@ -1307,6 +1426,7 @@ paths:
         `canceled_at` and puts the stock back. `delivered` and `canceled` orders answer
         `409 invalid_state`.
       security:
+        - adminSession: []
         - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/OrderId"
@@ -1334,6 +1454,11 @@ components:
       type: http
       scheme: bearer
       description: An `access_token` from `POST /v1/auth/register` or `POST /v1/auth/login`.
+    adminSession:
+      type: apiKey
+      in: cookie
+      name: admin_session
+      description: The session cookie from `POST /v1/admin/session`. It never works as a bearer token.
 
   headers:
     NoStore:
@@ -1511,7 +1636,7 @@ components:
                 code: not_sortable
                 message: Cannot sort by stock_quantity
     Unauthenticated:
-      description: "Code `unauthenticated`: no token, or the token is invalid or revoked."
+      description: "Code `unauthenticated`: no token or session, or it is invalid, revoked or has ended."
       content:
         application/problem+json:
           schema:
@@ -1522,7 +1647,7 @@ components:
             status: 401
             code: unauthenticated
     Forbidden:
-      description: "Code `forbidden`: signed in, but not an admin."
+      description: "Code `forbidden`: signed in, but not an admin; or a change that was not requested by a page of the admin app."
       content:
         application/problem+json:
           schema:
@@ -1970,6 +2095,20 @@ components:
           enum: [bearer]
         user:
           $ref: "#/components/schemas/User"
+    AdminSession:
+      type: object
+      required: [user, expires_at, latest_end_at]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        expires_at:
+          type: string
+          format: date-time
+          description: When the session ends without another request.
+        latest_end_at:
+          type: string
+          format: date-time
+          description: When the session ends in any case.
 
     # ------------------------------------------------------------ Catalog
     Category:

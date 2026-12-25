@@ -56,10 +56,10 @@ Checks must not throw and must not put error details in the response; they log t
 
 `POST /v1/auth/register` and `POST /v1/auth/login` return an `access_token`; send it as `Authorization: Bearer <token>`. Tokens are Sanctum's, stored in the format of `contracts/database.md`, so they work on all three backends. They stay valid until `POST /v1/auth/logout`.
 
-Protect a route with middleware: `auth:sanctum` for any signed-in user, and `role:admin` after it for admins only.
+Protect a route with middleware: `auth:sanctum` for any signed-in user, or `admin` alone for the admin area. `admin` checks the session cookie, its age, the page the request comes from and the role.
 
 ```php
-Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->group(...);
+Route::middleware('admin')->prefix('admin')->group(...);
 ```
 
 Sign-in allows 5 failed attempts per minute for each email and IP address, and sign-up 10 attempts per minute for each IP address. Change them with `AUTH_LOGIN_RATE_LIMIT` and `AUTH_REGISTER_RATE_LIMIT`.
@@ -113,7 +113,7 @@ The key is saved in the same transaction as the request's changes. Failed reques
 
 ### Calls from a browser
 
-`config/cors.php` lets the web app call `/v1`. Set `CORS_ALLOWED_ORIGINS` (comma-separated, no path) when it runs on another address.
+`config/cors.php` lets the web app call `/v1`. Set `CORS_ALLOWED_ORIGINS` (comma-separated, no path) when it runs on another address, and `ADMIN_WEB_ORIGINS` for the admin app. `config/admin.php` holds the settings of the admin area; `contracts/README.md` ("Admin sessions") explains them.
 
 ### Language
 

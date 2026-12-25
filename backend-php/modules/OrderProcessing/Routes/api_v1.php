@@ -14,7 +14,7 @@ Route::middleware('auth:sanctum')->prefix('me/orders')->name('me.orders.')->grou
     Route::post('{order_id}/cancel', [CustomerOrderController::class, 'cancelOrder'])->whereUuid('order_id')->name('cancel');
 });
 
-Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin/orders')->name('admin.orders.')->group(function (): void {
+Route::middleware('admin')->prefix('admin/orders')->name('admin.orders.')->group(function (): void {
     Route::get('/', [AdminOrderController::class, 'listOrders'])->name('list');
     Route::get('{order_id}', [AdminOrderController::class, 'showOrder'])->whereUuid('order_id')->name('show');
     Route::post('{order_id}/ship', [AdminOrderController::class, 'shipOrder'])->whereUuid('order_id')->name('ship');

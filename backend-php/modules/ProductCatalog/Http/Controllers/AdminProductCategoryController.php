@@ -17,7 +17,7 @@ use Modules\ProductCatalog\Http\Resources\ProductCategoryResource;
 use Modules\ProductCatalog\Models\ProductCategory;
 
 /**
- * /v1/admin/categories. The routes let admins in only (role:admin).
+ * /v1/admin/categories. The routes let admins in only (admin).
  */
 final class AdminProductCategoryController extends BaseController
 {

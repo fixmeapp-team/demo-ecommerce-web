@@ -8,23 +8,30 @@ import requests
 
 from support.shop_contract import ShopContract
 
+ADMIN_WEB_ORIGIN = os.environ.get("ADMIN_WEB_ORIGIN", "http://localhost:5174")
+ADMIN_COOKIE_NAME = "admin_session"
 BASE_URL = os.environ.get("BASE_URL", "http://localhost:8001").rstrip("/")
 REQUEST_TIMEOUT_SECONDS = 30
 RATE_LIMIT_WAIT_COUNT = 2
 
 
 class ApiClient:
-    """One caller: anonymous, a customer or an admin."""
+    """One caller: anonymous, a customer with a token, or an admin with a session cookie."""
 
-    def __init__(self, shop_contract: ShopContract, access_token: str | None = None, user: dict[str, Any] | None = None) -> None:
+    def __init__(
+        self, shop_contract: ShopContract, access_token: str | None = None, user: dict[str, Any] | None = None, *, session_cookie: str | None = None
+    ) -> None:
         self.shop_contract = shop_contract
         self.access_token = access_token
         self.user = user
+        self.session_cookie = session_cookie
 
     def make_headers(self, language: str = "en") -> dict[str, str]:
         header_map = {"Accept": "application/json", "Accept-Language": language}
         if self.access_token is not None:
             header_map["Authorization"] = f"Bearer {self.access_token}"
+        if self.session_cookie is not None:
+            header_map["Cookie"] = f"{ADMIN_COOKIE_NAME}={self.session_cookie}"
         return header_map
 
     def send_request(
@@ -41,6 +48,8 @@ class ApiClient:
         """Sends one request and checks the answer against the contract, whatever its status."""
         operation = self.shop_contract.operation_map[operation_id]
         header_map = {**self.make_headers(language), **(headers or {})}
+        if operation.is_admin_area:
+            header_map.setdefault("Origin", ADMIN_WEB_ORIGIN)
         if raw_body is not None:
             header_map.setdefault("Content-Type", "application/json")
 

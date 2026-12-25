@@ -3,8 +3,9 @@
 import json
 import uuid
 from typing import Any
+from urllib.parse import unquote
 
-from support.api_client import ApiClient
+from support.api_client import ADMIN_COOKIE_NAME, ApiClient
 from support.shop_contract import CONTRACTS_FOLDER, ShopContract
 
 UNKNOWN_ID = "01938b6e-7c1a-7d2e-9f00-5a1b2c3d4e5f"
@@ -26,6 +27,13 @@ def make_unique_text(prefix: str) -> str:
 def read_demo_account(role: str) -> dict[str, Any]:
     demo_shop = json.loads((CONTRACTS_FOLDER / "fixtures" / "demo-shop.json").read_text(encoding="utf-8"))
     return next(account for account in demo_shop["accounts"] if role in account["roles"])
+
+
+def start_admin_session(shop_contract: ShopContract, login: str, password: str) -> ApiClient:
+    """Signs in to the admin area, as the admin app does."""
+    response = ApiClient(shop_contract).send_request("adminStartSession", body={"login": login, "password": password})
+    assert response.status_code == 201, f"adminStartSession answered {response.status_code}: {response.text[:500]}"
+    return ApiClient(shop_contract, user=response.json()["user"], session_cookie=unquote(response.cookies[ADMIN_COOKIE_NAME]))
 
 
 class ShopData:

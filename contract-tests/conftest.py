@@ -7,7 +7,7 @@ import requests
 
 from support.api_client import BASE_URL, ApiClient
 from support.shop_contract import ShopContract
-from support.shop_data import ShopData, read_demo_account
+from support.shop_data import ShopData, read_demo_account, start_admin_session
 
 STARTUP_WAIT_SECONDS = float(os.environ.get("STARTUP_WAIT_SECONDS", "5"))
 
@@ -42,13 +42,12 @@ def anonymous_client(shop_contract: ShopContract) -> ApiClient:
 
 
 @pytest.fixture(scope="session")
-def admin_client(shop_contract: ShopContract, anonymous_client: ApiClient) -> ApiClient:
+def admin_client(shop_contract: ShopContract) -> ApiClient:
     admin_account = read_demo_account("admin")
-    login_response = anonymous_client.send_request("login", body={"login": admin_account["email"], "password": admin_account["password"]})
-    if login_response.status_code != 200:
-        pytest.exit("The demo admin cannot sign in. Seed the demo data first (./dev fresh).", returncode=3)
-    auth_token = login_response.json()
-    return ApiClient(shop_contract, auth_token["access_token"], auth_token["user"])
+    try:
+        return start_admin_session(shop_contract, admin_account["email"], admin_account["password"])
+    except AssertionError as sign_in_error:
+        pytest.exit(f"The demo admin cannot sign in. Seed the demo data first (./dev fresh). {sign_in_error}", returncode=3)
 
 
 @pytest.fixture(scope="session")

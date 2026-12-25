@@ -18,6 +18,8 @@ This file is part of the contract, like `openapi.yaml`. A schema change updates 
    - polymorphic types: short aliases such as `user`, never class names like `App\Models\User`.
 5. **Passwords** are bcrypt hashes with cost 12 and the `$2y$` prefix, which Laravel writes. Rust and Go verify `$2y$` hashes as `$2b$`.
 6. **Access tokens** use Sanctum's format, so a token from any backend works on the others. The client gets `<id>|<plain>`, where `<id>` is the `personal_access_tokens.id` and `<plain>` is the secret: 40 random characters, then their CRC-32 checksum as 8 hex characters. A backend never checks the length or the checksum, only the hash. The `token` column stores the SHA-256 hex digest of `<plain>`. A backend accepts a token when the row with that `id` exists, its `token` matches, and `expires_at` is null or in the future.
+
+   **Admin sessions** are rows of the same table with `name` = `admin`, `abilities` = `["admin"]` and `expires_at` always set. The cookie holds `<id>|<plain>`. A backend accepts them from the cookie only, never as a bearer token, and accepts no other row from the cookie. Every request moves `expires_at` to 30 minutes later, at most 12 hours after `created_at` (`contracts/README.md`, "Admin sessions").
 7. **Framework tables are shared but separated by name.** `cache`, `cache_locks`, `jobs`, `job_batches` and `failed_jobs` keep Laravel's layout, so the migration history stays the same. Each backend writes only its own entries:
    - cache keys start with the backend name (`php:`, `rust:`, `go:`);
    - queue names are the backend name (`php`, `rust`, `go`), so a worker never picks up another backend's job.
@@ -103,9 +105,9 @@ Laravel's default layout, including `bigint` auto-increment ids on `jobs` and `f
 | id | bigint unsigned, auto-increment | no | primary key; the `<id>` part of the token |
 | tokenable_type | varchar(255) | no | always `user` |
 | tokenable_id | char(36) | no | `users.id`; index (`tokenable_type`, `tokenable_id`) |
-| name | text | no | e.g. `web` |
+| name | text | no | `web` for the shop, `admin` for a session of the admin area |
 | token | varchar(64) | no | unique; SHA-256 hex, see rule 6 |
-| abilities | text | yes | JSON array; `["*"]` |
+| abilities | text | yes | JSON array; `["*"]`, or `["admin"]` for a session of the admin area |
 | last_used_at | timestamp | yes | |
 | expires_at | timestamp | yes | index |
 | timestamps | | | |

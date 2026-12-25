@@ -12,7 +12,7 @@ return [
     // Comma-separated origins: scheme, host and port, without a path.
     'allowed_origins' => array_values(array_filter(array_map(
         fn (string $originText): string => rtrim(trim($originText), '/'),
-        explode(',', (string) env('CORS_ALLOWED_ORIGINS', 'http://localhost:5173')),
+        explode(',', env('CORS_ALLOWED_ORIGINS', 'http://localhost:5173').','.env('ADMIN_WEB_ORIGINS', 'http://localhost:5174')),
     ))),
     'allowed_origins_patterns' => [],
 
@@ -23,6 +23,6 @@ return [
     // Browsers may remember a preflight answer for two hours.
     'max_age' => 7200,
 
-    // Callers send a bearer token, never a cookie.
+    // Callers of the shop send a bearer token, never a cookie. AllowAdminCookie turns this on for the admin app's calls to /v1/admin.
     'supports_credentials' => false,
 ];

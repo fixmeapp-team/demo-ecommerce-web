@@ -26,6 +26,7 @@ The three backends also share one MySQL 8.4 database, `demo_ecommerce` by defaul
 | Catalog | `GET /v1/categories`, `GET /v1/categories/{category_id}`, `GET /v1/products`, `GET /v1/products/{product_id}` | No |
 | Cart | `GET /v1/me/cart`, `DELETE /v1/me/cart`, `POST /v1/me/cart/items`, `PATCH /v1/me/cart/items/{cart_item_id}`, `DELETE /v1/me/cart/items/{cart_item_id}` | Yes |
 | Orders | `POST /v1/me/orders`, `GET /v1/me/orders`, `GET /v1/me/orders/{order_id}`, `POST /v1/me/orders/{order_id}/pay`, `POST /v1/me/orders/{order_id}/cancel` | Yes |
+| Admin session | `POST /v1/admin/session`, `GET /v1/admin/session`, `DELETE /v1/admin/session` | Signing in: no |
 | Admin catalog | `GET/POST /v1/admin/categories`, `PATCH/DELETE /v1/admin/categories/{category_id}`, `GET/POST /v1/admin/products`, `GET/PATCH/DELETE /v1/admin/products/{product_id}` | Admin |
 | Admin orders | `GET /v1/admin/orders`, `GET /v1/admin/orders/{order_id}`, `POST /v1/admin/orders/{order_id}/ship`, `POST /v1/admin/orders/{order_id}/deliver`, `POST /v1/admin/orders/{order_id}/cancel` | Admin |
 
@@ -58,10 +59,24 @@ A browser lets a page read answers from another address only when the API allows
 
 | | |
 |---|---|
-| Allowed origins | `CORS_ALLOWED_ORIGINS`, comma-separated; `http://localhost:5173` (the web app) by default. Never `*`. |
+| Allowed origins | `CORS_ALLOWED_ORIGINS`, comma-separated; `http://localhost:5173` (the web app) by default. `ADMIN_WEB_ORIGINS`, the same for the admin app; `http://localhost:5174` by default. Never `*`. |
 | Request headers | `Accept`, `Accept-Language`, `Authorization`, `Content-Type`, `Idempotency-Key` |
 | Readable response headers | `Content-Language`, `Retry-After` |
-| Cookies | Not allowed: callers send a bearer token |
+| Cookies | Only for `/v1/admin` paths and only from `ADMIN_WEB_ORIGINS` (`Access-Control-Allow-Credentials: true`). Everywhere else callers send a bearer token |
+
+### Admin sessions
+
+The admin area does not use the shop's bearer tokens, which last until sign-out and which scripts can read. `POST /v1/admin/session` sets a cookie instead:
+
+| | |
+|---|---|
+| Cookie | `admin_session`; `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/v1/admin`, no `Domain`. `ADMIN_COOKIE_SECURE=false` is for local development over HTTP only. |
+| Ends | `ADMIN_SESSION_IDLE_MINUTES` (30) after the last request; `ADMIN_SESSION_LIFETIME_MINUTES` (720) after signing in at the latest |
+| Changing requests | `Origin` must be one of `ADMIN_WEB_ORIGINS`; else `403 forbidden`. `SameSite` alone does not stop other sites on the same domain. |
+| Role | Read from the database on every request, so removing it works at once |
+| Failed sign-ins | 5 per minute for an account and address; `ADMIN_LOGIN_FAILURE_LIMIT` (20) per 15 minutes for an account from all addresses |
+
+`SameSite=Strict` means that the admin app and the API must share a site, such as `admin.example.com` and `api.example.com`.
 
 ## Testing
 
@@ -99,4 +114,5 @@ Details the tickets left open, chosen in the contract (#3). Change them in revie
 | Wrong username, email or password | `401 invalid_credentials`, never saying which one was wrong. |
 | Password length | At least 8 characters. |
 | Reusing an `Idempotency-Key` with a different body | `409 idempotency_key_reused`. |
+| Admin sign-in with a customer's correct password | `401 invalid_credentials`, the same as a wrong password. |
 | Unique fields already taken (`email`, `username`, `slug`, `sku`) | `422 validation_failed` with field code `already_taken`. |

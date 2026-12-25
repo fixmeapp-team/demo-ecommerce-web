@@ -14,7 +14,7 @@ Route::get('categories/{category_id}', [ProductCategoryController::class, 'showC
 Route::get('products', [ProductItemController::class, 'listProducts'])->name('products.list');
 Route::get('products/{product_id}', [ProductItemController::class, 'showProduct'])->whereUuid('product_id')->name('products.show');
 
-Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->name('admin.')->group(function (): void {
+Route::middleware('admin')->prefix('admin')->name('admin.')->group(function (): void {
     Route::get('categories', [AdminProductCategoryController::class, 'listCategories'])->name('categories.list');
     Route::post('categories', [AdminProductCategoryController::class, 'createCategory'])->name('categories.create');
     Route::patch('categories/{category_id}', [AdminProductCategoryController::class, 'updateCategory'])->whereUuid('category_id')->name('categories.update');

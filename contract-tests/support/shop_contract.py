@@ -26,8 +26,12 @@ class ContractOperation:
         return bool(self.raw_definition.get("security"))
 
     @property
-    def needs_admin(self) -> bool:
+    def is_admin_area(self) -> bool:
         return self.url_template.startswith("/v1/admin/")
+
+    @property
+    def needs_admin(self) -> bool:
+        return self.is_admin_area and self.needs_token
 
 
 class ShopContract:

@@ -99,7 +99,7 @@ backend-php/
     │   │   ├── UserAccount.php                  # the auth model (config/auth.php), table users
     │   │   └── AccountRole.php                  # table roles; an account has any number of them
     │   ├── Http/
-    │   │   ├── Middleware/EnsureUserRole.php    # role:admin, used by other modules
+    │   │   ├── Middleware/EnsureAdminSession.php # admin, used by other modules
     │   │   ├── Controllers/AuthSessionController.php, ProfileController.php
     │   │   ├── Requests/BaseProfileRequest.php, RegisterCustomerRequest.php, LoginUserRequest.php, UpdateProfileRequest.php
     │   │   └── Resources/UserAccountResource.php, AccessTokenResource.php
@@ -188,11 +188,11 @@ Inside a module, folders copy Laravel's own `app/` layout, so anyone who knows L
 | `Exceptions/` | Business errors, each mapped to an error `code` | `…Exception` |
 | `Enums/` | Backed enums for status and type values | Noun: `OrderStatus` |
 | `Models/` | Eloquent models | Noun: `SalesOrder` |
-| `Policies/` | Who may do what with a model, when `role:admin` and queries limited to the user's own rows are not enough (none yet) | `…Policy` |
+| `Policies/` | Who may do what with a model, when `admin` and queries limited to the user's own rows are not enough (none yet) | `…Policy` |
 | `Http/Controllers/` | Thin: validate, authorize, call one Action or read, return a Resource | `…Controller` |
 | `Http/Requests/` | Validation; `List…Request` also defines the allowed `sort`, `filter` and `include` fields | `…Request` |
 | `Http/Resources/` | The JSON shape; translates table names to contract names | `…Resource` |
-| `Http/Middleware/` | Request filters | Command: `EnsureUserRole` |
+| `Http/Middleware/` | Request filters | Command: `EnsureAdminSession` |
 | `Database/` | `Migrations/`, `Factories/`, `Seeders/` for this module's tables | |
 | `Providers/` | The module's service provider: loads routes and migrations, registers policies and middleware | `…ServiceProvider` |
 | `Routes/` | `api_v1.php`, registered under the `/v1` prefix | |
@@ -228,7 +228,7 @@ A base class is a place to change framework behaviour once for every class of a 
 |---|---|---|---|
 | Models | `BaseModel` | `Model` | UUID v7 primary keys (`HasUuids`); dates serialized as RFC 3339 UTC with `Z`. `UserAccount` extends it too and adds Laravel's auth traits and interfaces itself. |
 | Controllers | `BaseController` | — | `AuthorizesRequests`, so `$this->authorize()` works. Replaces the skeleton's empty `app/Http/Controllers/Controller`. |
-| Form requests | `BaseRequest` | `FormRequest` | `authorize()` returns `true`, because access is checked outside: `role:admin` on admin routes, and queries limited to the user's own rows. Validation errors become `422` problem details. |
+| Form requests | `BaseRequest` | `FormRequest` | `authorize()` returns `true`, because access is checked outside: `admin` on admin routes, and queries limited to the user's own rows. Validation errors become `422` problem details. |
 | List requests | `ListRequest` | `BaseRequest` | Shared `limit`, `cursor`, `sort`, `filter`, `q`, `include`, `include_total` rules, answered with `400 bad_request`; each `List…Request` declares only its allowed fields. |
 | Detail requests | `DetailRequest` | `BaseRequest` | `include` for detail endpoints, answered with `400 bad_request`; each subclass declares its relations. |
 | API resources | `BaseResource` | `JsonResource` | No `{"data": …}` wrapper, as the contract requires. |
@@ -248,7 +248,7 @@ Pest architecture tests (`tests/Unit/ArchitectureTest.php`) enforce the shape: A
 ## Request flow
 
 ```
-Route (auth:sanctum, role:admin) → Controller → FormRequest (validate) → Action → Model → Resource
+Route (auth:sanctum or admin) → Controller → FormRequest (validate) → Action → Model → Resource
 ```
 
 Reads skip the Action: `Controller → List…Request → query → Resource`.
