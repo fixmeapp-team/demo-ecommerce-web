@@ -11,5 +11,5 @@
     // Playwright reads from the pattern which fixtures are needed, also when there are none.
     "no-empty-pattern": "off"
   },
-  "ignorePatterns": ["site", "report", "results"]
+  "ignorePatterns": ["site", "reports", "results"]
 }

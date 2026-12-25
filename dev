@@ -215,7 +215,7 @@ Workflows (on all scaffolded projects, or the ones named)
                            test rows to its database; BASE_URL=<url> tests another server
   e2e [backend] [playwright arguments]
                            Test the web app in a browser against a running backend (default: php).
-                           Report in testing-e2e/report; BASE_URL=<url> tests against another server
+                           Adds a report to testing-e2e/reports; BASE_URL=<url> tests another server
   new <project>            Scaffold a project: php, rust, go or web
   env                      Create dev-docker/.env from .env.example
 EOF
@@ -365,13 +365,18 @@ cmd_e2e() {
   esac
   require_scaffolded web
   ensure_env
-  local tty_flag=()
+  local tty_flag=() exit_code=0 report_name
   [ -t 0 ] && [ -t 1 ] || tty_flag=(-T)
+  report_name="$(date +%Y-%m-%d_%H-%M-%S)"
   # shellcheck disable=SC2016 # expanded inside the container
-  E2E_BACKEND=$SERVICE compose run --rm "${tty_flag[@]}" -e "BASE_URL=${BASE_URL:-http://localhost:8000}" testing-e2e \
+  E2E_BACKEND=$SERVICE compose run --rm "${tty_flag[@]}" -e "REPORT_NAME=$report_name" -e "BASE_URL=${BASE_URL:-http://localhost:8000}" testing-e2e \
     sh -c '[ -x ../web/node_modules/.bin/vite ] || npm --prefix ../web ci --no-audit --no-fund
       [ -x node_modules/.bin/playwright ] || npm ci --no-audit --no-fund
-      exec npm test -- "$@"' e2e "$@"
+      exec npm test -- "$@"' e2e "$@" || exit_code=$?
+  # There is none when the run ended before Playwright started.
+  local report_page="testing-e2e/reports/$report_name/index.html"
+  [ ! -f "$ROOT/$report_page" ] || printf '\nReport: %s\n' "$report_page"
+  return "$exit_code"
 }
 
 cmd_new() {
