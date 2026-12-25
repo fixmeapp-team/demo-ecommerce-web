@@ -21,6 +21,7 @@ test("the main pages have no serious accessibility problems", async ({
     [customerPage, "/cart", texts.cart.checkOut],
     [customerPage, "/checkout", texts.checkout.placeOrder],
     [adminPage, `${adminAddress}/products`, texts.adminCatalog.stateShown],
+    [adminPage, `${adminAddress}/users`, texts.adminUser.stateActive],
   ];
   for (const [page, pagePath, expectedText] of checkedPages) {
     await page.goto(pagePath);

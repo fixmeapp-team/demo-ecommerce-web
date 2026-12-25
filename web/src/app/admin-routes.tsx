@@ -29,6 +29,18 @@ export const adminRoutes: RouteObject[] = [
             }),
           },
           {
+            path: "/users",
+            lazy: async () => ({
+              Component: (await import("@/features/admin-user/AdminUserListPage")).AdminUserListPage,
+            }),
+          },
+          {
+            path: "/users/:userId",
+            lazy: async () => ({
+              Component: (await import("@/features/admin-user/AdminUserPage")).AdminUserPage,
+            }),
+          },
+          {
             path: "/products",
             lazy: async () => ({
               Component: (await import("@/features/admin-catalog/AdminProductListPage")).AdminProductListPage,

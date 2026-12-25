@@ -18,6 +18,7 @@ web/src/
     admin-session/  signing in to the admin app, and the end of a session
     admin-catalog/  products and categories for admins
     admin-order/  orders for admins
+    admin-user/   users, blocking and roles for admins
   shared/         used by several features; knows nothing about any of them
     api/          the client, and the types generated from the contract
     components/   buttons, fields, tables, dialogs
