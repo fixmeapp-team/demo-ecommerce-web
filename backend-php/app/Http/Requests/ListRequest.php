@@ -10,8 +10,8 @@ use App\Services\FilterCondition;
 use App\Services\IncludeParameter;
 use App\Services\ListFilterField;
 use App\Services\ListQuery;
+use App\Services\SortExpression;
 use App\Services\SortTerm;
-use App\Services\TranslatedText;
 use Illuminate\Contracts\Database\Query\Expression;
 use LogicException;
 
@@ -33,7 +33,7 @@ use LogicException;
  *         return ['price' => new ListFilterField('price', FilterValueType::IntegerValue)];
  *     }
  *
- * Sort columns are plain columns, or TranslatedText for multi-language ones: the
+ * Sort columns are plain columns, or a SortExpression such as TranslatedText: the
  * cursor compares their stored values.
  */
 abstract class ListRequest extends BaseRequest
@@ -67,7 +67,7 @@ abstract class ListRequest extends BaseRequest
      * Wire sort field => database column. The id is always added as the last
      * key, so the order is stable even when values repeat.
      *
-     * @return array<string, string|TranslatedText>
+     * @return array<string, string|SortExpression>
      */
     protected function getSortableFieldMap(): array
     {
@@ -124,6 +124,14 @@ abstract class ListRequest extends BaseRequest
     }
 
     /**
+     * What else decides which rows there are, such as the market. A cursor works only with the same one.
+     */
+    protected function getScopeName(): ?string
+    {
+        return null;
+    }
+
+    /**
      * The primary key used as the last sort key.
      */
     protected function getIdColumn(): string
@@ -164,6 +172,7 @@ abstract class ListRequest extends BaseRequest
             $this->getSearchColumnItems(),
             $this->readIncludeRelationItems(),
             $this->readIncludeTotal(),
+            $this->getScopeName(),
         );
 
         if ($this->fieldErrorItems !== []) {

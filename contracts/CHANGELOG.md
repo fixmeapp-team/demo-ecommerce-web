@@ -5,6 +5,7 @@ All changes to `openapi.yaml`. Within `/v1`, only additive changes are allowed.
 ## Unreleased
 
 ### Added
+- Listings (#80): the table `product_listings`, with the name, description, price and visibility of a product in each market.
 - Markets (#79): `GET /v1/markets`, the table `markets`, the header `X-Market` for the catalog, `Content-Market` in its answers, and the error code `unknown_market`. `Currency` also allows `USD`.
 - The default language is a setting (#75): `GET` and `PATCH /v1/admin/settings`, the table `shop_settings`, the error code `names_missing`, and `filter[missing_language]` in the admin lists of products and categories.
 - Admins manage users (#73): `GET /v1/admin/users`, `GET /v1/admin/users/{user_id}`, `POST …/block`, `POST …/unblock` and `PUT …/roles`; `POST /v1/admin/session/confirm-password`; the error codes `account_blocked` and `password_confirmation_required`; the columns `users.blocked_at`, `users.blocked_reason` and `personal_access_tokens.password_confirmed_at`.
@@ -24,6 +25,7 @@ All changes to `openapi.yaml`. Within `/v1`, only additive changes are allowed.
 - `NoStore` header: `Cache-Control` must include `no-store`; other directives may follow.
 
 ### Changed
+- The shop shows each market its own products (#80): `name` and `description` of `Product`, and `name` of a cart's product, are plain text in the market's language, `price` and `currency` are the market's. Search, filters and sorting follow the market, and a cursor belongs to it. Categories without a name in the market's language are not listed; as `category` of a product they are `null`.
 - `vi` is no longer always present in multi-language text: the default language is (#75).
 - Signing in answers `403 account_blocked` for a blocked user, after the right password only (#73).
 - `/v1/admin/*` accepts only the session cookie. A bearer token answers `401 unauthenticated`. `AdminSession` has `recovery_codes_left`, `idle_limit_seconds` and `latest_end_in_seconds` (#72).

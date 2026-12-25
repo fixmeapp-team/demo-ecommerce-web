@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\ProductCatalog\Http\Controllers;
 
 use App\Http\Controllers\BaseController;
+use App\Services\CurrentMarket;
 use App\Services\CursorPaginator;
 use Illuminate\Http\JsonResponse;
 use Modules\ProductCatalog\Http\Requests\ListProductCategoryRequest;
@@ -16,14 +17,14 @@ use Modules\ProductCatalog\Models\ProductCategory;
  */
 final class ProductCategoryController extends BaseController
 {
-    public function listCategories(ListProductCategoryRequest $listRequest, CursorPaginator $cursorPaginator): JsonResponse
+    public function listCategories(ListProductCategoryRequest $listRequest, CursorPaginator $cursorPaginator, CurrentMarket $currentMarket): JsonResponse
     {
-        return $cursorPaginator->paginate(ProductCategory::query(), $listRequest->getListQuery())
+        return $cursorPaginator->paginate(ProductCategory::queryNamed($currentMarket->read()), $listRequest->getListQuery())
             ->makeJsonResponse(ProductCategoryResource::class, $listRequest);
     }
 
-    public function showCategory(string $categoryId): ProductCategoryResource
+    public function showCategory(string $categoryId, CurrentMarket $currentMarket): ProductCategoryResource
     {
-        return new ProductCategoryResource(ProductCategory::query()->findOrFail($categoryId));
+        return new ProductCategoryResource(ProductCategory::queryNamed($currentMarket->read())->findOrFail($categoryId));
     }
 }

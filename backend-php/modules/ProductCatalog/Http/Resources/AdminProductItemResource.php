@@ -22,7 +22,18 @@ final class AdminProductItemResource extends BaseResource
     public function toArray(Request $request): array
     {
         return [
-            ...(new ProductItemResource($this->resource))->resolve($request),
+            'id' => $this->resource->id,
+            'category_id' => $this->resource->category_id,
+            'sku' => $this->resource->sku,
+            'name' => $this->resource->name,
+            'description' => $this->resource->description,
+            'price' => $this->resource->price,
+            'currency' => $this->resource->currency->value,
+            'is_in_stock' => $this->resource->stock_quantity > 0,
+            'image_url' => $this->resource->image_url,
+            'category' => new ProductCategoryResource($this->whenLoaded('productCategory')),
+            'created_at' => $this->formatTimestamp($this->resource->created_at),
+            'updated_at' => $this->formatTimestamp($this->resource->updated_at),
             'stock_quantity' => $this->resource->stock_quantity,
             'is_active' => $this->resource->is_active,
         ];

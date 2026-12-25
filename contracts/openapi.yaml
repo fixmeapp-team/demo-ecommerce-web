@@ -385,7 +385,7 @@ paths:
       operationId: listCategories
       summary: List categories
       description: |
-        All categories. Categories are at most one level deep: a category with a
+        The categories that have a name in the language of the market. Categories are at most one level deep: a category with a
         `parent_id` never has children of its own.
 
         - **Sort**: `position`, `created_at`. Default `position`.
@@ -429,7 +429,7 @@ paths:
       tags: [Catalog]
       operationId: getCategory
       summary: Get a category
-      description: One category by id. No token needed.
+      description: One category by id. `404` when it has no name in the language of the market. No token needed.
       parameters:
         - $ref: "#/components/parameters/Market"
         - $ref: "#/components/parameters/CategoryId"
@@ -457,11 +457,11 @@ paths:
       operationId: listProducts
       summary: List products
       description: |
-        Active products only. Shows `is_in_stock`, never the exact stock quantity.
+        The products on sale in the market, with its names and prices. Shows `is_in_stock`, never the exact stock quantity.
 
-        - **Sort**: `price`, `created_at`, `name` (by the request language). Default `-created_at`.
+        - **Sort**: `price`, `created_at`, `name`. Default `-created_at`.
         - **Filter**: `filter[category_id]`, `filter[price][gte]`, `filter[price][lte]`.
-        - **Search**: `q` matches the name (any language) and the SKU.
+        - **Search**: `q` matches the name in the market and the SKU.
         - **Include**: `category`.
       parameters:
         - $ref: "#/components/parameters/Market"
@@ -499,7 +499,7 @@ paths:
       tags: [Catalog]
       operationId: getProduct
       summary: Get a product
-      description: An inactive or deleted product answers `404`.
+      description: A product that is not on sale in the market, or deleted, answers `404`.
       parameters:
         - $ref: "#/components/parameters/Market"
         - $ref: "#/components/parameters/ProductId"
@@ -3157,8 +3157,51 @@ components:
           maximum: 2147483647
     Product:
       type: object
-      description: A product as the shop shows it. Never shows the exact stock.
+      description: A product as the shop shows it in one market. Never shows the exact stock.
       required: [id, category_id, sku, name, description, price, currency, is_in_stock, image_url, created_at, updated_at]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        category_id:
+          $ref: "#/components/schemas/Id"
+        sku:
+          type: string
+          examples: [PHN-0001]
+        name:
+          type: string
+          description: In the language of the market.
+          examples: [Điện thoại Sao Mai A1 128GB]
+        description:
+          type: [string, "null"]
+          description: In the language of the market. `null` when the product has no description there.
+        price:
+          $ref: "#/components/schemas/Amount"
+        currency:
+          $ref: "#/components/schemas/Currency"
+        is_in_stock:
+          type: boolean
+          description: "`true` when at least one unit is in stock."
+        image_url:
+          type: [string, "null"]
+          format: uri
+        category:
+          description: |
+            Only present with `include=category`. `null` when the category has no name in the
+            language of the market, so that it is not listed there.
+          oneOf:
+            - $ref: "#/components/schemas/Category"
+            - type: "null"
+        created_at:
+          $ref: "#/components/schemas/Timestamp"
+        updated_at:
+          $ref: "#/components/schemas/Timestamp"
+    AdminProduct:
+      type: object
+      description: |
+        A product as admins see it, with the exact stock and whether it is active. `name`,
+        `description`, `price` and `is_active` are what the shop shows in Vietnam: the
+        Vietnamese text, and the price in `VND`.
+      required: [id, category_id, sku, name, description, price, currency, is_in_stock, image_url, stock_quantity, is_active, created_at, updated_at]
       properties:
         id:
           $ref: "#/components/schemas/Id"
@@ -3184,6 +3227,12 @@ components:
         image_url:
           type: [string, "null"]
           format: uri
+        stock_quantity:
+          type: integer
+          minimum: 0
+        is_active:
+          type: boolean
+          description: "`false` hides the product from the shop."
         category:
           $ref: "#/components/schemas/Category"
           description: Only present with `include=category`.
@@ -3191,19 +3240,6 @@ components:
           $ref: "#/components/schemas/Timestamp"
         updated_at:
           $ref: "#/components/schemas/Timestamp"
-    AdminProduct:
-      description: A product as admins see it, with the exact stock and whether it is active.
-      allOf:
-        - $ref: "#/components/schemas/Product"
-        - type: object
-          required: [stock_quantity, is_active]
-          properties:
-            stock_quantity:
-              type: integer
-              minimum: 0
-            is_active:
-              type: boolean
-              description: "`false` hides the product from the shop."
     ProductList:
       allOf:
         - $ref: "#/components/schemas/ListPage"
@@ -3302,7 +3338,8 @@ components:
         sku:
           type: string
         name:
-          $ref: "#/components/schemas/LocalizedText"
+          type: string
+          description: In the language of the market.
         image_url:
           type: [string, "null"]
           format: uri

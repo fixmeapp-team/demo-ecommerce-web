@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\LanguageCode;
-use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Grammar;
 use Illuminate\Database\Query\Grammars\MySqlGrammar;
 
@@ -17,7 +16,7 @@ use Illuminate\Database\Query\Grammars\MySqlGrammar;
  * found by "e"). The explicit collation makes it behave like every other text
  * column of the shared database (contracts/database.md, rule 8).
  */
-final readonly class TranslatedText implements Expression
+final readonly class TranslatedText implements SortExpression
 {
     /**
      * @param  list<LanguageCode>  $languageItems  The first of these that has text is used.
@@ -56,10 +55,6 @@ final readonly class TranslatedText implements Expression
         );
     }
 
-    /**
-     * Names the selected sort value. It includes the language, so a cursor made
-     * for one language is refused with another, whose order is different.
-     */
     public function getAliasName(): string
     {
         return "sort_{$this->columnName}_{$this->languageItems[0]->value}";

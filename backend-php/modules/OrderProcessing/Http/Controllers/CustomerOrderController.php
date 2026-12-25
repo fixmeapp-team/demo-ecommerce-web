@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\OrderProcessing\Http\Controllers;
 
 use App\Http\Controllers\BaseController;
+use App\Services\CurrentMarket;
 use App\Services\CursorPaginator;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
@@ -32,9 +33,9 @@ final class CustomerOrderController extends BaseController
             ->makeJsonResponse(SalesOrderResource::class, $listRequest);
     }
 
-    public function placeOrder(PlaceOrderRequest $placeRequest, #[CurrentUser] UserAccount $currentUser, PlaceOrder $placeOrder): JsonResponse
+    public function placeOrder(PlaceOrderRequest $placeRequest, #[CurrentUser] UserAccount $currentUser, PlaceOrder $placeOrder, CurrentMarket $currentMarket): JsonResponse
     {
-        $salesOrder = $placeOrder->execute($currentUser->id, $placeRequest->getShippingAddress(), $placeRequest->validated('note'));
+        $salesOrder = $placeOrder->execute($currentUser->id, $currentMarket->read(), $placeRequest->getShippingAddress(), $placeRequest->validated('note'));
 
         return $this->makeOrderResource($salesOrder)
             ->toResponse($placeRequest)

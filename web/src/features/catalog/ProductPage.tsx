@@ -27,7 +27,7 @@ export function ProductPage() {
 
   return (
     <article className="grid gap-8 md:grid-cols-2">
-      <ProductImage imageUrl={productItem.image_url} productName={translate(productItem.name)} />
+      <ProductImage imageUrl={productItem.image_url} productName={productItem.name} />
       <div className="flex flex-col items-start gap-4">
         {productItem.category && (
           <Link
@@ -37,16 +37,14 @@ export function ProductPage() {
             {translate(productItem.category.name)}
           </Link>
         )}
-        <PageHeading title={translate(productItem.name)} />
+        <PageHeading title={productItem.name} />
         <MoneyText className="-mt-4 text-2xl font-bold text-brand" dongAmount={productItem.price} />
         <StatusBadge tone={productItem.is_in_stock ? "brand" : "neutral"}>
           {productItem.is_in_stock ? texts.catalog.inStock : texts.catalog.outOfStock}
         </StatusBadge>
         {productItem.is_in_stock && <AddToCart key={productItem.id} productItem={productItem} />}
         {productItem.description && (
-          <p className="max-w-prose wrap-anywhere whitespace-pre-line">
-            {translate(productItem.description)}
-          </p>
+          <p className="max-w-prose wrap-anywhere whitespace-pre-line">{productItem.description}</p>
         )}
         <p className="text-sm text-ink-soft">
           {texts.catalog.productCode}: {productItem.sku}

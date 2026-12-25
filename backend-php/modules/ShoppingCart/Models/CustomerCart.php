@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Modules\ShoppingCart\Models;
 
 use App\Models\BaseModel;
+use App\Models\Market;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Modules\ProductCatalog\Models\ProductItem;
 
 /**
  * A user's cart, stored in "carts". One per user, created when the first
@@ -28,9 +31,9 @@ final class CustomerCart extends BaseModel
      * The user's cart with its items and their products. A user without a cart
      * gets an empty one that is not saved: reading never writes.
      */
-    public static function findForUser(string $userId): self
+    public static function findForUser(string $userId, Market $market): self
     {
-        $customerCart = self::query()->with('cartItems.productItem')->where('user_id', $userId)->first();
+        $customerCart = self::query()->with(['cartItems.productItem' => fn (BelongsTo $productRelation) => $productRelation->with(ProductItem::loadListing($market))])->where('user_id', $userId)->first();
 
         return $customerCart ?? (new self(['user_id' => $userId]))->setRelation('cartItems', new Collection);
     }

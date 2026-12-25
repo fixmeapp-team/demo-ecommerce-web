@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\ProductCatalog\Actions;
 
+use App\Models\Market;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
 use Modules\ProductCatalog\Exceptions\ItemShortageException;
 use Modules\ProductCatalog\Models\ProductItem;
@@ -18,18 +20,20 @@ final class ReserveItemStock
 {
     /**
      * @param  array<string, int>  $quantityMap  Product id => quantity.
-     * @return Collection<int, ProductItem> The products as they were sold: name, SKU and price.
+     * @return Collection<int, ProductItem> The products as they were sold, each with its listing in the market.
      *
      * @throws ItemShortageException
      */
-    public function execute(array $quantityMap): Collection
+    public function execute(Market $market, array $quantityMap): Collection
     {
-        return DB::transaction(function () use ($quantityMap): Collection {
+        return DB::transaction(function () use ($market, $quantityMap): Collection {
             $productItems = ProductItem::query()
                 ->whereKey(array_keys($quantityMap))
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get();
+            // Locked as well: the price must be the one of now, not of when the transaction began.
+            $productItems->load(['marketListing' => fn (HasOne $listingRelation) => $listingRelation->where('market_id', $market->id)->sharedLock()]);
             $remainingStockMap = $this->findShortages($productItems, $quantityMap);
 
             if ($remainingStockMap !== []) {

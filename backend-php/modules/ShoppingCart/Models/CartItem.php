@@ -7,7 +7,9 @@ namespace Modules\ShoppingCart\Models;
 use App\Models\BaseModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use LogicException;
 use Modules\ProductCatalog\Models\ProductItem;
+use Modules\ProductCatalog\Models\ProductListing;
 
 /**
  * One product in a cart. Price and availability always come from the product
@@ -42,7 +44,15 @@ final class CartItem extends BaseModel
 
     public function getLineTotal(): int
     {
-        return $this->productItem->price * $this->quantity;
+        return $this->getListing()->price * $this->quantity;
+    }
+
+    /**
+     * Never missing: only a product with a listing can be added, and listings keep their row.
+     */
+    public function getListing(): ProductListing
+    {
+        return $this->productItem->marketListing ?? throw new LogicException("The product {$this->product_id} was never sold in the market of this cart.");
     }
 
     /**

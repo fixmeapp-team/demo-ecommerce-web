@@ -96,7 +96,7 @@ describe("search", () => {
       const isFirstSearch = readQuery(apiRequest as Request).q === "old";
       if (isFirstSearch) await delay(150);
       const shownName = isFirstSearch ? "Old result" : "New result";
-      return HttpResponse.json(makeListPage(makeProduct({ name: { vi: shownName } })));
+      return HttpResponse.json(makeListPage(makeProduct({ name: shownName })));
     });
     const { goToAddress } = renderApp("/products?q=old");
     await screen.findByRole("heading", { name: "Results for “old”" });
@@ -152,7 +152,7 @@ describe("prices and sorting", () => {
     answerRequest("get", "/v1/products", ({ request: apiRequest }) =>
       HttpResponse.json(
         readQuery(apiRequest as Request).cursor === "next"
-          ? makeListPage(makeProduct({ id: "b", name: { vi: "Tai nghe", en: "Headphones" } }))
+          ? makeListPage(makeProduct({ id: "b", name: "Headphones" }))
           : { items: [makeProduct()], next_cursor: "next", has_more: true },
       ),
     );
@@ -165,15 +165,14 @@ describe("prices and sorting", () => {
 });
 
 describe("a product page", () => {
-  it("shows the product, in the language that is chosen", async () => {
+  it("shows the texts of the market, and the interface in the chosen language", async () => {
     answerRequest(
       "get",
       "/v1/products/:productId",
-      makeProduct({ name: { vi: "Loa" }, category: childCategory }),
+      makeProduct({ name: "Loa", description: "Loa nhỏ.", category: childCategory }),
     );
     const { currentUser } = renderApp("/products/product-1");
     expect(await screen.findByRole("heading", { name: "Loa" })).toBeVisible();
-    expect(screen.getByText("A small speaker.")).toBeVisible();
     expect(screen.getByText("In stock")).toBeVisible();
     await currentUser.selectOptions(screen.getByLabelText("Language"), "vi");
     expect(screen.getByText("Loa nhỏ.")).toBeVisible();

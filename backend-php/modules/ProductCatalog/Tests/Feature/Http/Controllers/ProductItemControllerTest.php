@@ -6,6 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Modules\ProductCatalog\Models\ProductCategory;
 use Modules\ProductCatalog\Models\ProductItem;
+use Modules\ProductCatalog\Models\ProductListing;
 
 uses(RefreshDatabase::class);
 
@@ -53,7 +54,7 @@ describe('GET /v1/products', function () {
             ->toBe(array_map(fn (int $productNumber): string => "SKU-{$productNumber}", range(22, 1)));
     });
 
-    it('shows money as integers, text by language, and whether it is in stock, never how many', function () {
+    it('shows money as integers, texts of the market, and whether it is in stock, never how many', function () {
         ProductItem::factory()->create([
             'name' => ['vi' => 'Điện thoại', 'en' => 'Phone'],
             'description' => ['vi' => 'Mô tả'],
@@ -68,9 +69,8 @@ describe('GET /v1/products', function () {
             ]], 'next_cursor', 'has_more'])
             ->assertJsonPath('items.0.price', 5_990_000)
             ->assertJsonPath('items.0.currency', 'VND')
-            ->assertJsonPath('items.0.name.vi', 'Điện thoại')
-            ->assertJsonPath('items.0.name.en', 'Phone')
-            ->assertJsonPath('items.0.description', ['vi' => 'Mô tả'])
+            ->assertJsonPath('items.0.name', 'Điện thoại')
+            ->assertJsonPath('items.0.description', 'Mô tả')
             ->assertJsonPath('items.0.is_in_stock', true);
     });
 
@@ -116,43 +116,31 @@ describe('GET /v1/products', function () {
         'unknown relation' => ['include=orders', 'include', 'not_includable'],
     ]);
 
-    it('searches the name in any language, and the SKU', function (string $searchText, array $expectedSkuItems) {
+    it('searches the name in the market, and the SKU', function (string $searchText, array $expectedSkuItems) {
         ProductItem::factory()->create(['sku' => 'PHN-0001', 'name' => ['vi' => 'Điện thoại Mẫu A', 'en' => 'Sample Phone A']]);
         ProductItem::factory()->create(['sku' => 'LAP-0001', 'name' => ['vi' => 'Máy tính xách tay']]);
 
         $this->getJson('/v1/products?q='.urlencode($searchText))->assertOk()->assertJsonPath('items.*.sku', $expectedSkuItems);
     })->with([
         'Vietnamese with accents' => ['thoại Mẫu', ['PHN-0001']],
-        'English, another case' => ['sample phone', ['PHN-0001']],
+        'another case' => ['MẫU a', ['PHN-0001']],
+        'a name that this market does not have' => ['sample phone', []],
         'SKU' => ['lap-00', ['LAP-0001']],
         'no match' => ['tủ lạnh', []],
         'the JSON itself' => ['"vi"', []],
     ]);
 
-    it('sorts by price, and by name in the request language', function () {
-        ProductItem::factory()->create(['sku' => 'A', 'price' => 300, 'name' => ['vi' => 'Bàn', 'en' => 'table']]);
+    it('sorts by price and by name', function () {
+        ProductItem::factory()->create(['sku' => 'A', 'price' => 300, 'name' => ['vi' => 'bàn', 'en' => 'zebra']]);
         ProductItem::factory()->create(['sku' => 'B', 'price' => 100, 'name' => ['vi' => 'Tai nghe', 'en' => 'Headphones']]);
-        // No English name: English readers see, and sort by, the Vietnamese one.
         ProductItem::factory()->create(['sku' => 'C', 'price' => 200, 'name' => ['vi' => 'Loa']]);
-        ProductItem::factory()->create(['sku' => 'D', 'price' => 200, 'name' => ['vi' => 'Cam', 'en' => 'Table']]);
+        ProductItem::factory()->create(['sku' => 'D', 'price' => 200, 'name' => ['vi' => 'loa', 'en' => 'Table']]);
 
         // One per page, so the cursor has to continue from every name, equal ones too.
         expect(readAllProductSkus($this, 'limit=1&sort=price'))->toBe(['B', 'C', 'D', 'A'])
             ->and(readAllProductSkus($this, 'limit=1&sort=-price'))->toBe(['A', 'D', 'C', 'B'])
-            ->and(readAllProductSkus($this, 'limit=1&sort=name'))->toBe(['B', 'C', 'A', 'D'])
-            ->and(readAllProductSkus($this, 'limit=1&sort=-name'))->toBe(['D', 'A', 'C', 'B']);
-
-        $this->withHeader('Accept-Language', 'vi');
-        expect(readAllProductSkus($this, 'limit=1&sort=name'))->toBe(['A', 'D', 'C', 'B']);
-    });
-
-    it('refuses a name cursor in another language', function () {
-        ProductItem::factory()->count(2)->create();
-        $nextCursor = $this->getJson('/v1/products?limit=1&sort=name')->json('next_cursor');
-
-        $this->getJson('/v1/products?limit=1&sort=name&cursor='.urlencode($nextCursor), ['Accept-Language' => 'vi'])
-            ->assertBadRequest()
-            ->assertJsonPath('code', 'invalid_cursor');
+            ->and(readAllProductSkus($this, 'limit=1&sort=name'))->toBe(['A', 'C', 'D', 'B'])
+            ->and(readAllProductSkus($this, 'limit=1&sort=-name'))->toBe(['B', 'D', 'C', 'A']);
     });
 
     it('embeds the category on request', function () {
@@ -200,4 +188,93 @@ describe('GET /v1/products/{product_id}', function () {
         ['expand=category', 'invalid_value'],
         ['include=%FF', 'not_includable'],
     ]);
+});
+
+describe('in several markets', function () {
+    beforeEach(fn () => $this->withoutHeader('Accept-Language'));
+
+    it('shows a product with the text and price of the market', function () {
+        $productItem = ProductItem::factory()->create(['name' => ['vi' => 'Loa'], 'price' => 490_000]);
+        ProductListing::factory()->for($productItem)->create(['name' => 'Speaker', 'description' => 'Small.', 'price' => 1999]);
+
+        $this->getJson("/v1/products/{$productItem->id}", ['X-Market' => 'intl'])
+            ->assertHeader('Content-Market', 'intl')
+            ->assertJsonPath('name', 'Speaker')->assertJsonPath('description', 'Small.')
+            ->assertJsonPath('price', 1999)->assertJsonPath('currency', 'USD');
+        $this->getJson("/v1/products/{$productItem->id}", ['X-Market' => 'vn'])
+            ->assertJsonPath('name', 'Loa')->assertJsonPath('description', null)
+            ->assertJsonPath('price', 490_000)->assertJsonPath('currency', 'VND');
+    });
+
+    it('sells a product only where it has an active listing', function (?array $listingState) {
+        $productItem = ProductItem::factory()->create();
+
+        if ($listingState !== null) {
+            ProductListing::factory()->for($productItem)->create($listingState);
+        }
+
+        $this->getJson("/v1/products/{$productItem->id}", ['X-Market' => 'intl'])->assertNotFound();
+        $this->getJson('/v1/products', ['X-Market' => 'intl'])->assertJsonCount(0, 'items');
+        $this->getJson("/v1/products/{$productItem->id}", ['X-Market' => 'vn'])->assertOk();
+        $this->getJson('/v1/products', ['X-Market' => 'vn'])->assertJsonCount(1, 'items');
+    })->with(['no listing' => [null], 'hidden' => [['is_active' => false]], 'ended' => [['deleted_at' => '2026-12-01 08:00:00']]]);
+
+    it('sells a product abroad only', function () {
+        $productItem = ProductItem::factory()->asInactive()->create();
+        ProductListing::factory()->for($productItem)->create();
+
+        $this->getJson("/v1/products/{$productItem->id}", ['X-Market' => 'intl'])->assertOk();
+        $this->getJson("/v1/products/{$productItem->id}", ['X-Market' => 'vn'])->assertNotFound();
+    });
+
+    it('searches, filters and sorts by what the market shows', function () {
+        foreach ([['A', 100_000, 'Loa', 2500, 'Speaker'], ['B', 200_000, 'Tai nghe', 1500, 'Headphones'], ['C', 300_000, 'Cáp', 900, 'Cable']] as [$itemSku, $dongPrice, $vietnameseName, $dollarPrice, $englishName]) {
+            $productItem = ProductItem::factory()->create(['sku' => $itemSku, 'price' => $dongPrice, 'name' => ['vi' => $vietnameseName]]);
+            ProductListing::factory()->for($productItem)->create(['name' => $englishName, 'price' => $dollarPrice]);
+        }
+
+        $findSkus = function (string $marketCode, string $queryText): array {
+            app()->forgetScopedInstances();
+
+            return $this->getJson("/v1/products?{$queryText}", ['X-Market' => $marketCode])->assertOk()->json('items.*.sku');
+        };
+
+        expect($findSkus('intl', 'q=speak'))->toBe(['A'])
+            ->and($findSkus('vn', 'q=speak'))->toBe([])
+            ->and($findSkus('intl', 'filter[price][gte]=1000&filter[price][lte]=2000'))->toBe(['B'])
+            ->and($findSkus('vn', 'filter[price][gte]=1000&filter[price][lte]=2000'))->toBe([])
+            ->and($findSkus('intl', 'sort=price'))->toBe(['C', 'B', 'A'])
+            ->and($findSkus('vn', 'sort=price'))->toBe(['A', 'B', 'C'])
+            ->and($findSkus('intl', 'sort=name'))->toBe(['C', 'B', 'A'])
+            ->and($findSkus('vn', 'sort=name'))->toBe(['C', 'A', 'B']);
+    });
+
+    it('refuses the cursor of another market', function (string $sortText) {
+        foreach (ProductItem::factory()->count(2)->create() as $productItem) {
+            ProductListing::factory()->for($productItem)->create();
+        }
+
+        $nextCursor = urlencode($this->getJson("/v1/products?limit=1&sort={$sortText}", ['X-Market' => 'vn'])->json('next_cursor'));
+        app()->forgetScopedInstances();
+
+        $this->getJson("/v1/products?limit=1&sort={$sortText}&cursor={$nextCursor}", ['X-Market' => 'intl'])
+            ->assertBadRequest()->assertJsonPath('code', 'invalid_cursor');
+    })->with(['created_at', 'name', 'price']);
+
+    it('names no category that the market does not list', function () {
+        $productItem = ProductItem::factory()->for(ProductCategory::factory()->state(['name' => ['vi' => 'Âm thanh']]))->create();
+        ProductListing::factory()->for($productItem)->create();
+
+        $this->getJson("/v1/products/{$productItem->id}?include=category", ['X-Market' => 'intl'])->assertOk()->assertJsonPath('category', null);
+        $this->getJson("/v1/products/{$productItem->id}?include=category", ['X-Market' => 'vn'])->assertJsonPath('category.name.vi', 'Âm thanh');
+    });
+
+    it('is out of stock in every market', function () {
+        $productItem = ProductItem::factory()->asOutOfStock()->create();
+        ProductListing::factory()->for($productItem)->create();
+
+        foreach (['vn', 'intl'] as $marketCode) {
+            $this->getJson("/v1/products/{$productItem->id}", ['X-Market' => $marketCode])->assertJsonPath('is_in_stock', false);
+        }
+    });
 });

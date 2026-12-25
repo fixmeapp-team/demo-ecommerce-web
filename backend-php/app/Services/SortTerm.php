@@ -11,17 +11,17 @@ final readonly class SortTerm
 {
     /**
      * @param  string  $columnName  The row attribute that holds the sort value.
-     * @param  TranslatedText|null  $translatedText  How to compute it, when it is not a column of its own.
+     * @param  SortExpression|null  $sortExpression  How to compute it, when it is not a column of its own.
      */
     public function __construct(
         public string $columnName,
         public bool $isDescending,
-        public ?TranslatedText $translatedText = null,
+        public ?SortExpression $sortExpression = null,
     ) {}
 
-    public static function makeForColumn(string|TranslatedText $sortColumn, bool $isDescending): self
+    public static function makeForColumn(string|SortExpression $sortColumn, bool $isDescending): self
     {
-        return $sortColumn instanceof TranslatedText
+        return $sortColumn instanceof SortExpression
             ? new self($sortColumn->getAliasName(), $isDescending, $sortColumn)
             : new self($sortColumn, $isDescending);
     }
@@ -35,8 +35,8 @@ final readonly class SortTerm
      * What to order by and compare with. SQL does not allow a select alias in
      * WHERE, so a computed value is repeated in full.
      */
-    public function getSqlColumn(): string|TranslatedText
+    public function getSqlColumn(): string|SortExpression
     {
-        return $this->translatedText ?? $this->columnName;
+        return $this->sortExpression ?? $this->columnName;
     }
 }

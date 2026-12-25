@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\OrderProcessing\Actions;
 
-use App\Enums\CurrencyCode;
 use App\Exceptions\InvalidFieldException;
+use App\Models\Market;
 use App\Services\FieldError;
 use Illuminate\Database\Eloquent\Collection;
 use Modules\OrderProcessing\Enums\OrderStatus;
@@ -14,6 +14,7 @@ use Modules\OrderProcessing\Services\OrderCodeGenerator;
 use Modules\ProductCatalog\Actions\ReserveItemStock;
 use Modules\ProductCatalog\Exceptions\ItemShortageException;
 use Modules\ProductCatalog\Models\ProductItem;
+use Modules\ProductCatalog\Models\ProductListing;
 use Modules\ShoppingCart\Actions\CheckOutCart;
 use Modules\ShoppingCart\Models\CartItem;
 
@@ -38,11 +39,11 @@ final class PlaceOrder
      *
      * @throws InvalidFieldException when the cart is empty or an item cannot be ordered.
      */
-    public function execute(string $userId, array $shippingAddress, ?string $deliveryNote): SalesOrder
+    public function execute(string $userId, Market $market, array $shippingAddress, ?string $deliveryNote): SalesOrder
     {
         return $this->checkOutCart->execute(
             $userId,
-            fn (Collection $cartItems): SalesOrder => $this->createOrder($userId, $cartItems, $shippingAddress, $deliveryNote),
+            fn (Collection $cartItems): SalesOrder => $this->createOrder($userId, $market, $cartItems, $shippingAddress, $deliveryNote),
         );
     }
 
@@ -50,21 +51,23 @@ final class PlaceOrder
      * @param  Collection<int, CartItem>  $cartItems
      * @param  array<string, string|null>  $shippingAddress
      */
-    private function createOrder(string $userId, Collection $cartItems, array $shippingAddress, ?string $deliveryNote): SalesOrder
+    private function createOrder(string $userId, Market $market, Collection $cartItems, array $shippingAddress, ?string $deliveryNote): SalesOrder
     {
-        $productItems = $this->reserveCartStock($cartItems);
+        $productItems = $this->reserveCartStock($market, $cartItems);
         $lineAttributeItems = [];
 
         foreach ($cartItems as $cartItem) {
             /** @var ProductItem $productItem */
             $productItem = $productItems->find($cartItem->product_id);
+            /** @var ProductListing $productListing */
+            $productListing = $productItem->marketListing;
             $lineAttributeItems[] = [
                 'product_id' => $productItem->id,
                 'sku' => $productItem->sku,
-                'name' => $productItem->name,
-                'unit_price' => $productItem->price,
+                'name' => [$market->getLanguage()->value => $productListing->name],
+                'unit_price' => $productListing->price,
                 'quantity' => $cartItem->quantity,
-                'line_total' => $productItem->price * $cartItem->quantity,
+                'line_total' => $productListing->price * $cartItem->quantity,
             ];
         }
 
@@ -73,7 +76,7 @@ final class PlaceOrder
             'code' => $this->orderCodeGenerator->generate(now()),
             'user_id' => $userId,
             'status' => OrderStatus::PendingPayment,
-            'currency' => CurrencyCode::VietnameseDong,
+            'currency' => $market->currency,
             'subtotal' => $orderSubtotal,
             'shipping_fee' => self::SHIPPING_FEE,
             'total' => $orderSubtotal + self::SHIPPING_FEE,
@@ -89,10 +92,10 @@ final class PlaceOrder
      * @param  Collection<int, CartItem>  $cartItems
      * @return Collection<int, ProductItem>
      */
-    private function reserveCartStock(Collection $cartItems): Collection
+    private function reserveCartStock(Market $market, Collection $cartItems): Collection
     {
         try {
-            return $this->reserveItemStock->execute($cartItems->pluck('quantity', 'product_id')->all());
+            return $this->reserveItemStock->execute($market, $cartItems->pluck('quantity', 'product_id')->all());
         } catch (ItemShortageException $shortageException) {
             throw $this->makeCartException($cartItems, $shortageException->remainingStockMap);
         }

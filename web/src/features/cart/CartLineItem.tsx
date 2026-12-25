@@ -9,11 +9,11 @@ import { canOrderLine, useCartActions, type CartLine } from "./use-cart";
 type CartLineItemProps = { cartLine: CartLine };
 
 export function CartLineItem({ cartLine }: CartLineItemProps) {
-  const { texts, translate } = useLanguage();
+  const { texts } = useLanguage();
   const { changeQuantity, removeLine } = useCartActions();
   const { productId, productName, imageUrl, quantity, unitPrice, availableQuantity } = cartLine;
   const isAvailable = availableQuantity > 0;
-  const shownName = productName === null ? texts.cart.unknownProduct : translate(productName);
+  const shownName = productName ?? texts.cart.unknownProduct;
 
   return (
     <li className="flex gap-4 p-4">

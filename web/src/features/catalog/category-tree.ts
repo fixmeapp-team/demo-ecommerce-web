@@ -6,11 +6,15 @@ function compareCategories(firstCategory: Category, secondCategory: Category): n
   return firstCategory.position - secondCategory.position;
 }
 
-/** The top categories with their children, both in the order that admins chose. */
+/**
+ * The top categories with their children, both in the order that admins chose. A child
+ * whose parent is not sold in this market moves up.
+ */
 export function buildCategoryTree(categoryItems: Category[]): CategoryBranch[] {
   const orderedItems = categoryItems.toSorted(compareCategories);
+  const knownIds = new Set(orderedItems.map((anyCategory) => anyCategory.id));
   return orderedItems
-    .filter((topCategory) => topCategory.parent_id === null)
+    .filter((topCategory) => topCategory.parent_id === null || !knownIds.has(topCategory.parent_id))
     .map((topCategory) => ({
       category: topCategory,
       childItems: orderedItems.filter((childCategory) => childCategory.parent_id === topCategory.id),
