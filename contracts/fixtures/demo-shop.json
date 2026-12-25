@@ -1176,6 +1176,7 @@
     {
       "id": "01940000-0004-7000-8000-000000000001",
       "customer_email": "an@example.com",
+      "market_code": "vn",
       "status": "delivered",
       "note": null,
       "shipping_address": {
@@ -1183,7 +1184,10 @@
         "phone": "+84901234567",
         "address_line_1": "12 Lý Tự Trọng",
         "address_line_2": "Phường Bến Nghé",
-        "city": "Hồ Chí Minh"
+        "city": "Hồ Chí Minh",
+        "region": null,
+        "postal_code": null,
+        "country_code": "VN"
       },
       "created_minutes_ago": 28800,
       "paid_minutes_ago": 28795,
@@ -1208,6 +1212,7 @@
     {
       "id": "01940000-0004-7000-8000-000000000002",
       "customer_email": "binh@example.com",
+      "market_code": "vn",
       "status": "canceled",
       "note": "Tôi đặt nhầm.",
       "shipping_address": {
@@ -1215,7 +1220,10 @@
         "phone": "+84912345678",
         "address_line_1": "45 Tràng Tiền",
         "address_line_2": null,
-        "city": "Hà Nội"
+        "city": "Hà Nội",
+        "region": null,
+        "postal_code": null,
+        "country_code": "VN"
       },
       "created_minutes_ago": 17280,
       "paid_minutes_ago": null,
@@ -1234,6 +1242,7 @@
     {
       "id": "01940000-0004-7000-8000-000000000003",
       "customer_email": "an@example.com",
+      "market_code": "vn",
       "status": "shipped",
       "note": null,
       "shipping_address": {
@@ -1241,7 +1250,10 @@
         "phone": "+84901234567",
         "address_line_1": "12 Lý Tự Trọng",
         "address_line_2": "Phường Bến Nghé",
-        "city": "Hồ Chí Minh"
+        "city": "Hồ Chí Minh",
+        "region": null,
+        "postal_code": null,
+        "country_code": "VN"
       },
       "created_minutes_ago": 4320,
       "paid_minutes_ago": 4317,
@@ -1266,6 +1278,7 @@
     {
       "id": "01940000-0004-7000-8000-000000000004",
       "customer_email": "binh@example.com",
+      "market_code": "vn",
       "status": "canceled",
       "note": null,
       "shipping_address": {
@@ -1273,7 +1286,10 @@
         "phone": "+84912345678",
         "address_line_1": "45 Tràng Tiền",
         "address_line_2": null,
-        "city": "Hà Nội"
+        "city": "Hà Nội",
+        "region": null,
+        "postal_code": null,
+        "country_code": "VN"
       },
       "created_minutes_ago": 2880,
       "paid_minutes_ago": 2870,
@@ -1292,6 +1308,7 @@
     {
       "id": "01940000-0004-7000-8000-000000000005",
       "customer_email": "binh@example.com",
+      "market_code": "vn",
       "status": "paid",
       "note": "Giao giờ hành chính.",
       "shipping_address": {
@@ -1299,7 +1316,10 @@
         "phone": "+84912345678",
         "address_line_1": "45 Tràng Tiền",
         "address_line_2": null,
-        "city": "Hà Nội"
+        "city": "Hà Nội",
+        "region": null,
+        "postal_code": null,
+        "country_code": "VN"
       },
       "created_minutes_ago": 300,
       "paid_minutes_ago": 290,
@@ -1330,6 +1350,7 @@
     {
       "id": "01940000-0004-7000-8000-000000000006",
       "customer_email": "an@example.com",
+      "market_code": "vn",
       "status": "paid",
       "note": null,
       "shipping_address": {
@@ -1337,7 +1358,10 @@
         "phone": "+84901234567",
         "address_line_1": "12 Lý Tự Trọng",
         "address_line_2": "Phường Bến Nghé",
-        "city": "Hồ Chí Minh"
+        "city": "Hồ Chí Minh",
+        "region": null,
+        "postal_code": null,
+        "country_code": "VN"
       },
       "created_minutes_ago": 120,
       "paid_minutes_ago": 118,
@@ -1356,6 +1380,7 @@
     {
       "id": "01940000-0004-7000-8000-000000000007",
       "customer_email": "binh@example.com",
+      "market_code": "vn",
       "status": "pending_payment",
       "note": null,
       "shipping_address": {
@@ -1363,7 +1388,10 @@
         "phone": "+84912345678",
         "address_line_1": "45 Tràng Tiền",
         "address_line_2": null,
-        "city": "Hà Nội"
+        "city": "Hà Nội",
+        "region": null,
+        "postal_code": null,
+        "country_code": "VN"
       },
       "created_minutes_ago": 2,
       "paid_minutes_ago": null,

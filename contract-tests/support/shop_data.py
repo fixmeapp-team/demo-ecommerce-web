@@ -17,6 +17,18 @@ ORDER_BODY = {
         "phone": "+84901234567",
         "address_line_1": "12 Lý Tự Trọng",
         "city": "Hồ Chí Minh",
+        "country_code": "VN",
+    }
+}
+WORLD_ORDER_BODY = {
+    "shipping_address": {
+        "recipient_name": "Ann Smith",
+        "phone": "+18015550123",
+        "address_line_1": "1 Center Street",
+        "city": "Provo",
+        "region": "UT",
+        "postal_code": "84601",
+        "country_code": "US",
     }
 }
 
@@ -127,6 +139,19 @@ class ShopData:
     def save_listing(self, product: dict[str, Any], market_code: str = "vn", **fields: Any) -> dict[str, Any]:
         listing_body = {"name": "Sản phẩm thử", "price": 100_000, **fields}
         return self.admin_client.call_operation("adminSaveListing", {"product_id": product["id"], "market_code": market_code}, body=listing_body)
+
+    def create_world_product(self, **overrides: Any) -> dict[str, Any]:
+        """On sale in Vietnam for 490.000 ₫, and elsewhere for $19.99."""
+        product = self.create_product(price=490_000, **overrides)
+        self.save_listing(product, "intl", name="Speaker", price=1999, currency="USD")
+        return product
+
+    def place_world_order(self, customer_client: ApiClient, product: dict[str, Any]) -> dict[str, Any]:
+        market_header = {"X-Market": "intl"}
+        customer_client.call_operation("addMyCartItem", body={"product_id": product["id"]}, headers=market_header)
+        return customer_client.call_operation(
+            "placeOrder", expect=201, body=WORLD_ORDER_BODY, headers={**market_header, "Idempotency-Key": str(uuid.uuid4())}
+        )
 
     def set_default_language(self, language: str, client: ApiClient | None = None) -> dict[str, Any]:
         """Other tests leave names in one language only, so the missing ones are written first."""

@@ -63,6 +63,7 @@ describe("the checkout", () => {
         address_line_1: "12 Lý Tự Trọng",
         address_line_2: null,
         city: "Hồ Chí Minh",
+        country_code: "VN",
       },
       note: "Giờ hành chính",
     });

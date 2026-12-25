@@ -48,6 +48,7 @@ return [
         'invalid_recovery_code' => 'The recovery code is wrong or was already used.',
         'invalid_phone' => 'The :attribute must be a phone number in international format, such as +84901234567.',
         'missing_default_language' => 'The :attribute needs a text in the default language of the shop.',
+        'country_not_supported' => 'This shop does not deliver to that country.',
         'not_supported' => 'The :attribute must be one of: :values.',
         'out_of_stock' => 'This product is out of stock.',
         'empty_cart' => 'Your cart is empty.',

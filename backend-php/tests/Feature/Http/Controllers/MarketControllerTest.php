@@ -10,8 +10,8 @@ uses(RefreshDatabase::class);
 it('lists the open markets with the default first', function () {
     $this->getJson('/v1/markets')->assertOk()->assertExactJson([
         'items' => [
-            ['code' => 'vn', 'name' => 'Việt Nam', 'locale' => 'vi-VN', 'currency' => 'VND', 'is_default' => true],
-            ['code' => 'intl', 'name' => 'International', 'locale' => 'en-US', 'currency' => 'USD', 'is_default' => false],
+            ['code' => 'vn', 'name' => 'Việt Nam', 'locale' => 'vi-VN', 'currency' => 'VND', 'country_code' => 'VN', 'is_default' => true],
+            ['code' => 'intl', 'name' => 'International', 'locale' => 'en-US', 'currency' => 'USD', 'country_code' => null, 'is_default' => false],
         ],
         'next_cursor' => null,
         'has_more' => false,

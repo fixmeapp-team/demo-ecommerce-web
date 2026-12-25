@@ -44,6 +44,20 @@ final class CurrentMarket
     }
 
     /**
+     * Where orders of this request can be sent: the market's own country, or all that have no market.
+     *
+     * @return list<string>
+     */
+    public function listCountryCodes(): array
+    {
+        $ownCountry = $this->read()->country_code;
+
+        return $ownCountry === null
+            ? array_values(array_diff(CountryList::listCodes(), $this->listActive()->pluck('country_code')->all()))
+            : [$ownCountry];
+    }
+
+    /**
      * @return Collection<int, Market>
      */
     public function listActive(): Collection

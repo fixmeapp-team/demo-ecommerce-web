@@ -149,6 +149,6 @@ Details the tickets left open, chosen in the contract (#3). Change them in revie
 | Auto-cancel of unpaid orders after 30 minutes (#10) | Kept. `POST /v1/me/orders` mentions it; no endpoint changes. |
 | Wrong username, email or password | `401 invalid_credentials`, never saying which one was wrong. |
 | Password length | At least 8 characters. |
-| Reusing an `Idempotency-Key` with a different body | `409 idempotency_key_reused`. |
+| Reusing an `Idempotency-Key` with a different body or market | `409 idempotency_key_reused`. |
 | Admin sign-in with a customer's correct password | `401 invalid_credentials`, the same as a wrong password. |
 | Unique fields already taken (`email`, `username`, `slug`, `sku`) | `422 validation_failed` with field code `already_taken`. |

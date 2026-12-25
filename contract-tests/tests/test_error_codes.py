@@ -212,6 +212,7 @@ def test_checkout_fields(shop_data, customer_client):
             "shipping_address.phone": "invalid_phone",
             "shipping_address.address_line_1": "too_long",
             "shipping_address.city": "required",
+            "shipping_address.country_code": "required",
             "note": "too_long",
         },
     )

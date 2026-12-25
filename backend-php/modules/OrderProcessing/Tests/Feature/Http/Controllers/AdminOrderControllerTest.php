@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\Market;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\OrderProcessing\Enums\OrderStatus;
 use Modules\OrderProcessing\Models\SalesOrder;
@@ -62,12 +63,22 @@ describe('GET /v1/admin/orders', function () {
         'search by email' => ['q=AN.NGUYEN', [3, 1]],
         'search without a match' => ['q=nobody', []],
         'search and filter' => ['q=an.nguyen&filter[status]=shipped', []],
-        'sort by total' => ['sort=total', [2, 3, 1]],
+        'sort by total' => ['market=vn&sort=total', [2, 3, 1]],
+        'market without orders' => ['market=intl', []],
     ]);
+
+    it('needs a market to compare totals, and shows one market at a time', function () {
+        $worldMarket = Market::query()->where('code', 'intl')->sole();
+        SalesOrder::factory()->for($worldMarket)->create(['code' => 'ORD-2612-0009', 'currency' => 'USD', 'total' => 1999]);
+
+        $this->getJson('/v1/admin/orders?sort=-total')->assertBadRequest()->assertJsonPath('errors.0.field', 'market')->assertJsonPath('errors.0.code', 'required');
+        $this->getJson('/v1/admin/orders?sort=-total&market=intl')->assertOk()->assertJsonPath('items.*.code', ['ORD-2612-0009'])->assertJsonPath('items.0.currency', 'USD');
+        $this->getJson('/v1/admin/orders')->assertJsonCount(4, 'items');
+    });
 
     it('refuses unknown values', function (string $queryText) {
         $this->getJson("/v1/admin/orders?{$queryText}")->assertBadRequest()->assertJsonPath('code', 'bad_request');
-    })->with(['filter[status]=lost', 'filter[user_id]=1', 'filter[created_at][gte]=yesterday', 'sort=code', 'include=payments']);
+    })->with(['filter[status]=lost', 'sort=total', 'market=fr', 'filter[user_id]=1', 'filter[created_at][gte]=yesterday', 'sort=code', 'include=payments']);
 
     it('embeds customers and items, and counts', function () {
         $this->getJson('/v1/admin/orders?include=customer,items&include_total=true&limit=2')

@@ -15,13 +15,14 @@ final readonly class NotSupported implements ValidationRule
 {
     /**
      * @param  list<string>  $supportedValueItems
+     * @param  string  $messageKey  Another message, for a list that is too long to be read.
      */
-    public function __construct(private array $supportedValueItems) {}
+    public function __construct(private array $supportedValueItems, private string $messageKey = 'problem.field_errors.not_supported') {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (! in_array($value, $this->supportedValueItems, true)) {
-            $fail('problem.field_errors.not_supported')->translate(['values' => implode(', ', $this->supportedValueItems)]);
+            $fail($this->messageKey)->translate(['values' => implode(', ', $this->supportedValueItems)]);
         }
     }
 }

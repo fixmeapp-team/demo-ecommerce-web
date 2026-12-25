@@ -104,6 +104,7 @@ export class ShopApi {
           phone: "+84901234567",
           address_line_1: "12 Ly Tu Trong",
           city: "Hue",
+          country_code: "VN",
         },
       },
     })) as Order;

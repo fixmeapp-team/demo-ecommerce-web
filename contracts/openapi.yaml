@@ -179,11 +179,13 @@ paths:
                     name: Việt Nam
                     locale: vi-VN
                     currency: VND
+                    country_code: VN
                     is_default: true
                   - code: intl
                     name: International
                     locale: en-US
                     currency: USD
+                    country_code: null
                     is_default: false
                 next_cursor: null
                 has_more: false
@@ -728,7 +730,8 @@ paths:
       operationId: listMyOrders
       summary: List my orders
       description: |
-        Only the signed-in customer's orders.
+        Only the signed-in customer's orders, of every market. Each has its own currency:
+        sorting by `total` compares the numbers only.
 
         - **Sort**: `created_at`, `total`. Default `-created_at`.
         - **Filter**: `filter[status]` (comma for any of several).
@@ -765,10 +768,15 @@ paths:
       summary: Place an order from my cart
       description: |
         Turns the whole cart into an order in one step: checks that every product is
-        active and in stock, takes the stock, snapshots each item's name, SKU and
+        sold in the market and in stock, takes the stock, snapshots each item's name, SKU and
         price, and empties the cart. The order starts as `pending_payment`. An order
         that is not paid within 30 minutes may be canceled automatically, which puts
         the stock back.
+
+        The cart is the one of the market in `X-Market`. The order keeps this market, its
+        currency and the names in its language. An order can be sent to the country of the
+        market (`country_code` of `Market`), or without one to every country that has no
+        market of its own.
 
         Requires `Idempotency-Key`. Repeating the request with the same key returns
         the first order with `200` instead of placing a second one. A failed request
@@ -776,6 +784,7 @@ paths:
       security:
         - bearerAuth: []
       parameters:
+        - $ref: "#/components/parameters/Market"
         - $ref: "#/components/parameters/IdempotencyKeyRequired"
       requestBody:
         required: true
@@ -790,22 +799,35 @@ paths:
                 address_line_1: 12 Lý Tự Trọng
                 address_line_2: Phường Bến Nghé, Quận 1
                 city: Hồ Chí Minh
+                country_code: VN
               note: Giao giờ hành chính
       responses:
         "201":
           description: The order was placed.
+          headers:
+            Content-Market:
+              $ref: "#/components/headers/ContentMarket"
+            Vary:
+              $ref: "#/components/headers/VaryMarket"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Order"
         "200":
           description: The same `Idempotency-Key` was used before; this is the order it placed.
+          headers:
+            Content-Market:
+              $ref: "#/components/headers/ContentMarket"
+            Vary:
+              $ref: "#/components/headers/VaryMarket"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Order"
         "400":
-          description: Code `bad_request`, also when `Idempotency-Key` is missing.
+          description: |
+            Code `bad_request`, also when `Idempotency-Key` is missing.
+            Code `unknown_market`: `X-Market` names no open market.
           content:
             application/problem+json:
               schema:
@@ -815,7 +837,7 @@ paths:
         "409":
           description: |
             Code `idempotency_key_reused`: the key was already used with a different
-            request body.
+            request body or market.
           content:
             application/problem+json:
               schema:
@@ -824,8 +846,9 @@ paths:
           description: |
             Code `validation_failed`. Field error codes:
             `cart`: `empty`; `cart.items.<cart_item_id>`: `not_available` (product
-            inactive or deleted), `out_of_stock` (not enough stock for the quantity);
-            `shipping_address.*`: `required`, `too_long`, `invalid_phone`;
+            not sold in this market or deleted), `out_of_stock` (not enough stock for the quantity);
+            `shipping_address.*`: `required`, `too_long`, `invalid_phone`, `invalid_format`
+            (`postal_code`), `not_supported` (`country_code`: this market does not deliver there);
             `note`: `too_long`.
           content:
             application/problem+json:
@@ -874,7 +897,7 @@ paths:
         Fake payment for the demo: no real money moves. Allowed only in
         `pending_payment`; moves the order to `paid` and sets `paid_at`.
         `test_outcome: failed` forces a declined payment, which leaves the order
-        `pending_payment`. Accepts `Idempotency-Key`.
+        `pending_payment`. Works from every market. Accepts `Idempotency-Key`.
       security:
         - bearerAuth: []
       parameters:
@@ -1794,7 +1817,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/AdminProductList"
         "400":
-          $ref: "#/components/responses/BadAdminProductListQuery"
+          $ref: "#/components/responses/BadMarketFieldQuery"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -2021,9 +2044,9 @@ paths:
       operationId: adminListOrders
       summary: List orders (admin)
       description: |
-        Orders of every customer.
+        Orders of every customer, of one `market` or of all.
 
-        - **Sort**: `created_at`, `total`. Default `-created_at`.
+        - **Sort**: `created_at`, `total` (needs `market`: amounts of two currencies cannot be compared). Default `-created_at`.
         - **Filter**: `filter[status]` (comma for any of several), `filter[user_id]`,
           `filter[created_at][gte]`, `filter[created_at][lte]`.
         - **Search**: `q` matches the order `code` and the customer's email.
@@ -2035,6 +2058,12 @@ paths:
         - $ref: "#/components/parameters/Cursor"
         - $ref: "#/components/parameters/OrderSort"
         - $ref: "#/components/parameters/FilterOrderStatus"
+        - name: market
+          in: query
+          description: "Code of a market: only its orders. Without it, sorting by `total` answers `400`."
+          schema:
+            type: string
+            examples: [vn]
         - name: filter[user_id]
           in: query
           schema:
@@ -2067,7 +2096,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/OrderList"
         "400":
-          $ref: "#/components/responses/BadListQuery"
+          $ref: "#/components/responses/BadMarketFieldQuery"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -2415,7 +2444,7 @@ components:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/ProblemDetail"
-    BadAdminProductListQuery:
+    BadMarketFieldQuery:
       description: |
         As for every list: code `bad_request` with `not_sortable`, `not_filterable`,
         `not_includable` or `invalid_value`, or code `invalid_cursor`. Also `bad_request`
@@ -2818,7 +2847,7 @@ components:
                 $ref: "#/components/schemas/Language"
     Market:
       type: object
-      required: [code, name, locale, currency, is_default]
+      required: [code, name, locale, currency, country_code, is_default]
       properties:
         code:
           type: string
@@ -2834,6 +2863,13 @@ components:
           examples: [vi-VN]
         currency:
           $ref: "#/components/schemas/Currency"
+        country_code:
+          type: [string, "null"]
+          pattern: "^[A-Z]{2}$"
+          description: |
+            The only country that this market delivers to (ISO 3166-1 alpha-2). `null`: every
+            country that has no market of its own.
+          examples: [VN]
         is_default:
           type: boolean
           description: The market of requests without `X-Market`. Always exactly one.
@@ -3624,7 +3660,11 @@ components:
       enum: [fake_card]
     ShippingAddress:
       type: object
-      required: [recipient_name, phone, address_line_1, city]
+      description: |
+        What an address needs depends on the country. `region` and `postal_code` are required in
+        `AU`, `CA`, `JP` and `US`; `postal_code` also in `DE`, `FR`, `GB`, `KR`, `NL` and `SG`. The
+        postal codes of these countries are checked. Elsewhere both may be left out.
+      required: [recipient_name, phone, address_line_1, city, country_code]
       additionalProperties: false
       properties:
         recipient_name:
@@ -3641,14 +3681,26 @@ components:
         address_line_2:
           type: [string, "null"]
           maxLength: 255
-          description: Ward and district.
+          description: Ward and district, or apartment and building.
         city:
           type: string
           minLength: 1
           maxLength: 100
+        region:
+          type: [string, "null"]
+          maxLength: 100
+          description: State, province or prefecture.
+        postal_code:
+          type: [string, "null"]
+          maxLength: 20
+        country_code:
+          type: string
+          pattern: "^[A-Z]{2}$"
+          description: ISO 3166-1 alpha-2 code.
+          examples: [VN, US]
     Order:
       type: object
-      required: [id, code, user_id, status, currency, subtotal, shipping_fee, total, shipping_address, note, paid_at, shipped_at, delivered_at, canceled_at, created_at, updated_at]
+      required: [id, code, user_id, status, market_code, currency, subtotal, shipping_fee, total, shipping_address, note, paid_at, shipped_at, delivered_at, canceled_at, created_at, updated_at]
       properties:
         id:
           $ref: "#/components/schemas/Id"
@@ -3661,6 +3713,10 @@ components:
           $ref: "#/components/schemas/Id"
         status:
           $ref: "#/components/schemas/OrderStatus"
+        market_code:
+          type: string
+          description: Where the order was placed. Never changes, and neither do the currency and the amounts.
+          examples: [vn]
         currency:
           $ref: "#/components/schemas/Currency"
         subtotal:
@@ -3708,7 +3764,8 @@ components:
         sku:
           type: string
         name:
-          $ref: "#/components/schemas/LocalizedText"
+          type: string
+          description: In the language of the order's market.
         unit_price:
           $ref: "#/components/schemas/Amount"
         quantity:

@@ -76,6 +76,7 @@ export function makeOrderBody(checkoutValues: CheckoutValues): PlaceOrderRequest
       address_line_1: typedAddress.address_line_1.trim(),
       address_line_2: emptyToNull(typedAddress.address_line_2),
       city: typedAddress.city.trim(),
+      country_code: DEFAULT_COUNTRY,
     },
     note: emptyToNull(orderNote),
   };

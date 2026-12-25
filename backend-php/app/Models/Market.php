@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string $name In the market's own language.
  * @property string $locale "vi-VN" or "en-US".
  * @property CurrencyCode $currency
+ * @property string|null $country_code The only country it delivers to. Null: every country without a market.
  * @property bool $is_default
  * @property bool $is_active
  * @property int $position

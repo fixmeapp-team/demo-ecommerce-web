@@ -46,6 +46,7 @@ return [
         'invalid_recovery_code' => 'Mã khôi phục không đúng hoặc đã được dùng.',
         'invalid_phone' => ':attribute phải là số điện thoại theo định dạng quốc tế, ví dụ +84901234567.',
         'missing_default_language' => ':attribute cần có nội dung ở ngôn ngữ mặc định của cửa hàng.',
+        'country_not_supported' => 'Cửa hàng này không giao hàng đến quốc gia đó.',
         'not_supported' => ':attribute chỉ hỗ trợ: :values.',
         'out_of_stock' => 'Sản phẩm này đã hết hàng.',
         'empty_cart' => 'Giỏ hàng của bạn đang trống.',

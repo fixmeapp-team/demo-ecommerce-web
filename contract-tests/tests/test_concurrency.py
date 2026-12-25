@@ -6,7 +6,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from support.shop_data import ORDER_BODY
+from support.shop_data import ORDER_BODY, WORLD_ORDER_BODY
 
 
 def run_together(*request_callbacks: Callable[[], Any]) -> list[Any]:
@@ -65,8 +65,7 @@ def test_cart_keeps_every_add(shop_data, customer_client):
 
 
 def test_first_use_makes_one_cart_per_market(shop_data, customer_client):
-    product = shop_data.create_product()
-    shop_data.save_listing(product, "intl", name="Speaker", price=1999, currency="USD")
+    product = shop_data.create_world_product()
 
     def add_item(market_code):
         return customer_client.call_operation("addMyCartItem", body={"product_id": product["id"]}, headers={"X-Market": market_code})
@@ -76,6 +75,20 @@ def test_first_use_makes_one_cart_per_market(shop_data, customer_client):
     for market_code in ["vn", "intl"]:
         cart = customer_client.call_operation("getMyCart", headers={"X-Market": market_code})
         assert [item["quantity"] for item in cart["items"]] == [4]
+
+
+def test_last_unit_goes_to_one_market(shop_data, customer_client):
+    product, other_client = shop_data.create_world_product(stock_quantity=1), shop_data.register_customer()
+    customer_client.call_operation("addMyCartItem", body={"product_id": product["id"]})
+    other_client.call_operation("addMyCartItem", body={"product_id": product["id"]}, headers={"X-Market": "intl"})
+
+    responses = run_together(
+        lambda: place_with_key(customer_client),
+        lambda: other_client.send_request("placeOrder", body=WORLD_ORDER_BODY, headers={"X-Market": "intl", "Idempotency-Key": str(uuid.uuid4())}),
+    )
+
+    assert count_statuses(responses) == {201: 1, 422: 1}
+    assert shop_data.read_stock(product) == 0
 
 
 def test_shipping_and_canceling_exclude_each_other(shop_data, admin_client, customer_client):

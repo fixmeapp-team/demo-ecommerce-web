@@ -1,4 +1,4 @@
-import type { LocalizedText, OrderItem } from "@/shared/api/contract-models";
+import type { OrderItem } from "@/shared/api/contract-models";
 
 export type OrderLine = {
   lineId: string;
@@ -9,13 +9,10 @@ export type OrderLine = {
 };
 
 /** Without a link to the product: it may have been changed or deleted since. */
-export function makeOrderLine(
-  orderItem: OrderItem,
-  translate: (localizedText: LocalizedText) => string,
-): OrderLine {
+export function makeOrderLine(orderItem: OrderItem): OrderLine {
   return {
     lineId: orderItem.id,
-    productName: translate(orderItem.name),
+    productName: orderItem.name,
     quantity: orderItem.quantity,
     unitPrice: orderItem.unit_price,
     lineTotal: orderItem.line_total,

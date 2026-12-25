@@ -358,7 +358,8 @@ export interface paths {
         };
         /**
          * List my orders
-         * @description Only the signed-in customer's orders.
+         * @description Only the signed-in customer's orders, of every market. Each has its own currency:
+         *     sorting by `total` compares the numbers only.
          *
          *     - **Sort**: `created_at`, `total`. Default `-created_at`.
          *     - **Filter**: `filter[status]` (comma for any of several).
@@ -369,10 +370,15 @@ export interface paths {
         /**
          * Place an order from my cart
          * @description Turns the whole cart into an order in one step: checks that every product is
-         *     active and in stock, takes the stock, snapshots each item's name, SKU and
+         *     sold in the market and in stock, takes the stock, snapshots each item's name, SKU and
          *     price, and empties the cart. The order starts as `pending_payment`. An order
          *     that is not paid within 30 minutes may be canceled automatically, which puts
          *     the stock back.
+         *
+         *     The cart is the one of the market in `X-Market`. The order keeps this market, its
+         *     currency and the names in its language. An order can be sent to the country of the
+         *     market (`country_code` of `Market`), or without one to every country that has no
+         *     market of its own.
          *
          *     Requires `Idempotency-Key`. Repeating the request with the same key returns
          *     the first order with `200` instead of placing a second one. A failed request
@@ -419,7 +425,7 @@ export interface paths {
          * @description Fake payment for the demo: no real money moves. Allowed only in
          *     `pending_payment`; moves the order to `paid` and sets `paid_at`.
          *     `test_outcome: failed` forces a declined payment, which leaves the order
-         *     `pending_payment`. Accepts `Idempotency-Key`.
+         *     `pending_payment`. Works from every market. Accepts `Idempotency-Key`.
          */
         post: operations["payMyOrder"];
         delete?: never;
@@ -934,9 +940,9 @@ export interface paths {
         };
         /**
          * List orders (admin)
-         * @description Orders of every customer.
+         * @description Orders of every customer, of one `market` or of all.
          *
-         *     - **Sort**: `created_at`, `total`. Default `-created_at`.
+         *     - **Sort**: `created_at`, `total` (needs `market`: amounts of two currencies cannot be compared). Default `-created_at`.
          *     - **Filter**: `filter[status]` (comma for any of several), `filter[user_id]`,
          *       `filter[created_at][gte]`, `filter[created_at][lte]`.
          *     - **Search**: `q` matches the order `code` and the customer's email.
@@ -1195,6 +1201,12 @@ export interface components {
              */
             locale: string;
             currency: components["schemas"]["Currency"];
+            /**
+             * @description The only country that this market delivers to (ISO 3166-1 alpha-2). `null`: every
+             *     country that has no market of its own.
+             * @example VN
+             */
+            country_code: string | null;
             /** @description The market of requests without `X-Market`. Always exactly one. */
             is_default: boolean;
         };
@@ -1606,14 +1618,28 @@ export interface components {
          * @enum {string}
          */
         PaymentMethod: "fake_card";
+        /**
+         * @description What an address needs depends on the country. `region` and `postal_code` are required in
+         *     `AU`, `CA`, `JP` and `US`; `postal_code` also in `DE`, `FR`, `GB`, `KR`, `NL` and `SG`. The
+         *     postal codes of these countries are checked. Elsewhere both may be left out.
+         */
         ShippingAddress: {
             recipient_name: string;
             phone: components["schemas"]["Phone"];
             /** @description House number and street. */
             address_line_1: string;
-            /** @description Ward and district. */
+            /** @description Ward and district, or apartment and building. */
             address_line_2?: string | null;
             city: string;
+            /** @description State, province or prefecture. */
+            region?: string | null;
+            postal_code?: string | null;
+            /**
+             * @description ISO 3166-1 alpha-2 code.
+             * @example VN
+             * @example US
+             */
+            country_code: string;
         };
         Order: {
             id: components["schemas"]["Id"];
@@ -1624,6 +1650,11 @@ export interface components {
             code: string;
             user_id: components["schemas"]["Id"];
             status: components["schemas"]["OrderStatus"];
+            /**
+             * @description Where the order was placed. Never changes, and neither do the currency and the amounts.
+             * @example vn
+             */
+            market_code: string;
             currency: components["schemas"]["Currency"];
             subtotal: components["schemas"]["Amount"];
             /** @description Always 0 in v1; kept so a fee can be added without a new version. */
@@ -1649,7 +1680,8 @@ export interface components {
             id: components["schemas"]["Id"];
             product_id: components["schemas"]["Id"];
             sku: string;
-            name: components["schemas"]["LocalizedText"];
+            /** @description In the language of the order's market. */
+            name: string;
             unit_price: components["schemas"]["Amount"];
             quantity: number;
             line_total: components["schemas"]["Amount"];
@@ -1742,7 +1774,7 @@ export interface components {
          *     with `market`: `required` when the sort or filter needs it, or `invalid_value`
          *     when the shop has no such market.
          */
-        BadAdminProductListQuery: {
+        BadMarketFieldQuery: {
             headers: {
                 [name: string]: unknown;
             };
@@ -2236,6 +2268,7 @@ export interface operations {
                      *           "name": "Việt Nam",
                      *           "locale": "vi-VN",
                      *           "currency": "VND",
+                     *           "country_code": "VN",
                      *           "is_default": true
                      *         },
                      *         {
@@ -2243,6 +2276,7 @@ export interface operations {
                      *           "name": "International",
                      *           "locale": "en-US",
                      *           "currency": "USD",
+                     *           "country_code": null,
                      *           "is_default": false
                      *         }
                      *       ],
@@ -2869,6 +2903,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Code of a market (`GET /v1/markets`). Without it, the default market. */
+                "X-Market"?: components["parameters"]["Market"];
                 /**
                  * @description A unique value per attempt, for example a UUID. Repeating the request with
                  *     the same key returns the first successful result, as it was then. Keys are
@@ -2888,7 +2924,8 @@ export interface operations {
                  *         "phone": "+84901234567",
                  *         "address_line_1": "12 Lý Tự Trọng",
                  *         "address_line_2": "Phường Bến Nghé, Quận 1",
-                 *         "city": "Hồ Chí Minh"
+                 *         "city": "Hồ Chí Minh",
+                 *         "country_code": "VN"
                  *       },
                  *       "note": "Giao giờ hành chính"
                  *     }
@@ -2900,6 +2937,8 @@ export interface operations {
             /** @description The same `Idempotency-Key` was used before; this is the order it placed. */
             200: {
                 headers: {
+                    "Content-Market": components["headers"]["ContentMarket"];
+                    Vary: components["headers"]["VaryMarket"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2909,13 +2948,18 @@ export interface operations {
             /** @description The order was placed. */
             201: {
                 headers: {
+                    "Content-Market": components["headers"]["ContentMarket"];
+                    Vary: components["headers"]["VaryMarket"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Order"];
                 };
             };
-            /** @description Code `bad_request`, also when `Idempotency-Key` is missing. */
+            /**
+             * @description Code `bad_request`, also when `Idempotency-Key` is missing.
+             *     Code `unknown_market`: `X-Market` names no open market.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2927,7 +2971,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             /**
              * @description Code `idempotency_key_reused`: the key was already used with a different
-             *     request body.
+             *     request body or market.
              */
             409: {
                 headers: {
@@ -2940,8 +2984,9 @@ export interface operations {
             /**
              * @description Code `validation_failed`. Field error codes:
              *     `cart`: `empty`; `cart.items.<cart_item_id>`: `not_available` (product
-             *     inactive or deleted), `out_of_stock` (not enough stock for the quantity);
-             *     `shipping_address.*`: `required`, `too_long`, `invalid_phone`;
+             *     not sold in this market or deleted), `out_of_stock` (not enough stock for the quantity);
+             *     `shipping_address.*`: `required`, `too_long`, `invalid_phone`, `invalid_format`
+             *     (`postal_code`), `not_supported` (`country_code`: this market does not deliver there);
              *     `note`: `too_long`.
              */
             422: {
@@ -3850,7 +3895,7 @@ export interface operations {
                     "application/json": components["schemas"]["AdminProductList"];
                 };
             };
-            400: components["responses"]["BadAdminProductListQuery"];
+            400: components["responses"]["BadMarketFieldQuery"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             500: components["responses"]["InternalError"];
@@ -4083,6 +4128,8 @@ export interface operations {
                 sort?: components["parameters"]["OrderSort"];
                 /** @description One or more order statuses, comma-separated. */
                 "filter[status]"?: components["parameters"]["FilterOrderStatus"];
+                /** @description Code of a market: only its orders. Without it, sorting by `total` answers `400`. */
+                market?: string;
                 "filter[user_id]"?: string;
                 "filter[created_at][gte]"?: string;
                 "filter[created_at][lte]"?: string;
@@ -4108,7 +4155,7 @@ export interface operations {
                     "application/json": components["schemas"]["OrderList"];
                 };
             };
-            400: components["responses"]["BadListQuery"];
+            400: components["responses"]["BadMarketFieldQuery"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             500: components["responses"]["InternalError"];

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\OrderProcessing\Database\Seeders;
 
-use App\Enums\CurrencyCode;
+use App\Models\Market;
 use App\Services\DemoFixture;
 use Illuminate\Database\Seeder;
 use Modules\OrderProcessing\Actions\PlaceOrder;
@@ -33,6 +33,7 @@ final class SalesOrderSeeder extends Seeder
      */
     private function saveOrder(array $orderRow, DemoFixture $demoFixture, OrderCodeGenerator $orderCodeGenerator): void
     {
+        $market = Market::query()->where('code', $orderRow['market_code'])->sole();
         $orderSubtotal = array_sum(array_map(
             fn (array $itemRow): int => $itemRow['unit_price'] * $itemRow['quantity'],
             $orderRow['items'],
@@ -48,7 +49,8 @@ final class SalesOrderSeeder extends Seeder
             'code' => $orderCode,
             'user_id' => UserAccount::query()->where('email', $orderRow['customer_email'])->sole()->id,
             'status' => $orderRow['status'],
-            'currency' => CurrencyCode::VietnameseDong,
+            'market_id' => $market->id,
+            'currency' => $market->currency,
             'subtotal' => $orderSubtotal,
             'shipping_fee' => PlaceOrder::SHIPPING_FEE,
             'total' => $orderSubtotal + PlaceOrder::SHIPPING_FEE,
@@ -63,14 +65,14 @@ final class SalesOrderSeeder extends Seeder
 
         foreach ($orderRow['items'] as $itemRow) {
             $productItem = ProductItem::query()->where('sku', $itemRow['product_sku'])->sole();
-            $productListing = $productItem->productListings()->whereRelation('market', 'code', 'vn')->sole();
+            $productListing = $productItem->productListings()->where('market_id', $market->id)->sole();
 
             $demoFixture->saveModel(OrderLineItem::class, [
                 'id' => $itemRow['id'],
                 'order_id' => $orderRow['id'],
                 'product_id' => $productItem->id,
                 'sku' => $productItem->sku,
-                'name' => ['vi' => $productListing->name],
+                'name' => $productListing->name,
                 'unit_price' => $itemRow['unit_price'],
                 'quantity' => $itemRow['quantity'],
                 'line_total' => $itemRow['unit_price'] * $itemRow['quantity'],

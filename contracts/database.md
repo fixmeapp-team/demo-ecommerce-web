@@ -52,8 +52,10 @@ Run in this order. Every backend uses these exact names.
 | 16 | `2026_12_07_000013_create_product_listings_table` | `product_listings` |
 | 17 | `2026_12_07_000014_drop_market_columns_of_products` | drops `name`, `description`, `price`, `currency` and `is_active` of `products` |
 | 18 | `2026_12_07_000015_add_market_to_carts_table` | `carts.market_id` |
+| 19 | `2026_12_07_000016_add_country_to_markets_table` | `markets.country_code` |
+| 20 | `2026_12_07_000017_add_market_to_orders_table` | `orders.market_id`, `order_items.name` as plain text |
 
-Numbers 1–3 are Laravel's defaults with UUID user ids. Tickets #6–#10 add numbers 4–10, #69 number 11, #70 number 12, #73 number 13, #75 number 14, #79 number 15, #80 number 16, #81 number 17 and #82 number 18.
+Numbers 1–3 are Laravel's defaults with UUID user ids. Tickets #6–#10 add numbers 4–10, #69 number 11, #70 number 12, #73 number 13, #75 number 14, #79 number 15, #80 number 16, #81 number 17, #82 number 18 and #83 numbers 19 and 20.
 
 ## Tables
 
@@ -167,7 +169,7 @@ Exactly one row, which the migration makes with `vi`. Read it at most 60 seconds
 
 A backend that saves a name locks this row for reading first (`for share`), a change of the setting locks it for writing. So no name without the new default language can slip in. Without the row lock, a category could be created between the check of the names and the change.
 
-### markets (#79)
+### markets (#79, #83)
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
@@ -176,13 +178,14 @@ A backend that saves a name locks this row for reading first (`for share`), a ch
 | name | varchar(255) | no | in the market's own language |
 | locale | varchar(10) | no | `vi-VN` or `en-US` |
 | currency | char(3) | no | `CHECK (currency in ('VND', 'USD'))` |
+| country_code | char(2) | yes | unique; the only country it delivers to. Null: every country without an active market |
 | is_default | boolean (`tinyint(1)`) | no | default `false`, `CHECK (is_default = 0 or is_active = 1)` |
 | is_active | boolean (`tinyint(1)`) | no | default `true` |
 | position | integer | no | default 0 |
 | default_marker | boolean (`tinyint(1)`) | yes | unique; generated: 1 where `is_default` is 1, or else null |
 | timestamps | | | |
 
-The migration makes `vn` (`vi-VN`, `VND`, the one that is used without `X-Market`) and `intl` (`en-US`, `USD`). `default_marker` makes the database refuse a second one with `is_default`.
+The migration makes `vn` (`vi-VN`, `VND`, `VN`, the one that is used without `X-Market`) and `intl` (`en-US`, `USD`). `default_marker` makes the database refuse a second one with `is_default`.
 
 ### password_reset_tokens, sessions
 
@@ -284,7 +287,7 @@ A user has one cart in each market. The migration puts all carts of before into 
 
 Unique: (`cart_id`, `product_id`). The limit of 50 items per cart is checked by the backend.
 
-### orders, order_items, order_code_sequences (#10, #11)
+### orders, order_items, order_code_sequences (#10, #11, #83)
 
 `orders`:
 
@@ -293,12 +296,13 @@ Unique: (`cart_id`, `product_id`). The limit of 50 items per cart is checked by 
 | id | char(36) | no | |
 | code | varchar(20) | no | unique; `ORD-YYMM-NNNN` |
 | user_id | char(36) | no | → `users.id`, `ON DELETE RESTRICT` |
+| market_id | char(36) | no | → `markets.id`, `ON DELETE RESTRICT`. Where it was placed; never changes |
 | status | varchar(20) | no | `CHECK (status IN ('pending_payment','paid','shipped','delivered','canceled'))` |
-| currency | char(3) | no | `VND` |
+| currency | char(3) | no | of the market when the order was placed |
 | subtotal | bigint | no | |
 | shipping_fee | bigint | no | default 0 |
 | total | bigint | no | |
-| shipping_address | json | no | `recipient_name`, `phone`, `address_line_1`, `address_line_2`, `city` |
+| shipping_address | json | no | `recipient_name`, `phone`, `address_line_1`, `address_line_2`, `city`, `region`, `postal_code`, `country_code` |
 | note | varchar(500) | yes | |
 | paid_at | timestamp | yes | |
 | shipped_at | timestamp | yes | |
@@ -306,7 +310,9 @@ Unique: (`cart_id`, `product_id`). The limit of 50 items per cart is checked by 
 | canceled_at | timestamp | yes | |
 | timestamps | | | |
 
-Indexes: (`user_id`, `created_at`), (`status`, `created_at`).
+Indexes: (`user_id`, `created_at`), (`status`, `created_at`), (`market_id`, `created_at`).
+
+The migration puts all orders of before into `vn`, with the country `VN`, and keeps the Vietnamese names of their items.
 
 `order_items` holds a snapshot that never changes after the order is placed:
 
@@ -316,7 +322,7 @@ Indexes: (`user_id`, `created_at`), (`status`, `created_at`).
 | order_id | char(36) | no | → `orders.id`, `ON DELETE CASCADE` |
 | product_id | char(36) | no | → `products.id`, `ON DELETE RESTRICT` (products are only soft-deleted) |
 | sku | varchar(64) | no | |
-| name | json | no | |
+| name | varchar(2000) | no | in the language of the market |
 | unit_price | bigint | no | |
 | quantity | smallint | no | `CHECK (quantity BETWEEN 1 AND 99)` |
 | line_total | bigint | no | |
@@ -338,7 +344,7 @@ To get the next code, inside the order's transaction: `INSERT INTO order_code_se
 | id | char(36) | no | |
 | user_id | char(36) | no | → `users.id`, `ON DELETE CASCADE` |
 | idempotency_key | varchar(255) | no | the `Idempotency-Key` header. Collation `utf8mb4_bin`: keys are case-sensitive |
-| request_hash | char(64) | no | SHA-256 hex of the method, the path (`/v1/me/orders`) and the raw body, joined with `\n` |
+| request_hash | char(64) | no | SHA-256 hex of the method, the path (`/v1/me/orders`) and the raw body, joined with `\n`. Where the request takes `X-Market`, the code of its market follows as a fourth line |
 | response_status | smallint | no | |
 | response_body | json | no | |
 | created_at | timestamp | no | rows older than 24 hours may be deleted |

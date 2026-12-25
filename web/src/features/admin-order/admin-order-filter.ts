@@ -7,6 +7,9 @@ import {
   type OrderFilter,
 } from "@/features/order/order-filter";
 
+/** Where all orders of the web app come from. */
+const DEFAULT_MARKET = "vn";
+
 /** It lives in the address: `/orders?q=an@example.com&status=paid&from=2026-12-01&to=2026-12-24`. */
 export type AdminOrderFilter = OrderFilter &
   DayRange & {
@@ -37,6 +40,8 @@ export function writeAdminOrderFilter(orderFilter: AdminOrderFilter): URLSearchP
 export function makeAdminOrderQuery(orderFilter: AdminOrderFilter) {
   return {
     ...makeOrderQuery(orderFilter),
+    // The API compares totals within one market only.
+    ...(orderFilter.sortOrder.endsWith("total") ? { market: DEFAULT_MARKET } : {}),
     ...(orderFilter.searchText === "" ? {} : { q: orderFilter.searchText }),
     ...makeDayQuery(orderFilter),
     ...(orderFilter.customerId === "" ? {} : { "filter[user_id]": orderFilter.customerId }),

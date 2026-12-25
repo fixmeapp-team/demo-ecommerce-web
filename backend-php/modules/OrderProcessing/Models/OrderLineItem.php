@@ -14,7 +14,7 @@ use App\Models\BaseModel;
  * @property string $order_id
  * @property string $product_id
  * @property string $sku
- * @property array<string, string> $name Text by language code.
+ * @property string $name In the language of the order's market.
  * @property int $unit_price
  * @property int $quantity
  * @property int $line_total
@@ -31,7 +31,6 @@ final class OrderLineItem extends BaseModel
     protected function casts(): array
     {
         return [
-            'name' => 'array',
             'unit_price' => 'integer',
             'quantity' => 'integer',
             'line_total' => 'integer',

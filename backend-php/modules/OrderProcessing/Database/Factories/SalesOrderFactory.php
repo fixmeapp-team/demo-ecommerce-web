@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\OrderProcessing\Database\Factories;
 
 use App\Enums\CurrencyCode;
+use App\Models\Market;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Modules\OrderProcessing\Enums\OrderStatus;
 use Modules\OrderProcessing\Models\SalesOrder;
@@ -27,6 +28,7 @@ final class SalesOrderFactory extends Factory
             'code' => fn (): string => sprintf('ORD-2601-%04d', fake()->unique()->numberBetween(1, 1_000_000)),
             'user_id' => UserAccount::factory(),
             'status' => OrderStatus::PendingPayment,
+            'market_id' => fn (): string => Market::query()->where('code', 'vn')->sole()->id,
             'currency' => CurrencyCode::VietnameseDong,
             'subtotal' => 100_000,
             'shipping_fee' => 0,
@@ -37,6 +39,9 @@ final class SalesOrderFactory extends Factory
                 'address_line_1' => '12 Lý Tự Trọng',
                 'address_line_2' => null,
                 'city' => 'Hồ Chí Minh',
+                'region' => null,
+                'postal_code' => null,
+                'country_code' => 'VN',
             ],
             'note' => null,
         ];
@@ -56,7 +61,7 @@ final class SalesOrderFactory extends Factory
                 $salesOrder->lineItems()->create([
                     'product_id' => $productItem->id,
                     'sku' => $productItem->sku,
-                    'name' => ['vi' => $productListing->name],
+                    'name' => $productListing->name,
                     'unit_price' => $productListing->price,
                     'quantity' => $lineQuantity,
                     'line_total' => $lineTotal,

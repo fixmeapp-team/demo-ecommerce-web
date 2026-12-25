@@ -128,6 +128,21 @@ describe("the order page", () => {
     }
   });
 
+  it("shows the state, ZIP code and country of an address abroad", async () => {
+    const { shipping_address: homeAddress } = makeAdminOrder();
+    const shippingAddress = {
+      ...homeAddress,
+      city: "Provo",
+      region: "UT",
+      postal_code: "84601",
+      country_code: "US",
+    };
+    answerRequest("get", ORDER_PATH, makeAdminOrder({ shipping_address: shippingAddress }));
+    renderAdminApp("/orders/order-1");
+    expect(await screen.findByText("Provo, UT, 84601")).toBeVisible();
+    expect(screen.getByText("United States")).toBeVisible();
+  });
+
   it("ships and then delivers, and keeps showing the customer", async () => {
     const { orderState } = playAdminOrder("paid");
     const { currentUser } = renderAdminApp("/orders/order-1");
