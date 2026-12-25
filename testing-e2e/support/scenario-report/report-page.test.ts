@@ -49,6 +49,20 @@ test("every scenario has a link to its section, and every case a tab", () => {
   assert.ok(reportPage.includes("All 4 tests passed"));
 });
 
+test("pictures never load late, as the page would grow while a link scrolls it", () => {
+  const reportPage = renderPage({
+    testScenarios: [
+      {
+        appName: "Shop",
+        scenarioName: "Buying",
+        testCases: [makeCase("pays", { pictureUrls: ["data:image/png;base64,AA=="] })],
+      },
+    ],
+  });
+  assert.equal(countMatches(reportPage, /<img [^>]*src="data:image/g), 1);
+  assert.equal(countMatches(reportPage, /loading="lazy"/g), 0);
+});
+
 test("the links have a row for each app, also when two scenarios share a name", () => {
   const reportPage = renderPage({
     testScenarios: [
