@@ -13,9 +13,5 @@
     "no-console": "error",
     "eqeqeq": "error"
   },
-  "overrides": [
-    // Playwright reads from the pattern which fixtures are needed, also when there are none.
-    { "files": ["e2e/**"], "rules": { "no-empty-pattern": "off" } }
-  ],
-  "ignorePatterns": ["dist", "coverage", "e2e/site", "e2e/report", "e2e/results"]
+  "ignorePatterns": ["dist", "coverage"]
 }

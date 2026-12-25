@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
-import { englishTexts } from "../../src/shared/language/text-en.ts";
-import { vietnameseTexts } from "../../src/shared/language/text-vi.ts";
+import { englishTexts } from "../../web/src/shared/language/text-en.ts";
+import { vietnameseTexts } from "../../web/src/shared/language/text-vi.ts";
 import { fillAddress, fillWorldAddress } from "../support/page-steps.ts";
 import { expect, test } from "../support/shop-test.ts";
 

@@ -28,25 +28,7 @@ After pulling changes to `package.json`, run `./dev install web`.
 
 ## End-to-end tests
 
-They play the main journeys in a real browser against a real backend: buying in both markets, on a desktop and at 360 px, a declined payment, canceling, delivery, the admin catalog and the last unit in stock.
-
-```bash
-./dev up php
-./dev fresh          # deletes the data and loads the demo shop; only needed once
-./dev e2e php        # or rust, go
-```
-
-1. The suite builds and serves both apps itself, so `./dev up web` is not needed.
-2. Arguments after the backend go to Playwright: `./dev e2e php buying` runs one file, `./dev e2e php --project phone` one screen size.
-3. The report is in `web/e2e/report`. Open its `index.html`. A failed test has a screenshot and a trace there; open a trace with `npx playwright show-trace` or at [trace.playwright.dev](https://trace.playwright.dev).
-4. Only Chromium is used. Check Firefox and Safari by hand before a release.
-
-To add a test, write it in `web/e2e/tests`:
-
-1. Import `test` and `expect` from `../support/shop-test.ts`.
-2. Prepare your own products, customers and orders with `shopApi`. Tests run side by side, so never change the demo data. Products are deleted after the test.
-3. `openAdmin` opens the admin app, already signed in. All tests share one session: never sign it out.
-4. Find things by their role and by the interface's `texts`, never by CSS classes.
+`./dev e2e php` plays the main journeys in a real browser. See [`testing-e2e/`](../testing-e2e/README.md). `./dev install web` and `./dev lint web` include that folder.
 
 ## Settings
 

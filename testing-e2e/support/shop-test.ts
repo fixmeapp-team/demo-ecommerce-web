@@ -1,6 +1,6 @@
 import { test as baseTest, type BrowserContext, type Page } from "@playwright/test";
-import { englishTexts, type InterfaceTexts } from "../../src/shared/language/text-en.ts";
-import { vietnameseTexts } from "../../src/shared/language/text-vi.ts";
+import { englishTexts, type InterfaceTexts } from "../../web/src/shared/language/text-en.ts";
+import { vietnameseTexts } from "../../web/src/shared/language/text-vi.ts";
 import { ADMIN_COOKIE } from "./admin-session.ts";
 import { apiAddress } from "./settings.ts";
 import { ShopApi } from "./shop-api.ts";

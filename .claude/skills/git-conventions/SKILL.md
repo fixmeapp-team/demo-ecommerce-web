@@ -38,6 +38,7 @@ A pull request title and **every** commit message (its first line) look like thi
 | `contracts` | `contracts/openapi.yaml` and its tooling |
 | `dev-docker` | Docker, Compose and the Makefile |
 | `web` | The React storefront and admin dashboard |
+| `testing-contract`, `testing-e2e` | The contract tests, the end-to-end tests |
 | `project` | Several areas at once, or none in particular: docs, conventions, CI, repository setup |
 
 ### Examples

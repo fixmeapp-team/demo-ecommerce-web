@@ -31,7 +31,7 @@ web/src/
     testing/      helpers for tests
 ```
 
-`web/e2e/` holds the end-to-end tests ([`web/README.md`](../../web/README.md#end-to-end-tests)).
+The end-to-end tests are outside the app, in [`testing-e2e/`](../../testing-e2e/README.md).
 
 Create a folder when the first file needs it.
 

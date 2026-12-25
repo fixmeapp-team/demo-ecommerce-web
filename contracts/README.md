@@ -124,7 +124,7 @@ Every change in the admin area leaves one record in `admin_changes`: who, when, 
 
 ## Testing
 
-[`contract-tests/`](../contract-tests/README.md) checks a running backend, and the database it migrated, against these files. A new endpoint, error code or table needs a test there; the suite fails until it has one.
+[`testing-contract/`](../testing-contract/README.md) checks a running backend, and the database it migrated, against these files. A new endpoint, error code or table needs a test there; the suite fails until it has one.
 
 ## Linting
 

@@ -69,9 +69,6 @@ node_modules/
 /web/dist/
 /web/dist-ssr/
 /web/coverage/
-/web/e2e/site/
-/web/e2e/report/
-/web/e2e/results/
 /web/*.local
 /web/.vite/
 
@@ -81,8 +78,15 @@ node_modules/
 /dev-docker/.env
 
 # ---------------------------------------------------------------
-# contract-tests (Python)
+# testing-contract (Python)
 # ---------------------------------------------------------------
-/contract-tests/.hypothesis/
-/contract-tests/.venv/
+/testing-contract/.hypothesis/
+/testing-contract/.venv/
 __pycache__/
+
+# ---------------------------------------------------------------
+# testing-e2e (Playwright)
+# ---------------------------------------------------------------
+/testing-e2e/site/
+/testing-e2e/report/
+/testing-e2e/results/

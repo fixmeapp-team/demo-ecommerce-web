@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { InterfaceTexts } from "../../src/shared/language/text-en.ts";
+import type { InterfaceTexts } from "../../web/src/shared/language/text-en.ts";
 
 /** Presses a button that asks first, and says yes. */
 export async function confirmAction(page: Page, actionLabel: string) {

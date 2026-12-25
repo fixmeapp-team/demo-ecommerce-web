@@ -1,5 +1,6 @@
 # Checks for the web app on every pull request and on main: formatting, lint,
-# types, tests and the production build.
+# types, tests and the production build. Also the code of the end-to-end tests, which
+# the e2e workflow runs.
 name: web
 
 on:
@@ -10,6 +11,7 @@ on:
     branches: [main]
     paths:
       - web/**
+      - testing-e2e/**
       - contracts/**
       - .github/workflows/web.yml
   workflow_dispatch:
@@ -75,3 +77,10 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+      - name: Code and packages of the end-to-end tests
+        working-directory: testing-e2e
+        run: |
+          npm ci
+          npm run lint
+          npm audit --audit-level=high

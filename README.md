@@ -110,8 +110,8 @@ All three backends use the same MySQL database, and any of them can run the migr
 ./dev test php               # Pest (in-memory SQLite, never the shared database)
 ./dev lint php               # Pint and Larastan
 ./dev lint-contract          # Spectral on contracts/openapi.yaml
-./dev contract-test php      # check a running backend against the contract (contract-tests/README.md)
-./dev e2e php                # test the web app in a browser against a running backend (web/README.md)
+./dev contract-test php      # check a running backend against the contract (testing-contract/README.md)
+./dev e2e php                # test the web app in a browser against a running backend (testing-e2e/README.md)
 ./dev build-web              # production builds of the shop and the admin app (web/dist)
 ```
 
@@ -119,20 +119,22 @@ All three backends use the same MySQL database, and any of them can run the migr
 
 - **The contract comes first.** [`contracts/openapi.yaml`](contracts/openapi.yaml) defines every endpoint, field and error. [`contracts/database.md`](contracts/database.md) defines every table and migration. All three backends implement exactly these, and a change updates the contract before the code. See [`contracts/README.md`](contracts/README.md).
 - **`backend-php` is the reference implementation.** Its structure is described in [`docs/architecture/backend-php-structure.md`](docs/architecture/backend-php-structure.md).
-- **The contract tests** in [`contract-tests/`](contract-tests/README.md) call a backend over HTTP and check every answer against the contract, whichever backend it is.
+- **The contract tests** in [`testing-contract/`](testing-contract/README.md) call a backend over HTTP and check every answer against the contract, whichever backend it is.
+- **The end-to-end tests** in [`testing-e2e/`](testing-e2e/README.md) use the shop and the admin app in a real browser, with a real backend.
 - **Two markets**, Vietnam and International, each with its own language, currency, prices and carts. [`docs/architecture/markets.md`](docs/architecture/markets.md) explains the rules and how to add another.
 - **The dev environment** is described in [`dev-docker/README.md`](dev-docker/README.md).
 
 ```
-contracts/      API contract (OpenAPI), database contract and demo data
-contract-tests/ one test suite for all three backends, over HTTP
-backend-php/    Laravel (PHP) backend
-backend-rust/   Laravel for Rust backend
-backend-go/     Laravel for Go backend
-web/            React web app
-dev-docker/     Docker Compose setup used by ./dev
-docs/           architecture notes
-dev             the script for every development action
+contracts/         API contract (OpenAPI), database contract and demo data
+backend-php/       Laravel (PHP) backend
+backend-rust/      Laravel for Rust backend
+backend-go/        Laravel for Go backend
+web/               React web app
+testing-contract/  one test suite for all three backends, over HTTP
+testing-e2e/       tests of the shop and the admin app in a browser
+dev-docker/        Docker Compose setup used by ./dev
+docs/              architecture notes
+dev                the script for every development action
 ```
 
 ## Troubleshooting
