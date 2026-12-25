@@ -58,6 +58,17 @@ def test_shop_tokens_open_no_admin_operation(plain_customer, shop_admin, operati
         token_client.expect_problem(401, "unauthenticated", operation.operation_id, ID_VALUES, **make_options(operation))
 
 
+@pytest.mark.parametrize("operation", [operation for operation in OPERATIONS if operation.is_admin_area], ids=name_operation)
+def test_other_pages_open_no_admin_operation(admin_client, operation):
+    foreign_headers = {"Origin": "https://evil.example"}
+    if operation.http_method != "GET":
+        admin_client.expect_problem(403, "forbidden", operation.operation_id, ID_VALUES, headers=foreign_headers, **make_options(operation))
+        return
+    # The answer to a GET exists, but the browser does not show it to the page.
+    response = admin_client.send_request(operation.operation_id, ID_VALUES, headers=foreign_headers)
+    assert response.headers.get("Access-Control-Allow-Origin") not in ("*", "https://evil.example")
+
+
 @pytest.mark.parametrize("operation", ADMIN_OPERATIONS, ids=name_operation)
 def test_a_session_without_the_role_opens_nothing(former_admin, operation):
     former_admin.expect_problem(403, "forbidden", operation.operation_id, ID_VALUES, **make_options(operation))

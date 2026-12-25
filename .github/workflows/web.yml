@@ -70,5 +70,8 @@ jobs:
           npm run generate:api
           git diff --exit-code -- src/shared/api/contract-types.ts
 
+      - name: Known security problems in packages
+        run: npm audit --audit-level=high
+
       - name: Production build
         run: npm run build

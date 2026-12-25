@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
 
@@ -32,6 +34,17 @@ it('answers other networks as if no admin path existed', function (string $httpM
     'encoded path' => ['GET', '/v1/%61dmin/products'],
     'the folder itself' => ['GET', '/v1/admin'],
 ]);
+
+it('hides every admin route from other networks', function () {
+    $adminRoutes = collect(Route::getRoutes()->getRoutes())->filter(fn ($adminRoute) => Str::startsWith($adminRoute->uri(), 'v1/admin'));
+    expect($adminRoutes->count())->toBeGreaterThan(20);
+
+    foreach ($adminRoutes as $adminRoute) {
+        $urlPath = '/'.preg_replace('/{\w+}/', (string) Str::uuid7(), $adminRoute->uri());
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7'])
+            ->json($adminRoute->methods()[0], $urlPath)->assertNotFound()->assertJsonPath('code', 'not_found');
+    }
+});
 
 it('answers other networks before it reads the body', function () {
     $this->call('POST', '/v1/admin/session', server: ['REMOTE_ADDR' => '203.0.113.7', 'CONTENT_TYPE' => 'application/json'], content: '{broken')->assertNotFound();

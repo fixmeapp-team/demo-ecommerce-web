@@ -40,10 +40,12 @@ export default defineConfig<TestLanguage>({
   projects: [
     {
       name: "desktop",
+      testIgnore: "settings.spec.ts",
       use: { ...devices["Desktop Chrome"], locale: "vi-VN", testLanguage: "vi" },
     },
     {
       name: "phone",
+      testIgnore: "settings.spec.ts",
       use: {
         ...devices["Pixel 7"],
         viewport: { width: 360, height: 740 },
@@ -55,6 +57,13 @@ export default defineConfig<TestLanguage>({
       name: "english",
       testMatch: "buying.spec.ts",
       use: { ...devices["Desktop Chrome"], locale: "en-US", testLanguage: "en" },
+    },
+    {
+      // Changes a setting of the whole shop, so it runs alone, after all others.
+      name: "settings",
+      testMatch: "settings.spec.ts",
+      dependencies: ["desktop", "phone", "english"],
+      use: { ...devices["Desktop Chrome"], locale: "vi-VN", testLanguage: "vi" },
     },
   ],
 });

@@ -9,8 +9,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Modules\UserAccount\Actions\IssueAccessToken;
+use Modules\UserAccount\Actions\LogInShopUser;
 use Modules\UserAccount\Actions\RegisterCustomer;
-use Modules\UserAccount\Actions\VerifyCredentials;
 use Modules\UserAccount\Http\Requests\LoginUserRequest;
 use Modules\UserAccount\Http\Requests\RegisterCustomerRequest;
 use Modules\UserAccount\Http\Resources\AccessTokenResource;
@@ -34,10 +34,10 @@ final class AuthSessionController extends BaseController
 
     public function login(
         LoginUserRequest $loginRequest,
-        VerifyCredentials $verifyCredentials,
+        LogInShopUser $logInShopUser,
         IssueAccessToken $issueAccessToken,
     ): AccessTokenResource {
-        $userAccount = $verifyCredentials->execute(
+        $userAccount = $logInShopUser->execute(
             $loginRequest->validated('login'),
             $loginRequest->validated('password'),
         );

@@ -10,8 +10,9 @@ use Modules\UserAccount\Models\AdminSession;
 
 /**
  * Six digits can be guessed, so an account gets a few attempts only, however
- * often its password is entered in between. Entering the password again counts
- * too: whoever has a stolen session must not guess it.
+ * often its password is entered in between. Entering the password again is
+ * counted for the session: whoever has a stolen one must not guess it, and
+ * somebody who types wrong codes elsewhere must not end the admin's session.
  */
 final class SecondStepLimiter
 {
@@ -23,8 +24,24 @@ final class SecondStepLimiter
      */
     public function countAttempt(AdminSession $adminSession): void
     {
-        $limiterKey = $this->makeKey($adminSession);
+        $this->countFor($adminSession, $this->makeKey($adminSession));
+    }
 
+    /**
+     * The same for the password of a running session.
+     */
+    public function countPassword(AdminSession $adminSession): void
+    {
+        $this->countFor($adminSession, $this->makePasswordKey($adminSession));
+    }
+
+    public function clearPasswords(AdminSession $adminSession): void
+    {
+        RateLimiter::clear($this->makePasswordKey($adminSession));
+    }
+
+    private function countFor(AdminSession $adminSession, string $limiterKey): void
+    {
         if (RateLimiter::hit($limiterKey, self::LOCK_SECONDS) > (int) config('admin.two_factor.attempt_limit')) {
             $adminSession->delete();
 
@@ -35,6 +52,11 @@ final class SecondStepLimiter
     public function clearAttempts(AdminSession $adminSession): void
     {
         RateLimiter::clear($this->makeKey($adminSession));
+    }
+
+    private function makePasswordKey(AdminSession $adminSession): string
+    {
+        return "session-password|{$adminSession->id}";
     }
 
     private function makeKey(AdminSession $adminSession): string
