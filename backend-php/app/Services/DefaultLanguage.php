@@ -6,13 +6,13 @@ namespace App\Services;
 
 use App\Enums\LanguageCode;
 use App\Exceptions\InvalidFieldException;
-use App\Models\ShopSetting;
+use App\Models\Market;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Log;
 
 /**
- * The language that admins set for the shop: for visitors whose language the
- * shop does not have, and the one that every name must have. Read at most once
+ * The language of the default market: for visitors whose language the shop does
+ * not have, and the one that the name of every category must have. Read at most once
  * per request, and only by requests that need it.
  */
 final class DefaultLanguage
@@ -22,7 +22,7 @@ final class DefaultLanguage
     public function read(): LanguageCode
     {
         try {
-            return $this->currentLanguage ??= ShopSetting::query()->sole()->default_language;
+            return $this->currentLanguage ??= Market::query()->where('is_default', true)->sole()->getLanguage();
         } catch (QueryException $queryException) {
             // Even the answer that the database is down needs a language.
             Log::warning('The default language cannot be read.', ['reason' => $queryException->getMessage()]);
@@ -34,13 +34,14 @@ final class DefaultLanguage
     /**
      * Reads it again. It cannot change until the transaction ends. Call it first in the
      * transaction that saves a name: a name without the new default could slip in otherwise.
+     * All markets are locked, because another one may be the default after waiting.
      */
     public function lock(): LanguageCode
     {
-        return $this->currentLanguage = ShopSetting::query()->sharedLock()->sole()->default_language;
+        return $this->currentLanguage = Market::query()->orderBy('id')->sharedLock()->get()->where('is_default', true)->sole()->getLanguage();
     }
 
-    /** After a change of the setting. */
+    /** After a change of the default market. */
     public function forget(): void
     {
         $this->currentLanguage = null;

@@ -66,11 +66,11 @@ def test_every_change_has_one_record(shop_contract, shop_data, admin_client, new
 
     try:
         record_count = len(list_actions())
-        shop_data.set_default_language("en", client=new_admin)
-        assert list_actions()[: len(list_actions()) - record_count] == ["settings.updated"]
-        recorded_operations.add("adminUpdateSettings")
+        shop_data.set_default_market("intl", client=new_admin)
+        assert list_actions()[: len(list_actions()) - record_count] == ["market.updated"] * 2
+        recorded_operations.add("adminUpdateMarket")
     finally:
-        shop_data.set_default_language("vi")
+        shop_data.set_default_market("vn")
 
     customer_client = shop_data.register_customer()
     first_order, second_order = (shop_data.place_order(customer_client, product) for _ in range(2))

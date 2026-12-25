@@ -14,7 +14,7 @@ function listVietnameseTexts(): string[] {
   // The market switch names each language in itself.
   const allowedItems = new Set([
     ...listTexts(englishTexts),
-    ...listTexts(vietnameseTexts.adminSettings.languageNames),
+    ...listTexts(vietnameseTexts.common.languageNames),
   ]);
   return listTexts(vietnameseTexts).filter((vietnameseText) => !allowedItems.has(vietnameseText));
 }

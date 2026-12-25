@@ -79,6 +79,35 @@ describe("the order list", () => {
     );
   });
 
+  it("sorts by total only within one market, and names the market of every order", async () => {
+    const worldOrder = makeAdminOrder({
+      id: "order-2",
+      code: "ORD-ABROAD",
+      market_code: "intl",
+      currency: "USD",
+      total: 1999,
+    });
+    const listRequests = answerRequest("get", ORDERS_PATH, makeListPage(makeAdminOrder(), worldOrder));
+    const { currentUser, getPageAddress } = renderAdminApp("/orders");
+    const worldRow = await screen.findByRole("row", { name: /ORD-ABROAD/ });
+    expect(worldRow).toHaveTextContent("International");
+    expect(worldRow).toHaveTextContent("$19.99");
+    const sortField = screen.getByLabelText("Sort by");
+    expect(within(sortField).getAllByRole("option")).toHaveLength(2);
+
+    await currentUser.selectOptions(screen.getByLabelText("Market"), "International");
+    expect(within(sortField).getAllByRole("option")).toHaveLength(4);
+    await currentUser.selectOptions(sortField, "-total");
+    expect(getPageAddress()).toBe("/orders?sort=-total&market=intl");
+    await waitFor(() =>
+      expect(readQuery(listRequests.at(-1))).toMatchObject({ market: "intl", sort: "-total" }),
+    );
+
+    await currentUser.selectOptions(screen.getByLabelText("Market"), "All markets");
+    expect(getPageAddress()).toBe("/orders");
+    expect(within(sortField).getAllByRole("option")).toHaveLength(2);
+  });
+
   it("refuses an end before the start, without a request", async () => {
     const listRequests = answerRequest("get", ORDERS_PATH, makeListPage(makeAdminOrder()));
     const { currentUser } = renderAdminApp("/orders");
@@ -212,6 +241,6 @@ it("leads from the overview to each part", async () => {
   renderAdminApp("/");
   const overviewList = within(await screen.findByRole("main"));
   expect((await overviewList.findAllByRole("link")).map((partLink) => partLink.getAttribute("href"))).toEqual(
-    ["/orders", "/users", "/products", "/categories", "/settings", "/changes"],
+    ["/orders", "/users", "/products", "/categories", "/markets", "/changes"],
   );
 });

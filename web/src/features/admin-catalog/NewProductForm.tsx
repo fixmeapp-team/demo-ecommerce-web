@@ -4,6 +4,7 @@ import type { Market } from "@/shared/api/contract-models";
 import { ActionButton } from "@/shared/components/ActionButton";
 import { CheckboxField } from "@/shared/components/FormField";
 import { NoticeMessage } from "@/shared/components/NoticeMessage";
+import { PagePart } from "@/shared/components/PagePart";
 import { showToast } from "@/shared/components/toast-store";
 import { LeaveGuard, SAVED_STATE } from "@/shared/form/LeaveGuard";
 import { FORM_PROBLEM, showFormProblem } from "@/shared/form/show-form-problem";
@@ -19,7 +20,6 @@ import {
   makeListingValues,
   type ProductValues,
 } from "./product-form";
-import { ProductPart } from "./ProductPart";
 
 type NewProductFormProps = { marketItems: Market[] };
 
@@ -72,11 +72,11 @@ export function NewProductForm({ marketItems }: NewProductFormProps) {
   return (
     <form className="flex flex-col gap-4" noValidate onSubmit={sendForm}>
       {formProblem && <NoticeMessage tone="danger">{formProblem.message}</NoticeMessage>}
-      <ProductPart title={texts.adminCatalog.details}>
+      <PagePart title={texts.adminCatalog.details}>
         <DetailFields productForm={productForm} />
-      </ProductPart>
+      </PagePart>
       {marketItems.map((market, marketIndex) => (
-        <ProductPart key={market.code} title={market.name}>
+        <PagePart key={market.code} title={market.name}>
           <CheckboxField
             label={texts.adminCatalog.sellIn(market.name)}
             {...register(`listings.${marketIndex}.is_sold`)}
@@ -84,7 +84,7 @@ export function NewProductForm({ marketItems }: NewProductFormProps) {
           {listingItems[marketIndex]?.is_sold && (
             <ListingFields market={market} marketIndex={marketIndex} productForm={productForm} />
           )}
-        </ProductPart>
+        </PagePart>
       ))}
       <ActionButton className="self-start" isBusy={formState.isSubmitting} type="submit">
         {texts.adminCatalog.createProduct}

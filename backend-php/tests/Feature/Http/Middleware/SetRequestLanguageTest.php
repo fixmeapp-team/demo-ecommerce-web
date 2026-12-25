@@ -48,6 +48,8 @@ it('covers errors raised by Laravel\'s own global middleware', function () {
         ->assertHeader('Content-Language', 'en')
         ->assertJsonPath('title', 'Invalid request');
 
+    // The usual file would also stop the tests that run at the same time.
+    config(['app.maintenance' => ['driver' => 'cache', 'store' => 'array']]);
     $this->app->maintenanceMode()->activate([]);
 
     try {

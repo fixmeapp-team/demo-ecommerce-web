@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { CheckboxField, SelectField } from "@/shared/components/FormField";
 import type { InterfaceTexts } from "@/shared/language/text-en";
 import { useLanguage } from "@/shared/language/use-language";
@@ -6,6 +7,9 @@ import { getStatusLabel } from "./OrderStatusBadge";
 
 type OrderFilterFieldsProps = {
   orderFilter: OrderFilter;
+  offeredSorts?: readonly OrderSort[];
+  /** More fields, before the sorting. */
+  children?: ReactNode;
   onFilterChange: (changedPart: Partial<OrderFilter>) => void;
 };
 
@@ -20,7 +24,12 @@ function getSortLabel(sortOrder: OrderSort, texts: InterfaceTexts): string {
 }
 
 /** Status and sorting. Both work at once, without a button. */
-export function OrderFilterFields({ orderFilter, onFilterChange }: OrderFilterFieldsProps) {
+export function OrderFilterFields({
+  orderFilter,
+  offeredSorts = ORDER_SORTS,
+  children,
+  onFilterChange,
+}: OrderFilterFieldsProps) {
   const { texts } = useLanguage();
   const { orderStatuses, sortOrder } = orderFilter;
   return (
@@ -44,18 +53,21 @@ export function OrderFilterFields({ orderFilter, onFilterChange }: OrderFilterFi
           ))}
         </div>
       </fieldset>
-      <SelectField
-        className="w-48"
-        label={texts.catalog.sortLabel}
-        value={sortOrder}
-        onChange={(changeEvent) => onFilterChange({ sortOrder: changeEvent.target.value as OrderSort })}
-      >
-        {ORDER_SORTS.map((offeredSort) => (
-          <option key={offeredSort} value={offeredSort}>
-            {getSortLabel(offeredSort, texts)}
-          </option>
-        ))}
-      </SelectField>
+      <div className="flex flex-wrap gap-4">
+        {children}
+        <SelectField
+          className="w-48"
+          label={texts.catalog.sortLabel}
+          value={sortOrder}
+          onChange={(changeEvent) => onFilterChange({ sortOrder: changeEvent.target.value as OrderSort })}
+        >
+          {offeredSorts.map((offeredSort) => (
+            <option key={offeredSort} value={offeredSort}>
+              {getSortLabel(offeredSort, texts)}
+            </option>
+          ))}
+        </SelectField>
+      </div>
     </div>
   );
 }

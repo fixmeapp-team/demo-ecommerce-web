@@ -22,7 +22,7 @@ export function MissingNameField({ missingLanguage, onLanguageChange }: MissingN
       <option value="">{texts.adminCatalog.allStates}</option>
       {LANGUAGE_CODES.map((languageCode) => (
         <option key={languageCode} value={languageCode}>
-          {texts.adminSettings.languageNames[languageCode]}
+          {texts.common.languageNames[languageCode]}
         </option>
       ))}
     </SelectField>

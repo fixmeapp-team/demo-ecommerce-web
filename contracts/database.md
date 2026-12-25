@@ -54,6 +54,7 @@ Run in this order. Every backend uses these exact names.
 | 18 | `2026_12_07_000015_add_market_to_carts_table` | `carts.market_id` |
 | 19 | `2026_12_07_000016_add_country_to_markets_table` | `markets.country_code` |
 | 20 | `2026_12_07_000017_add_market_to_orders_table` | `orders.market_id`, `order_items.name` as plain text |
+| 21 | `2026_12_07_000018_drop_shop_settings_table` | drops `shop_settings` |
 
 Numbers 1–3 are Laravel's defaults with UUID user ids. Tickets #6–#10 add numbers 4–10, #69 number 11, #70 number 12, #73 number 13, #75 number 14, #79 number 15, #80 number 16, #81 number 17, #82 number 18 and #83 numbers 19 and 20.
 
@@ -139,7 +140,7 @@ What admins did. A backend only adds rows, in the transaction of the change, and
 | id | char(36) | no | primary key |
 | admin_id | char(36) | yes | → `users.id`, `ON DELETE RESTRICT`; null when it was done on the server |
 | action | varchar(100) | no | `<target_type>.<verb>`, e.g. `product.updated`; `admin.<verb>` for sign-ins |
-| target_type | varchar(50) | no | `product`, `category`, `order`, `user` |
+| target_type | varchar(50) | no | `product`, `category`, `order`, `user`, `market`; older rows may have `settings` |
 | target_id | char(36) | no | no foreign key: the target may be gone |
 | target_label | varchar(255) | no | SKU, slug, order code or email at that time |
 | changed_fields | json | no | `{"price": {"old": 1, "new": 2}}`; `{}` or `[]` when no field changed |
@@ -154,22 +155,10 @@ Recorded fields:
 - `product`: `category_id`, `sku`, `stock_quantity`, `image_url`, and for each listing `name`, `description`, `price` and `is_active` with the market after a dot, such as `price.intl`. Changing a listing is `product.updated`
 - `category`: `slug`, `name`, `parent_id`, `position`
 - `order`: `status`
-- `settings`: `default_language`
+- `market`: `name`, `position`, `is_active`, `is_default`. A new default is two records: one for each market
 - `user`: `username`, `first_name`, `middle_name`, `last_name`, `email`, `phone`, `phone_country_code`, `roles`, `is_blocked`, `blocked_reason`
 
-### shop_settings (#75)
-
-| Column | Type | Null | Notes |
-|---|---|---|---|
-| id | char(36) | no | primary key |
-| default_language | varchar(5) | no | `vi` or `en` |
-| timestamps | | | |
-
-Exactly one row, which the migration makes with `vi`. Read it at most 60 seconds late.
-
-A backend that saves a name locks this row for reading first (`for share`), a change of the setting locks it for writing. So no name without the new default language can slip in. Without the row lock, a category could be created between the check of the names and the change.
-
-### markets (#79, #83)
+### markets (#79, #83, #87)
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
@@ -186,6 +175,12 @@ A backend that saves a name locks this row for reading first (`for share`), a ch
 | timestamps | | | |
 
 The migration makes `vn` (`vi-VN`, `VND`, `VN`, the one that is used without `X-Market`) and `intl` (`en-US`, `USD`). `default_marker` makes the database refuse a second one with `is_default`.
+
+The language of the default market is the default language of the shop: the name of every category needs it. Read the markets at most 60 seconds late.
+
+- A change locks all rows in the order of `id` for writing, and ends the old default before it sets the new one.
+- A backend that saves the name of a category first locks all rows in the same order for reading (`for share`). Without that lock, a category could be created between the check of the names and the change of the default.
+- `code`, `locale`, `currency` and `country_code` never change. A new market is a new row, added by a migration on all three backends.
 
 ### password_reset_tokens, sessions
 
@@ -216,7 +211,7 @@ Laravel's default layout, including `bigint` auto-increment ids on `jobs` and `f
 |---|---|---|---|
 | id | char(36) | no | |
 | slug | varchar(100) | no | unique |
-| name | json | no | `{"vi": …, "en": …}`; required in the shop's language (`shop_settings`) while the product is active |
+| name | json | no | `{"vi": …, "en": …}`; required in the main language of the shop, see `markets` |
 | parent_id | char(36) | yes | → `categories.id`, `ON DELETE RESTRICT`; one level only |
 | position | integer | no | default 0, `CHECK (position >= 0)` |
 | timestamps | | | |

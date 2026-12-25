@@ -34,7 +34,7 @@ def test_every_documented_code(shop_contract, shop_data, anonymous_client, admin
     blocked_customer = shop_data.register_customer()
     shop_data.block_user(blocked_customer.user["id"])
     expect(anonymous_client, 403, "account_blocked", "login", body={"login": blocked_customer.user["email"], "password": CUSTOMER_PASSWORD})
-    seen_codes.add("names_missing")  # test_settings.py
+    seen_codes.add("names_missing")  # test_admin_markets.py
     seen_codes.add("password_confirmation_required")  # Needs an old session: test_admin_users.py
     expect(anonymous_client, 404, "not_found", "getProduct", {"product_id": UNKNOWN_ID})
     expect(customer_client, 409, "invalid_state", "cancelMyOrder", {"order_id": create_canceled_order(shop_data, customer_client, product)})

@@ -17,7 +17,7 @@ info:
 
     - Send `Accept-Language: vi` or `en`. Server-made text (error `title`, `detail` and
       `message`) comes back in that language. When the header is missing or not supported, it
-      is the language of the market in `X-Market`, or else the shop's default language.
+      is the language of the market in `X-Market`, or else that of the default market.
     - The shop sells in several markets (`GET /v1/markets`), each with one language and one
       currency. Endpoints with the `X-Market` parameter answer for that market, or for the
       default one without it. They repeat it in `Content-Market` and name `X-Market` in `Vary`.
@@ -64,8 +64,8 @@ tags:
     description: Signing in to the admin area.
   - name: Admin users
     description: Finding users, blocking them and changing their roles.
-  - name: Admin settings
-    description: What admins set for the whole shop.
+  - name: Admin markets
+    description: Where the shop sells, and which market is the default.
   - name: Admin changes
     description: What admins did, and when. Read only.
   - name: Admin catalog
@@ -140,7 +140,7 @@ paths:
       description: |
         The languages that `Accept-Language` and multi-language text support, so
         clients never hard-code the list. Always one page: `has_more` is `false`.
-        Sorted with the default language first.
+        Sorted with the default language first, which is the language of the default market.
       responses:
         "200":
           description: The supported languages.
@@ -1474,39 +1474,55 @@ paths:
           $ref: "#/components/responses/UserRolesInvalid"
         "500":
           $ref: "#/components/responses/InternalError"
-  /v1/admin/settings:
+  /v1/admin/markets:
     get:
-      tags: [Admin settings]
-      operationId: adminGetSettings
-      summary: Get the settings of the shop
-      description: For now only the default language.
+      tags: [Admin markets]
+      operationId: adminListMarkets
+      summary: List all markets
+      description: |
+        Also those that are switched off. Always one page: `has_more` is `false`. Sorted by
+        `position`.
       security:
         - adminSession: []
       responses:
         "200":
-          description: The settings.
+          description: The markets.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ShopSettings"
+                $ref: "#/components/schemas/AdminMarketList"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
         "500":
           $ref: "#/components/responses/InternalError"
+  /v1/admin/markets/{market_code}:
+    parameters:
+      - name: market_code
+        in: path
+        required: true
+        description: Code of a market, open or not.
+        schema:
+          type: string
+          examples: [intl]
     patch:
-      tags: [Admin settings]
-      operationId: adminUpdateSettings
-      summary: Change the settings of the shop
+      tags: [Admin markets]
+      operationId: adminUpdateMarket
+      summary: Change a market
       description: |
-        `default_language` is for visitors whose language the shop does not have, for texts
-        that are missing in the visitor's language, and it is the language that every name
-        must have.
+        Only the fields sent change. All backends follow within 60 seconds.
 
-        It cannot change while an active product or a category has no name in the new
-        language. `filter[missing_language]` of the admin lists finds them. All backends
-        follow within 60 seconds.
+        `is_default: true` makes it the default, and ends the old default in the same step. The
+        default market is for requests without `X-Market`. Its language is for visitors whose
+        language the shop does not have, and every category must have a name in it.
+
+        `is_active: false` switches the market off: `X-Market` with its code is
+        `400 unknown_market`. Its carts wait until it is open again, and its orders can still be
+        paid, shipped, delivered and canceled. While it is off, its country belongs to the market
+        without a `country_code`.
+
+        Code, locale, currency and country never change. A new market is added by a migration.
       security:
         - adminSession: []
       requestBody:
@@ -1514,32 +1530,39 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateShopSettingsRequest"
+              $ref: "#/components/schemas/UpdateMarketRequest"
             example:
-              default_language: en
+              is_default: true
       responses:
         "200":
-          description: The settings after the change.
+          description: The market after the change.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ShopSettings"
+                $ref: "#/components/schemas/AdminMarket"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "409":
           description: |
-            Code `names_missing`. `errors` has the item `categories`. Its `code` is
-            `missing_name`, and its message says how many have no name in the language.
+            Code `invalid_state`: the default market must be open. The last open market is always
+            the default. Code `names_missing`: the market cannot be the default yet. `errors` has
+            the item `categories`. Its `code` is `missing_name`, and its message says how many have
+            no name in the language. `filter[missing_language]` of the admin list finds them.
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
         "422":
-          description: "Code `validation_failed`. Field error codes: `required`, `not_supported`."
+          description: |
+            Code `validation_failed`. Field error codes: `required`, `invalid_type`, `too_long`,
+            `out_of_range` (`position`), `invalid_value` (`is_default: false`: make another market
+            the default instead), `not_changeable` (`code`, `locale`, `currency`, `country_code`).
           content:
             application/problem+json:
               schema:
@@ -2592,7 +2615,7 @@ components:
       description: |
         Code `validation_failed`. Field error codes: `required`, `too_long`,
         `slug`: `invalid_format`, `already_taken`;
-        `name`: `missing_default_language` (no text in the default language);
+        `name`: `missing_default_language` (no text in the language of the default market);
         `parent_id`: `not_found`, `too_deep` (the parent is itself a child, or the
         category has children of its own).
       content:
@@ -2883,6 +2906,49 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/Market"
+    AdminMarket:
+      description: A market as admins see it.
+      allOf:
+        - $ref: "#/components/schemas/Market"
+        - type: object
+          required: [is_active, position, updated_at]
+          properties:
+            is_active:
+              type: boolean
+              description: Whether it is open. The default market always is.
+            position:
+              type: integer
+              description: Display order, lowest first.
+            updated_at:
+              $ref: "#/components/schemas/Timestamp"
+    AdminMarketList:
+      allOf:
+        - $ref: "#/components/schemas/ListPage"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/AdminMarket"
+    UpdateMarketRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        position:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        is_active:
+          type: boolean
+        is_default:
+          type: boolean
+          enum: [true]
+          description: Only `true`. The old default ends by itself.
 
     # ------------------------------------------------------------ Accounts
     Role:
@@ -2930,23 +2996,6 @@ components:
           $ref: "#/components/schemas/Timestamp"
         updated_at:
           $ref: "#/components/schemas/Timestamp"
-    ShopSettings:
-      type: object
-      required: [default_language, updated_at]
-      properties:
-        default_language:
-          type: string
-          description: One of `GET /v1/languages`.
-        updated_at:
-          $ref: "#/components/schemas/Timestamp"
-    UpdateShopSettingsRequest:
-      type: object
-      required: [default_language]
-      additionalProperties: false
-      properties:
-        default_language:
-          type: string
-          enum: [vi, en]
     AdminUser:
       description: A user as admins see them.
       allOf:
@@ -3157,7 +3206,7 @@ components:
           description: |
             `product.created`, `product.updated`, `product.deleted`, the same for `category`,
             `order.shipped`, `order.delivered`, `order.canceled`, `user.blocked`,
-            `user.unblocked`, `user.roles_changed`, `settings.updated`. About an admin's sign-in:
+            `user.unblocked`, `user.roles_changed`, `market.updated`. About an admin's sign-in:
             `admin.signed_in`, `admin.signed_out`, `admin.sign_in_failed`,
             `admin.recovery_code_used` (signed in with it), `admin.second_step_set_up` (the
             first sign-in), `admin.second_step_reset`, `admin.password_refused` (wrong when

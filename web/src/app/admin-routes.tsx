@@ -77,9 +77,9 @@ export const adminRoutes: RouteObject[] = [
             }),
           },
           {
-            path: "/settings",
+            path: "/markets",
             lazy: async () => ({
-              Component: (await import("@/features/admin-settings/SettingsPage")).SettingsPage,
+              Component: (await import("@/features/admin-market/MarketListPage")).MarketListPage,
             }),
           },
           {

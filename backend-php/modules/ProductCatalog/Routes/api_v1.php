@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use Modules\ProductCatalog\Http\Controllers\AdminMarketController;
 use Modules\ProductCatalog\Http\Controllers\AdminProductCategoryController;
 use Modules\ProductCatalog\Http\Controllers\AdminProductItemController;
 use Modules\ProductCatalog\Http\Controllers\AdminProductListingController;
-use Modules\ProductCatalog\Http\Controllers\AdminShopSettingController;
 use Modules\ProductCatalog\Http\Controllers\ProductCategoryController;
 use Modules\ProductCatalog\Http\Controllers\ProductItemController;
 
@@ -19,8 +19,8 @@ Route::middleware('market')->group(function (): void {
 });
 
 Route::middleware('admin')->prefix('admin')->name('admin.')->group(function (): void {
-    Route::get('settings', [AdminShopSettingController::class, 'showSettings'])->name('settings.show');
-    Route::patch('settings', [AdminShopSettingController::class, 'updateSettings'])->name('settings.update');
+    Route::get('markets', [AdminMarketController::class, 'listMarkets'])->name('markets.list');
+    Route::patch('markets/{market_code}', [AdminMarketController::class, 'updateMarket'])->name('markets.update');
 
     Route::get('categories', [AdminProductCategoryController::class, 'listCategories'])->name('categories.list');
     Route::post('categories', [AdminProductCategoryController::class, 'createCategory'])->name('categories.create');

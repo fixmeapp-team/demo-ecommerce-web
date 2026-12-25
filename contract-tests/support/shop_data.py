@@ -153,12 +153,20 @@ class ShopData:
             "placeOrder", expect=201, body=WORLD_ORDER_BODY, headers={**market_header, "Idempotency-Key": str(uuid.uuid4())}
         )
 
-    def set_default_language(self, language: str, client: ApiClient | None = None) -> dict[str, Any]:
+    def set_default_market(self, market_code: str, client: ApiClient | None = None) -> dict[str, Any]:
         """Other tests leave names in one language only, so the missing ones are written first."""
+        language = {"vn": "vi", "intl": "en"}[market_code]
         while items := self.admin_client.call_operation("adminListCategories", query={"filter[missing_language]": language, "limit": 100})["items"]:
             for item in items:
                 self.admin_client.call_operation("adminUpdateCategory", {"category_id": item["id"]}, body={"name": {language: f"Name in {language}"}})
-        return (client or self.admin_client).call_operation("adminUpdateSettings", body={"default_language": language})
+        return (client or self.admin_client).call_operation("adminUpdateMarket", {"market_code": market_code}, body={"is_default": True})
+
+    def reset_markets(self) -> None:
+        """Both markets as the migrations made them."""
+        self.set_default_market("vn")
+        for position, (market_code, name) in enumerate([("vn", "Việt Nam"), ("intl", "International")], start=1):
+            body = {"name": name, "position": position, "is_active": True}
+            self.admin_client.call_operation("adminUpdateMarket", {"market_code": market_code}, body=body)
 
     def read_stock(self, product: dict[str, Any]) -> int:
         return self.admin_client.call_operation("adminGetProduct", {"product_id": product["id"]})["stock_quantity"]

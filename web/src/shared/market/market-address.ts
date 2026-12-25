@@ -11,7 +11,7 @@ export function findAddressMarket(marketItems: Market[], fullPath: string): Mark
 
 /** `/vn/products?q=loa` for the page `/products?q=loa` of the market `vn`. */
 export function makeMarketAddress(market: Market, pagePath: string, pageQuery = ""): string {
-  return `/${market.code}${pagePath === "/" ? "" : pagePath}${pageQuery}`;
+  return `/${market.code}${pagePath.replace(/^\/(?=$|[?#])/, "")}${pageQuery}`;
 }
 
 /** The same query without prices, which mean nothing in another currency. */

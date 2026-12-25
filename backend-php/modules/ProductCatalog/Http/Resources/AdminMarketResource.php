@@ -5,15 +5,16 @@ declare(strict_types=1);
 namespace Modules\ProductCatalog\Http\Resources;
 
 use App\Http\Resources\BaseResource;
-use App\Models\ShopSetting;
+use App\Http\Resources\MarketResource;
+use App\Models\Market;
 use Illuminate\Http\Request;
 
 /**
- * "ShopSettings" in contracts/openapi.yaml.
+ * "AdminMarket" in contracts/openapi.yaml.
  *
- * @property ShopSetting $resource
+ * @property Market $resource
  */
-final class ShopSettingResource extends BaseResource
+final class AdminMarketResource extends BaseResource
 {
     /**
      * @return array<string, mixed>
@@ -21,7 +22,9 @@ final class ShopSettingResource extends BaseResource
     public function toArray(Request $request): array
     {
         return [
-            'default_language' => $this->resource->default_language->value,
+            ...(new MarketResource($this->resource))->toArray($request),
+            'is_active' => $this->resource->is_active,
+            'position' => $this->resource->position,
             'updated_at' => $this->formatTimestamp($this->resource->updated_at),
         ];
     }

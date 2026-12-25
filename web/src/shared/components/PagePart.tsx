@@ -1,19 +1,19 @@
 import { useEffect, useId, type ReactNode } from "react";
-import { StatusBadge } from "@/shared/components/StatusBadge";
+import { StatusBadge } from "./StatusBadge";
+import type { PartWatcher } from "@/shared/form/changed-parts";
 import { useLanguage } from "@/shared/language/use-language";
 
-/** Tells the page which of its parts would be lost. */
-export type PartWatcher = (partTitle: string, hasChanges: boolean) => void;
-
-type ProductPartProps = {
+type PagePartProps = {
   title: string;
+  /** Next to the title. */
+  badges?: ReactNode;
   hasChanges?: boolean;
   onPartChange?: PartWatcher;
   children: ReactNode;
 };
 
-/** A titled part of the product page. It says when something in it is not saved. */
-export function ProductPart({ title, hasChanges = false, onPartChange, children }: ProductPartProps) {
+/** A titled part of a page with several forms. It says when something in it is not saved. */
+export function PagePart({ title, badges, hasChanges = false, onPartChange, children }: PagePartProps) {
   const { texts } = useLanguage();
   const titleId = useId();
 
@@ -31,7 +31,8 @@ export function ProductPart({ title, hasChanges = false, onPartChange, children 
         <h2 className="text-xl font-semibold" id={titleId}>
           {title}
         </h2>
-        {hasChanges && <StatusBadge tone="warning">{texts.adminCatalog.notSaved}</StatusBadge>}
+        {badges}
+        {hasChanges && <StatusBadge tone="warning">{texts.form.notSaved}</StatusBadge>}
       </div>
       {children}
     </section>

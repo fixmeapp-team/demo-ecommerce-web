@@ -1,9 +1,6 @@
 import type { Category, CreateCategoryRequest, UpdateCategoryRequest } from "@/shared/api/contract-models";
-import { readWholeNumber } from "@/shared/form/whole-number";
+import { LARGEST_NUMBER, readWholeNumber } from "@/shared/form/whole-number";
 import { makeTextPair, pickChangedFields, pickChangedTexts, type TextPair } from "./changed-fields";
-
-/** `position` in the contract. */
-export const LARGEST_POSITION = 2_147_483_647;
 
 /** Named as in the contract. `parent_id` is empty for a top category, `position` is what was typed. */
 export type CategoryValues = { slug: string; name: TextPair; parent_id: string; position: string };
@@ -23,7 +20,7 @@ function readPlainFields(categoryValues: CategoryValues) {
   return {
     slug: categoryValues.slug.trim(),
     parent_id: categoryValues.parent_id === "" ? null : categoryValues.parent_id,
-    position: readWholeNumber(categoryValues.position, LARGEST_POSITION) ?? 0,
+    position: readWholeNumber(categoryValues.position, LARGEST_NUMBER) ?? 0,
   };
 }
 

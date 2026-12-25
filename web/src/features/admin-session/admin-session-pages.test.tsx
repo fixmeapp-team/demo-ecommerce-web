@@ -10,7 +10,7 @@ import {
   makeAdminSession,
   makeCategory,
   makeUser,
-  SAMPLE_MARKETS,
+  ADMIN_MARKETS,
 } from "@/shared/testing/sample-shop";
 
 const SESSION_PATH = "/v1/admin/session";
@@ -42,7 +42,7 @@ async function enterPassword(currentUser: CurrentUser) {
 const findOverview = () => screen.findByRole("heading", { name: "Overview" });
 
 beforeEach(() => {
-  answerRequest("get", "/v1/markets", { items: SAMPLE_MARKETS });
+  answerRequest("get", "/v1/admin/markets", { items: ADMIN_MARKETS });
 });
 
 describe("signing in", () => {
@@ -90,7 +90,7 @@ describe("signing in", () => {
     expect(Object.fromEntries(cookieUse)).toEqual({
       "/v1/admin/session": true,
       "/v1/admin/products": true,
-      "/v1/markets": false,
+      "/v1/admin/markets": true,
       "/v1/admin/categories": true,
       "/v1/categories": false,
     });

@@ -4,14 +4,15 @@ import type { AdminProduct, UpdateProductRequest } from "@/shared/api/contract-m
 import { ActionButton } from "@/shared/components/ActionButton";
 import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
 import { NoticeMessage } from "@/shared/components/NoticeMessage";
+import { PagePart } from "@/shared/components/PagePart";
 import { showToast } from "@/shared/components/toast-store";
+import type { PartWatcher } from "@/shared/form/changed-parts";
 import { showFormProblem } from "@/shared/form/show-form-problem";
 import { formatNumber } from "@/shared/format/format-value";
 import { useLanguage } from "@/shared/language/use-language";
 import { readAdminProduct, updateProduct, useReloadCatalog } from "./admin-catalog-api";
 import { DetailFields } from "./DetailFields";
 import { DETAIL_FIELDS, makeDetailChanges, makeDetailValues, type ProductValues } from "./product-form";
-import { ProductPart, type PartWatcher } from "./ProductPart";
 
 type DetailFormProps = { loadedProduct: AdminProduct; onPartChange: PartWatcher };
 
@@ -69,11 +70,7 @@ export function DetailForm({ loadedProduct, onPartChange }: DetailFormProps) {
 
   const { formProblem } = formState.errors.root ?? {};
   return (
-    <ProductPart
-      hasChanges={formState.isDirty}
-      title={texts.adminCatalog.details}
-      onPartChange={onPartChange}
-    >
+    <PagePart hasChanges={formState.isDirty} title={texts.adminCatalog.details} onPartChange={onPartChange}>
       <form className="flex flex-col gap-4" noValidate onSubmit={sendForm}>
         {formProblem && <NoticeMessage tone="danger">{formProblem.message}</NoticeMessage>}
         <DetailFields knownStock={knownStock} productForm={productForm} />
@@ -98,6 +95,6 @@ export function DetailForm({ loadedProduct, onPartChange }: DetailFormProps) {
           )}
         </ConfirmDialog>
       )}
-    </ProductPart>
+    </PagePart>
   );
 }

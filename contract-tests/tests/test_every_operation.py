@@ -111,9 +111,9 @@ def test_every_operation_succeeds_as_documented(shop_contract, anonymous_client,
     assert call(second_session, "adminGetSession")["next_step"] is None
     assert call(admin_client, "adminListChanges", query={"filter[admin_id]": new_admin.user["id"]})["items"][0]["action"] == "admin.signed_out"
 
-    # Settings
-    assert call(admin_client, "adminGetSettings")["default_language"] == "vi"
-    call(admin_client, "adminUpdateSettings", body={"default_language": "vi"})
+    # Markets
+    assert [market["code"] for market in call(admin_client, "adminListMarkets")["items"]] == ["vn", "intl"]
+    call(admin_client, "adminUpdateMarket", {"market_code": "vn"}, body={"is_default": True})
 
     # Users
     user_path = {"user_id": registered_user["id"]}

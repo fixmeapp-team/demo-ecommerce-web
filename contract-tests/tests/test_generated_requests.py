@@ -36,6 +36,7 @@ CONFORMANCE_CHECKS = [
 IGNORED_WRONG_DATA = (
     "object with unexpected properties", "Missing request body", "fewer properties than allowed by minProperties", "`admin_session` at cookie", "`admin_session` in cookie",
 )  # fmt: skip
+CHANGE_MARKET = "PATCH /v1/admin/markets/{market_code}"
 api_schema = schemathesis.openapi.from_path(CONTRACT_PATH)
 # Only the contract's own methods: PHP's development server answers 501 to newer
 # ones, such as QUERY, before the backend sees the request.
@@ -69,6 +70,11 @@ class FuzzTargets:
         self.admin_account = read_demo_account("admin")
         self.path_values_map: dict[str, dict[str, str]] = {}
 
+    def repair_shop(self, case: schemathesis.Case) -> None:
+        """The next requests expect the markets that every backend starts with."""
+        if case.operation.label == CHANGE_MARKET:
+            self.shop_data.reset_markets()
+
     def make_headers(self, case: schemathesis.Case) -> dict[str, str]:
         if case.operation.path == "/v1/auth/logout":
             # Signing out ends the token, so each request gets a new one.
@@ -96,6 +102,8 @@ class FuzzTargets:
             return {"user_id": self.shop_data.register_customer().user["id"]}
         if "{category_id}" in operation_label:
             return {"category_id": self.shop_data.create_category()["id"]}
+        if operation_label == CHANGE_MARKET:
+            return {"market_code": "intl"}
         product = self.shop_data.create_product(stock_quantity=1000)
         if "{market_code}" in operation_label:
             return {"product_id": product["id"], "market_code": "vn"}
@@ -121,9 +129,7 @@ def test_any_request(case, fuzz_targets):
         headers=fuzz_targets.make_headers(case),
         checks=[*CONFORMANCE_CHECKS, reject_wrong_data],
     )
-    if case.operation.label == "PATCH /v1/admin/settings":
-        # The next tests expect the default that every backend starts with.
-        fuzz_targets.shop_data.set_default_language("vi")
+    fuzz_targets.repair_shop(case)
 
 
 @api_schema.include(path_regex=r"\{").parametrize()
@@ -132,3 +138,4 @@ def test_any_request(case, fuzz_targets):
 def test_any_request_to_an_existing_row(case, fuzz_targets):
     case.path_parameters = dict(fuzz_targets.find_path_values(case))
     case.call_and_validate(base_url=BASE_URL, headers=fuzz_targets.make_headers(case), checks=CONFORMANCE_CHECKS)
+    fuzz_targets.repair_shop(case)

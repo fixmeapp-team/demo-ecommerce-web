@@ -23,9 +23,6 @@ function describeText(
   { texts, languageCode, categoryItems }: ValueContext,
 ) {
   if (fieldName === "status") return getStatusLabel(fieldText, texts);
-  if (fieldName === "default_language" && isLanguageCode(fieldText)) {
-    return texts.adminSettings.languageNames[fieldText];
-  }
   if (fieldName === "category_id" || fieldName === "parent_id") {
     const namedCategory = categoryItems.find((categoryItem) => categoryItem.id === fieldText);
     return namedCategory ? translateText(namedCategory.name, languageCode) : fieldText;
@@ -83,7 +80,7 @@ export function listChangedValues(
     return [...new Set([...Object.keys(oldTexts ?? {}), ...Object.keys(newTexts ?? {})])]
       .filter((partName) => oldTexts?.[partName] !== newTexts?.[partName])
       .map((partName) => {
-        const partLabel = isLanguageCode(partName) ? texts.adminSettings.languageNames[partName] : partName;
+        const partLabel = isLanguageCode(partName) ? texts.common.languageNames[partName] : partName;
         return makeLine(`${fieldLabel} (${partLabel})`, oldTexts?.[partName], newTexts?.[partName]);
       });
   });

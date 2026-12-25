@@ -23,7 +23,7 @@ test("the main pages have no serious accessibility problems", async ({
     [adminPage, `${adminAddress}/products`, texts.adminCatalog.market],
     [adminPage, `${adminAddress}/products/${newProduct.id}`, texts.adminCatalog.partsHint],
     [adminPage, `${adminAddress}/users`, texts.adminUser.stateActive],
-    [adminPage, `${adminAddress}/settings`, texts.adminSettings.changeLanguage],
+    [adminPage, `${adminAddress}/markets`, texts.adminCatalog.savePart("International")],
     [adminPage, `${adminAddress}/changes`, texts.adminChange.doneBy],
   ];
   for (const [page, pagePath, expectedText] of checkedPages) {

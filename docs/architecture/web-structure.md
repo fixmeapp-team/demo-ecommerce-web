@@ -17,10 +17,9 @@ web/src/
     admin/        sections and overview of the admin app
     admin-session/  signing in to the admin app, and the end of a session
     admin-catalog/  products and categories for admins
-    admin-market/ the markets, for the other admin pages
+    admin-market/ the markets: which are open, and the default one
     admin-order/  orders for admins
     admin-user/   users, blocking and roles for admins
-    admin-settings/  settings of the shop, such as the default language
     admin-change/ who changed what
   shared/         used by several features; knows nothing about any of them
     api/          the client, and the types generated from the contract
@@ -50,11 +49,11 @@ Create a folder when the first file needs it.
 ## Markets
 
 1. **Every address of the shop begins with its market**: `/vn/products`, `/intl/products`. The router adds it, so links in the code are written without it: `to="/products"`.
-2. **`prepareMarket` finds the market before the first page.** An address without one, such as an old link, gets the visitor's: the one chosen with the switch, then one in a language of the browser, then the one for all other countries, then the default.
+2. **`prepareMarket` finds the market before the first page.** An address without one, such as an old link, gets the visitor's: the one chosen with the switch, then one in a language of the browser, then the one for all other countries, then the default. An address with an unknown first word before a page, such as `/xx/products`, may be of a market that is closed. The shop says so and links to the others. It never opens another market by itself, because prices differ.
 3. **A market never changes while the page is open.** The switch loads a new page. So no price, no cached answer and no late answer of one market can appear in the other.
 4. **Every request sends `X-Market`.** A request that asks about another market sets the header itself.
 5. **What the browser keeps for a market** (guest cart, half-finished checkout, order whose answer was lost) is made with `createMarketText`. After signing in, each guest cart moves to the customer's cart of the same market.
-6. The market decides the language, the currency and how numbers and dates are written. The admin app has no market; there the user chooses the language.
+6. The market decides the language, the currency and how numbers and dates are written. The admin app has no market; there the user chooses the language. Its first language is that of the default market, which admins choose under Markets.
 7. **An amount is a whole number in the smallest unit of its currency**, together with that currency, everywhere in the code and in the address. `MoneyText` and `readMoneyAmount` are the only places that know decimals.
 
 ## Calling the API

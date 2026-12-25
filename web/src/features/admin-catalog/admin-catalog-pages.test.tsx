@@ -4,7 +4,7 @@ import type { AdminProduct, Market, ProductListing } from "@/shared/api/contract
 import { defaultLanguage } from "@/shared/language/language-code";
 import { answerRequest, makeListPage, makeProblem } from "@/shared/testing/fake-api";
 import { renderAdminApp, startAdminTestSession } from "@/shared/testing/render-admin-app";
-import { makeAdminProduct, makeCategory, makeListing, SAMPLE_MARKETS } from "@/shared/testing/sample-shop";
+import { makeAdminProduct, makeCategory, makeListing, ADMIN_MARKETS } from "@/shared/testing/sample-shop";
 
 const PRODUCTS_PATH = "/v1/admin/products";
 const PRODUCT_PATH = "/v1/admin/products/:productId";
@@ -302,8 +302,9 @@ describe("a new product", () => {
       currency: "EUR",
       country_code: null,
       is_default: false,
+      is_active: true,
     } as unknown as Market;
-    answerRequest("get", "/v1/markets", { items: [...SAMPLE_MARKETS, euroMarket] });
+    answerRequest("get", "/v1/admin/markets", { items: [...ADMIN_MARKETS, euroMarket] });
     const { currentUser } = renderAdminApp("/products/new");
     const europePart = await findPart("Europa");
     await currentUser.click(europePart.getByLabelText("Sell in Europa"));

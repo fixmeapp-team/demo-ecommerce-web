@@ -13,6 +13,9 @@ export const ORDER_STATUSES = [
 export const ORDER_SORTS = ["-created_at", "created_at", "-total", "total"] as const;
 export type OrderSort = (typeof ORDER_SORTS)[number];
 
+/** Totals in different currencies cannot be compared. */
+export const DATE_SORTS: readonly OrderSort[] = ["-created_at", "created_at"];
+
 /** What was chosen. It lives in the address: `/orders?status=paid,shipped&sort=-total`. */
 export type OrderFilter = { orderStatuses: OrderStatus[]; sortOrder: OrderSort };
 

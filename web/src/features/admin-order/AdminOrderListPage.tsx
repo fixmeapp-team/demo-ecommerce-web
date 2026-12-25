@@ -1,23 +1,50 @@
 import { Link, useSearchParams } from "react-router";
 import { SearchDaysForm } from "@/features/admin/SearchDaysForm";
+import { useMarketList } from "@/features/admin-market/market-list";
 import { OrderFilterFields } from "@/features/order/OrderFilterFields";
 import { OrderStatusBadge } from "@/features/order/OrderStatusBadge";
-import type { Order } from "@/shared/api/contract-models";
+import type { Market, Order } from "@/shared/api/contract-models";
 import { ActionButton } from "@/shared/components/ActionButton";
 import { DataTable } from "@/shared/components/DataTable";
+import { SelectField } from "@/shared/components/FormField";
 import { MoneyText } from "@/shared/components/MoneyText";
 import { PageHeading } from "@/shared/components/PageHeading";
 import { EmptyState, LoadingState, LoadMoreButton, ProblemState } from "@/shared/components/PageState";
 import { formatDateTime, formatNumber, formatPersonName } from "@/shared/format/format-value";
 import { useLanguage } from "@/shared/language/use-language";
 import { useAdminOrderList } from "./admin-order-api";
-import { readAdminOrderFilter, writeAdminOrderFilter, type AdminOrderFilter } from "./admin-order-filter";
+import {
+  listOrderSorts,
+  readAdminOrderFilter,
+  writeAdminOrderFilter,
+  type AdminOrderFilter,
+} from "./admin-order-filter";
 
+/** The filter and the column need the markets, so they are loaded first. */
 export function AdminOrderListPage() {
+  const { texts } = useLanguage();
+  const { data: marketItems, error: marketError, refetch: reloadMarkets } = useMarketList();
+  return (
+    <>
+      <PageHeading title={texts.adminOrder.listTitle} />
+      {marketItems !== undefined ? (
+        <OrderList marketItems={marketItems} />
+      ) : marketError ? (
+        <ProblemState problem={marketError} onRetry={() => void reloadMarkets()} />
+      ) : (
+        <LoadingState />
+      )}
+    </>
+  );
+}
+
+type OrderListProps = { marketItems: Market[] };
+
+function OrderList({ marketItems }: OrderListProps) {
   const { texts, languageCode } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
-  const orderFilter = readAdminOrderFilter(searchParams);
-  const { searchText, firstDay, lastDay, customerId } = orderFilter;
+  const orderFilter = readAdminOrderFilter(searchParams, marketItems);
+  const { marketCode, searchText, firstDay, lastDay, customerId } = orderFilter;
   const orderList = useAdminOrderList(orderFilter);
 
   const changeFilter = (changedPart: Partial<AdminOrderFilter>) =>
@@ -58,12 +85,17 @@ export function AdminOrderListPage() {
             texts.adminOrder.code,
             texts.adminOrder.date,
             texts.adminOrder.customer,
+            texts.adminCatalog.market,
             texts.cart.total,
             texts.order.statusLabel,
           ]}
         >
           {orderList.items.map((shownOrder) => (
-            <OrderRow key={shownOrder.id} shownOrder={shownOrder} />
+            <OrderRow
+              key={shownOrder.id}
+              marketName={marketItems.find((market) => market.code === shownOrder.market_code)?.name}
+              shownOrder={shownOrder}
+            />
           ))}
         </DataTable>
         <LoadMoreButton {...orderList} onLoadMore={() => void orderList.loadMore()} />
@@ -73,7 +105,6 @@ export function AdminOrderListPage() {
 
   return (
     <>
-      <PageHeading title={texts.adminOrder.listTitle} />
       <SearchDaysForm
         searchLabel={texts.adminOrder.searchLabel}
         key={[searchText, firstDay, lastDay].join("|")}
@@ -82,7 +113,27 @@ export function AdminOrderListPage() {
         searchText={searchText}
         onSearch={changeFilter}
       />
-      <OrderFilterFields orderFilter={orderFilter} onFilterChange={changeFilter} />
+      <OrderFilterFields
+        offeredSorts={listOrderSorts(marketCode)}
+        orderFilter={orderFilter}
+        onFilterChange={changeFilter}
+      >
+        <SelectField
+          className="w-44"
+          label={texts.adminCatalog.market}
+          value={marketCode ?? ""}
+          onChange={({ target: { value: chosenCode } }) =>
+            changeFilter({ marketCode: chosenCode === "" ? undefined : chosenCode })
+          }
+        >
+          <option value="">{texts.adminCatalog.allMarkets}</option>
+          {marketItems.map((market) => (
+            <option key={market.code} value={market.code}>
+              {market.name}
+            </option>
+          ))}
+        </SelectField>
+      </OrderFilterFields>
       {customerId !== "" && (
         <p className="mb-4 flex flex-wrap items-center gap-x-4">
           {texts.adminOrder.oneCustomer}
@@ -96,9 +147,9 @@ export function AdminOrderListPage() {
   );
 }
 
-type OrderRowProps = { shownOrder: Order };
+type OrderRowProps = { shownOrder: Order; marketName: string | undefined };
 
-function OrderRow({ shownOrder }: OrderRowProps) {
+function OrderRow({ shownOrder, marketName }: OrderRowProps) {
   const { languageCode } = useLanguage();
   const { customer: orderCustomer } = shownOrder;
   return (
@@ -117,6 +168,7 @@ function OrderRow({ shownOrder }: OrderRowProps) {
           </>
         )}
       </td>
+      <td>{marketName ?? shownOrder.market_code}</td>
       <td className="text-right whitespace-nowrap">
         <MoneyText currencyCode={shownOrder.currency} exactAmount={shownOrder.total} />
       </td>
