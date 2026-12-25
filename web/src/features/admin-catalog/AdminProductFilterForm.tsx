@@ -1,10 +1,10 @@
 import { MAX_SEARCH_LENGTH } from "@/features/catalog/product-filter";
-import type { Category } from "@/shared/api/contract-models";
+import type { Category, Market } from "@/shared/api/contract-models";
 import { SelectField } from "@/shared/components/FormField";
 import { SearchField } from "@/shared/components/SearchField";
 import type { InterfaceTexts } from "@/shared/language/text-en";
 import { useLanguage } from "@/shared/language/use-language";
-import { ADMIN_PRODUCT_SORTS, type AdminProductFilter, type AdminProductSort } from "./admin-product-filter";
+import { listProductSorts, type AdminProductFilter, type AdminProductSort } from "./admin-product-filter";
 import { CategoryOptions } from "./CategoryOptions";
 
 function getSortLabel(sortOrder: AdminProductSort, texts: InterfaceTexts): string {
@@ -22,13 +22,14 @@ function getSortLabel(sortOrder: AdminProductSort, texts: InterfaceTexts): strin
 type AdminProductFilterFormProps = {
   productFilter: AdminProductFilter;
   categoryItems: Category[];
+  marketItems: Market[];
   onFilterChange: (changedPart: Partial<AdminProductFilter>) => void;
 };
 
 export function AdminProductFilterForm(formProps: AdminProductFilterFormProps) {
-  const { productFilter, categoryItems, onFilterChange } = formProps;
+  const { productFilter, categoryItems, marketItems, onFilterChange } = formProps;
   const { texts } = useLanguage();
-  const { searchText, isOffered, categoryId, sortOrder } = productFilter;
+  const { searchText, marketCode, isOffered, categoryId, sortOrder } = productFilter;
   return (
     <div className="mb-6 flex flex-wrap items-end gap-4">
       <SearchField
@@ -48,17 +49,38 @@ export function AdminProductFilterForm(formProps: AdminProductFilterFormProps) {
         <CategoryOptions categoryItems={categoryItems} />
       </SelectField>
       <SelectField
-        className="w-40"
-        label={texts.order.statusLabel}
-        value={isOffered === undefined ? "" : String(isOffered)}
+        className="w-44"
+        label={texts.adminCatalog.market}
+        value={marketCode ?? ""}
         onChange={({ target: { value: chosenValue } }) =>
-          onFilterChange({ isOffered: chosenValue === "" ? undefined : chosenValue === "true" })
+          onFilterChange(
+            chosenValue === ""
+              ? { marketCode: undefined, isOffered: undefined }
+              : { marketCode: chosenValue, isOffered: isOffered ?? true },
+          )
         }
       >
-        <option value="">{texts.adminCatalog.allStates}</option>
-        <option value="true">{texts.adminCatalog.stateShown}</option>
-        <option value="false">{texts.adminCatalog.stateHidden}</option>
+        <option value="">{texts.adminCatalog.allMarkets}</option>
+        {marketItems.map((market) => (
+          <option key={market.code} value={market.code}>
+            {market.name}
+          </option>
+        ))}
       </SelectField>
+      {marketCode !== undefined && (
+        <SelectField
+          className="w-40"
+          label={texts.order.statusLabel}
+          value={isOffered === undefined ? "" : String(isOffered)}
+          onChange={({ target: { value: chosenValue } }) =>
+            onFilterChange({ isOffered: chosenValue === "" ? undefined : chosenValue === "true" })
+          }
+        >
+          <option value="">{texts.adminCatalog.allStates}</option>
+          <option value="true">{texts.adminCatalog.stateShown}</option>
+          <option value="false">{texts.adminCatalog.notOffered}</option>
+        </SelectField>
+      )}
       <SelectField
         className="w-48"
         label={texts.catalog.sortLabel}
@@ -67,7 +89,7 @@ export function AdminProductFilterForm(formProps: AdminProductFilterFormProps) {
           onFilterChange({ sortOrder: changeEvent.target.value as AdminProductSort })
         }
       >
-        {ADMIN_PRODUCT_SORTS.map((offeredSort) => (
+        {listProductSorts(marketCode).map((offeredSort) => (
           <option key={offeredSort} value={offeredSort}>
             {getSortLabel(offeredSort, texts)}
           </option>

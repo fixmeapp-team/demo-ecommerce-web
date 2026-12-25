@@ -10,10 +10,14 @@ function isSavedState(locationState: unknown): boolean {
   return typeof locationState === "object" && locationState !== null && "isSaved" in locationState;
 }
 
-type LeaveGuardProps = { hasChanges: boolean };
+type LeaveGuardProps = {
+  hasChanges: boolean;
+  /** Names what is not saved, on pages with several forms. */
+  changedParts?: string[];
+};
 
 /** Asks before a form with unsaved changes is left. */
-export function LeaveGuard({ hasChanges }: LeaveGuardProps) {
+export function LeaveGuard({ hasChanges, changedParts = [] }: LeaveGuardProps) {
   const { texts } = useLanguage();
   const pageBlocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
@@ -37,7 +41,7 @@ export function LeaveGuard({ hasChanges }: LeaveGuardProps) {
       onClose={() => pageBlocker.reset()}
       onConfirm={() => pageBlocker.proceed()}
     >
-      {texts.form.leaveText}
+      {changedParts.length === 0 ? texts.form.leaveText : texts.form.leaveParts(changedParts.join(", "))}
     </ConfirmDialog>
   );
 }

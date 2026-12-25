@@ -1,5 +1,5 @@
 import { getStatusLabel } from "@/features/order/OrderStatusBadge";
-import type { Category } from "@/shared/api/contract-models";
+import type { Category, Market } from "@/shared/api/contract-models";
 import { formatMoney, formatNumber } from "@/shared/format/format-value";
 import { isLanguageCode, type LanguageCode } from "@/shared/language/language-code";
 import type { InterfaceTexts } from "@/shared/language/text-en";
@@ -10,6 +10,8 @@ export type ValueContext = {
   languageCode: LanguageCode;
   /** To name the category of a product. Deleted ones are not in it. */
   categoryItems: Category[];
+  /** To name the market of a listing, and to know its currency. */
+  marketItems: Market[];
 };
 
 const isObject = (fieldValue: unknown): fieldValue is Record<string, unknown> =>
@@ -36,14 +38,17 @@ export function describeValue(
   fieldName: string,
   fieldValue: unknown,
   valueContext: ValueContext,
-  marketCode = "vn",
+  marketCode?: string,
 ): string {
-  const { texts, languageCode } = valueContext;
+  const { texts, languageCode, marketItems } = valueContext;
   if (fieldValue === null || fieldValue === undefined || fieldValue === "") return texts.adminChange.nothing;
   if (typeof fieldValue === "boolean") return fieldValue ? texts.adminChange.yes : texts.adminChange.no;
   if (typeof fieldValue === "number") {
-    return fieldName === "price" && marketCode === "vn"
-      ? formatMoney(fieldValue, "VND", languageCode)
+    // Records from before there were markets have no code. Their prices are in đồng.
+    const currencyCode =
+      marketCode === undefined ? "VND" : marketItems.find((market) => market.code === marketCode)?.currency;
+    return fieldName === "price" && currencyCode !== undefined
+      ? formatMoney(fieldValue, currencyCode, languageCode)
       : formatNumber(fieldValue, languageCode);
   }
   if (typeof fieldValue === "string") return describeText(fieldName, fieldValue, valueContext);
@@ -61,12 +66,13 @@ export function listChangedValues(
   changedFields: Record<string, { old?: unknown; new?: unknown }>,
   valueContext: ValueContext,
 ): ChangedValue[] {
-  const { texts } = valueContext;
+  const { texts, marketItems } = valueContext;
   const fieldLabels: Partial<Record<string, string>> = texts.adminChange.fields;
   return Object.entries(changedFields).flatMap(([fieldPath, { old: oldValue, new: newValue }]) => {
     // A field of a listing has the market after a dot, such as `price.intl`.
     const [fieldName = fieldPath, marketCode] = fieldPath.split(".");
-    const fieldLabel = `${fieldLabels[fieldName] ?? fieldName}${marketCode === undefined ? "" : ` (${marketCode})`}`;
+    const marketName = marketItems.find((market) => market.code === marketCode)?.name ?? marketCode;
+    const fieldLabel = `${fieldLabels[fieldName] ?? fieldName}${marketName === undefined ? "" : ` (${marketName})`}`;
     const makeLine = (label: string, oldPart: unknown, newPart: unknown): ChangedValue => ({
       label,
       oldText: describeValue(fieldName, oldPart, valueContext, marketCode),

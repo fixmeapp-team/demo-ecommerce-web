@@ -19,16 +19,21 @@ function getTargetAddress({ action, target_type: targetType, target_id: targetId
   return sectionMap[targetType];
 }
 
-type ChangeEntryProps = { adminChange: AdminChange; categoryItems: ValueContext["categoryItems"] };
+type ChangeEntryProps = Pick<ValueContext, "categoryItems" | "marketItems"> & { adminChange: AdminChange };
 
 /** One record: what was done, to what, by whom, when, and the old and new values. */
-export function ChangeEntry({ adminChange, categoryItems }: ChangeEntryProps) {
+export function ChangeEntry({ adminChange, categoryItems, marketItems }: ChangeEntryProps) {
   const { texts, languageCode } = useLanguage();
   const { action, admin: doneBy, target_label: targetLabel, ip_address: ipAddress } = adminChange;
   const actionLabels: Partial<Record<string, string>> = texts.adminChange.actions;
   const targetAddress = getTargetAddress(adminChange);
   const shownLabel = adminChange.target_type === "settings" ? texts.adminSettings.title : targetLabel;
-  const changedValues = listChangedValues(adminChange.changed_fields, { texts, languageCode, categoryItems });
+  const changedValues = listChangedValues(adminChange.changed_fields, {
+    texts,
+    languageCode,
+    categoryItems,
+    marketItems,
+  });
   const valueList = <ChangedValueList action={action} changedValues={changedValues} />;
   return (
     <li className="rounded-panel border border-line bg-surface p-4 wrap-anywhere">

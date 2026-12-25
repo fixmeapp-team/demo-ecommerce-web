@@ -1,5 +1,6 @@
 import { useSearchParams } from "react-router";
 import { SearchDaysForm } from "@/features/admin/SearchDaysForm";
+import { useMarketList } from "@/features/admin-market/market-list";
 import { useAdminCategoryList } from "@/features/admin-catalog/admin-category-list";
 import { ActionButton } from "@/shared/components/ActionButton";
 import { SelectField } from "@/shared/components/FormField";
@@ -19,6 +20,7 @@ export function ChangeLogPage() {
   const changeList = useChangeList(changeFilter);
   const { data: adminItems = [] } = useAdminItems();
   const { data: categoryItems = [] } = useAdminCategoryList();
+  const { data: marketItems = [] } = useMarketList();
 
   const applyFilter = (changedPart: Partial<ChangeFilter>) =>
     setSearchParams(writeChangeFilter({ ...changeFilter, ...changedPart }), { preventScrollReset: true });
@@ -46,7 +48,12 @@ export function ChangeLogPage() {
       <>
         <ol aria-label={texts.adminChange.listTitle} className="flex flex-col gap-3">
           {changeList.items.map((adminChange) => (
-            <ChangeEntry key={adminChange.id} adminChange={adminChange} categoryItems={categoryItems} />
+            <ChangeEntry
+              key={adminChange.id}
+              adminChange={adminChange}
+              categoryItems={categoryItems}
+              marketItems={marketItems}
+            />
           ))}
         </ol>
         <LoadMoreButton {...changeList} onLoadMore={() => void changeList.loadMore()} />

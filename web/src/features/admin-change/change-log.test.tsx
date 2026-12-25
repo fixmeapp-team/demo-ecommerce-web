@@ -43,7 +43,7 @@ it("shows who changed what, with both prices and the local time", async () => {
   expect(changeList).toHaveTextContent(/Product changed: SPK-1/);
   expect(changeList).toHaveTextContent(/December 25, 2026, 12:30\sAM/);
   expect(changeList).toHaveTextContent("(an@example.com) · 192.0.2.1");
-  expect(changeList).toHaveTextContent(/Price \(vn\): before: ₫5,990,000 → now: ₫5,490,000/);
+  expect(changeList).toHaveTextContent(/Price \(Việt Nam\): before: ₫5,990,000 → now: ₫5,490,000/);
   expect(within(changeList).getByRole("link", { name: "SPK-1" })).toHaveAttribute(
     "href",
     "/products/product-1",
@@ -70,8 +70,8 @@ it("shows one line for each language that changed, and names instead of ids", as
   const changeList = await screen.findByRole("list", { name: "Change log" });
   expect(changeList).toHaveTextContent("Name (English): before: Speaker → now: Loudspeaker");
   expect(changeList).not.toHaveTextContent("Name (Vietnamese)");
-  expect(changeList).toHaveTextContent("Shown in the shop (intl): before: yes → now: no");
-  expect(changeList).toHaveTextContent("Price (intl): before: nothing → now: 1,999");
+  expect(changeList).toHaveTextContent("Shown in the shop (International): before: yes → now: no");
+  expect(changeList).toHaveTextContent("Price (International): before: nothing → now: $19.99");
   expect(changeList).toHaveTextContent(/Category: before: (?!category-7).* → now: category-gone/);
 });
 
