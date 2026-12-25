@@ -19,47 +19,47 @@ use Modules\ShoppingCart\Models\CustomerCart;
 use Modules\UserAccount\Models\UserAccount;
 
 /**
- * /v1/me/cart: the signed-in user's own cart. Item changes answer with the
+ * /v1/me/cart: the signed-in user's own cart in the market of the
+ * request. Item changes answer with the
  * whole cart, so clients need no second request.
  */
 final class CustomerCartController extends BaseController
 {
-    public function __construct(private readonly CurrentMarket $currentMarket) {}
-
-    public function showCart(#[CurrentUser] UserAccount $currentUser): CustomerCartResource
+    public function showCart(#[CurrentUser] UserAccount $currentUser, CurrentMarket $currentMarket): CustomerCartResource
     {
-        return new CustomerCartResource(CustomerCart::findForUser($currentUser->id, $this->currentMarket->read()));
+        return new CustomerCartResource(CustomerCart::findForUser($currentUser->id, $currentMarket->read()));
     }
 
-    public function emptyCart(#[CurrentUser] UserAccount $currentUser, EmptyCart $emptyCart): Response
+    public function emptyCart(#[CurrentUser] UserAccount $currentUser, CurrentMarket $currentMarket, EmptyCart $emptyCart): Response
     {
-        $emptyCart->execute($currentUser->id);
+        $emptyCart->execute($currentUser->id, $currentMarket->read());
 
         return response()->noContent();
     }
 
-    public function addItem(AddCartItemRequest $addRequest, #[CurrentUser] UserAccount $currentUser, AddCartItem $addCartItem): CustomerCartResource
+    public function addItem(AddCartItemRequest $addRequest, #[CurrentUser] UserAccount $currentUser, CurrentMarket $currentMarket, AddCartItem $addCartItem): CustomerCartResource
     {
-        $addCartItem->execute($currentUser->id, $this->currentMarket->read(), $addRequest->validated('product_id'), $addRequest->validated('quantity', 1));
+        $addCartItem->execute($currentUser->id, $currentMarket->read(), $addRequest->validated('product_id'), $addRequest->validated('quantity', 1));
 
-        return $this->showCart($currentUser);
+        return $this->showCart($currentUser, $currentMarket);
     }
 
     public function changeItem(
         ChangeCartItemRequest $changeRequest,
         #[CurrentUser] UserAccount $currentUser,
+        CurrentMarket $currentMarket,
         ChangeCartItemQuantity $changeCartItemQuantity,
         string $cartItemId,
     ): CustomerCartResource {
-        $changeCartItemQuantity->execute($currentUser->id, $cartItemId, $changeRequest->validated('quantity'));
+        $changeCartItemQuantity->execute($currentUser->id, $currentMarket->read(), $cartItemId, $changeRequest->validated('quantity'));
 
-        return $this->showCart($currentUser);
+        return $this->showCart($currentUser, $currentMarket);
     }
 
-    public function removeItem(#[CurrentUser] UserAccount $currentUser, RemoveCartItem $removeCartItem, string $cartItemId): CustomerCartResource
+    public function removeItem(#[CurrentUser] UserAccount $currentUser, CurrentMarket $currentMarket, RemoveCartItem $removeCartItem, string $cartItemId): CustomerCartResource
     {
-        $removeCartItem->execute($currentUser->id, $cartItemId);
+        $removeCartItem->execute($currentUser->id, $currentMarket->read(), $cartItemId);
 
-        return $this->showCart($currentUser);
+        return $this->showCart($currentUser, $currentMarket);
     }
 }

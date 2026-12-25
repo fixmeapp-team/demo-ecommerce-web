@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\ShoppingCart\Actions;
 
 use App\Exceptions\InvalidFieldException;
+use App\Models\Market;
 use App\Services\FieldError;
 use Closure;
 use Illuminate\Database\Eloquent\Collection;
@@ -26,12 +27,12 @@ final class CheckOutCart
      *
      * @throws InvalidFieldException when the cart is empty.
      */
-    public function execute(string $userId, Closure $orderCallback): mixed
+    public function execute(string $userId, Market $market, Closure $orderCallback): mixed
     {
-        return DB::transaction(function () use ($userId, $orderCallback): mixed {
+        return DB::transaction(function () use ($userId, $market, $orderCallback): mixed {
             // Both reads lock. A plain read could still see the items that another
             // checkout of the same cart has just turned into an order.
-            $customerCart = CustomerCart::query()->where('user_id', $userId)->lockForUpdate()->first();
+            $customerCart = CustomerCart::queryForUser($userId, $market)->lockForUpdate()->first();
             $cartItems = $customerCart?->cartItems()->lockForUpdate()->get();
 
             if ($cartItems === null || $cartItems->isEmpty()) {

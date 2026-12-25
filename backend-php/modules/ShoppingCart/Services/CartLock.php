@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ShoppingCart\Services;
 
+use App\Models\Market;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Modules\ShoppingCart\Models\CustomerCart;
@@ -21,14 +22,14 @@ final class CartLock
      * @param  Closure(CustomerCart): TResult  $changeCallback
      * @return TResult
      */
-    public function run(string $userId, Closure $changeCallback): mixed
+    public function run(string $userId, Market $market, Closure $changeCallback): mixed
     {
         // Created before the transaction: MySQL reads inside one see the data as
         // it was at the first read, which must not be before the lock is ours.
-        CustomerCart::query()->firstOrCreate(['user_id' => $userId]);
+        CustomerCart::query()->firstOrCreate(['user_id' => $userId, 'market_id' => $market->id]);
 
         return DB::transaction(fn (): mixed => $changeCallback(
-            CustomerCart::query()->where('user_id', $userId)->lockForUpdate()->sole(),
+            CustomerCart::queryForUser($userId, $market)->lockForUpdate()->sole(),
         ));
     }
 }

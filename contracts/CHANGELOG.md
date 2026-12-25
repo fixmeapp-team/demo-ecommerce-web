@@ -5,6 +5,7 @@ All changes to `openapi.yaml`. Within `/v1`, only additive changes are allowed.
 ## Unreleased
 
 ### Added
+- A cart in each market (#82): the cart endpoints take `X-Market`, and `Cart` has `market_code`.
 - Admins offer products in each market on its own (#81): `PUT` and `DELETE /v1/admin/products/{product_id}/listings/{market_code}`, `listings` in `AdminProduct`, and `market` and `filter[is_offered]` in the admin list.
 - Listings (#80): the table `product_listings`, with the name, description, price and visibility of a product in each market.
 - Markets (#79): `GET /v1/markets`, the table `markets`, the header `X-Market` for the catalog, `Content-Market` in its answers, and the error code `unknown_market`. `Currency` also allows `USD`.
@@ -26,6 +27,7 @@ All changes to `openapi.yaml`. Within `/v1`, only additive changes are allowed.
 - `NoStore` header: `Cache-Control` must include `no-store`; other directives may follow.
 
 ### Changed
+- `subtotal` and `total` of a cart leave out items that are not available (#82). `carts` has one row per user and market.
 - `name`, `description`, `price`, `currency` and `is_active` leave `AdminProduct`, `CreateProductRequest`, `UpdateProductRequest` and the table `products` (#81): they are in the listings. Creating a product takes at least one. In the admin list, sorting by `price` or `name` needs `market`, and `filter[is_active]` and `filter[missing_language]` are gone. `names_missing` counts categories only. The change log names the market: `price.intl`.
 - The shop shows each market its own products (#80): `name` and `description` of `Product`, and `name` of a cart's product, are plain text in the market's language, `price` and `currency` are the market's. Search, filters and sorting follow the market, and a cursor belongs to it. Categories without a name in the market's language are not listed; as `category` of a product they are `null`.
 - `vi` is no longer always present in multi-language text: the default language is (#75).

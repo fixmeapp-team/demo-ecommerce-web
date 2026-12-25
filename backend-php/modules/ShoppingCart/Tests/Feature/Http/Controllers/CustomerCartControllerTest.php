@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\ProductCatalog\Models\ProductCategory;
 use Modules\ProductCatalog\Models\ProductItem;
+use Modules\ProductCatalog\Models\ProductListing;
 use Modules\UserAccount\Models\UserAccount;
 
 uses(RefreshDatabase::class);
@@ -30,7 +31,7 @@ it('needs a token', function (string $httpMethod, string $urlPath) {
 it('is empty for a new customer, without saving anything', function () {
     $this->getJson('/v1/me/cart')
         ->assertOk()
-        ->assertExactJson(['items' => [], 'item_count' => 0, 'currency' => 'VND', 'subtotal' => 0, 'total' => 0]);
+        ->assertExactJson(['market_code' => 'vn', 'items' => [], 'item_count' => 0, 'currency' => 'VND', 'subtotal' => 0, 'total' => 0]);
 
     $this->assertDatabaseCount('carts', 0);
 });
@@ -48,7 +49,7 @@ describe('POST /v1/me/cart/items', function () {
                     'id', 'product_id', 'product' => ['id', 'sku', 'name', 'image_url'], 'quantity', 'unit_price',
                     'line_total', 'is_available', 'available_quantity', 'created_at',
                 ]],
-                'item_count', 'currency', 'subtotal', 'total',
+                'market_code', 'item_count', 'currency', 'subtotal', 'total',
             ])
             ->assertJsonPath('items.*.product_id', [$firstProduct->id, $secondProduct->id])
             ->assertJsonPath('items.*.quantity', [2, 1])
@@ -179,7 +180,9 @@ it('uses the current price, and flags products that can no longer be ordered', f
     $this->getJson('/v1/me/cart')->assertJsonPath('items.0.unit_price', 1500)->assertJsonPath('total', 3000);
 
     $productItem->update(['stock_quantity' => 0]);
-    $this->getJson('/v1/me/cart')->assertJsonPath('items.0.is_available', false)->assertJsonPath('items.0.available_quantity', 0);
+    $this->getJson('/v1/me/cart')
+        ->assertJsonPath('items.0.is_available', false)->assertJsonPath('items.0.available_quantity', 0)
+        ->assertJsonPath('items.0.line_total', 3000)->assertJsonPath('total', 0);
 
     $productItem->update(['stock_quantity' => 5]);
     $productItem->productListings()->update(['is_active' => false]);
@@ -190,4 +193,64 @@ it('uses the current price, and flags products that can no longer be ordered', f
     $this->getJson('/v1/me/cart')
         ->assertJsonPath('items.0.is_available', false)
         ->assertJsonPath('items.0.product.sku', $productItem->sku);
+});
+
+describe('in two markets', function () {
+    beforeEach(function () {
+        $this->soldInBoth = ProductItem::factory()->withListing(['price' => 490_000])->create();
+        ProductListing::factory()->for($this->soldInBoth)->create(['name' => 'Speaker', 'price' => 1999]);
+        $this->callCart = function (string $marketCode, string $httpMethod = 'GET', string $urlPath = '', array $requestBody = []) {
+            $this->app->forgetScopedInstances();
+
+            return $this->json($httpMethod, "/v1/me/cart{$urlPath}", $requestBody, ['X-Market' => $marketCode]);
+        };
+    });
+
+    it('keeps a cart for each, with its own prices', function () {
+        ($this->callCart)('vn', 'POST', '/items', ['product_id' => $this->soldInBoth->id, 'quantity' => 2])->assertOk();
+        ($this->callCart)('intl', 'POST', '/items', ['product_id' => $this->soldInBoth->id])
+            ->assertOk()
+            ->assertHeader('Content-Market', 'intl')
+            ->assertJsonPath('market_code', 'intl')
+            ->assertJsonPath('currency', 'USD')
+            ->assertJsonPath('items.0.product.name', 'Speaker')
+            ->assertJsonPath('total', 1999);
+        ($this->callCart)('vn')->assertJsonPath('currency', 'VND')->assertJsonPath('items.*.quantity', [2])->assertJsonPath('total', 980_000);
+
+        $this->soldInBoth->productListings()->where('price', 1999)->update(['price' => 2499]);
+        ($this->callCart)('intl')->assertJsonPath('total', 2499);
+        ($this->callCart)('vn')->assertJsonPath('total', 980_000);
+
+        ($this->callCart)('intl', 'DELETE')->assertNoContent();
+        ($this->callCart)('vn')->assertJsonCount(1, 'items');
+    });
+
+    it('takes only products that are sold there', function () {
+        $soldInVietnam = ProductItem::factory()->create();
+
+        ($this->callCart)('intl', 'POST', '/items', ['product_id' => $soldInVietnam->id])
+            ->assertUnprocessable()->assertJsonPath('errors.0.field', 'product_id')->assertJsonPath('errors.0.code', 'not_found');
+    });
+
+    it('does not find items of the other cart', function () {
+        $itemId = ($this->callCart)('vn', 'POST', '/items', ['product_id' => $this->soldInBoth->id])->json('items.0.id');
+
+        ($this->callCart)('intl', 'PATCH', "/items/{$itemId}", ['quantity' => 5])->assertNotFound();
+        ($this->callCart)('intl', 'DELETE', "/items/{$itemId}")->assertNotFound();
+        ($this->callCart)('vn')->assertJsonPath('items.*.quantity', [1]);
+    });
+
+    it('leaves what is no longer sold there out of the total', function () {
+        ($this->callCart)('intl', 'POST', '/items', ['product_id' => $this->soldInBoth->id])->assertOk();
+        $this->soldInBoth->productListings()->where('price', 1999)->sole()->delete();
+
+        ($this->callCart)('intl')
+            ->assertJsonPath('items.0.product.name', 'Speaker')
+            ->assertJsonPath('items.0.is_available', false)
+            ->assertJsonPath('total', 0);
+    });
+
+    it('refuses markets that do not exist', function () {
+        ($this->callCart)('fr')->assertBadRequest()->assertJsonPath('code', 'unknown_market');
+    });
 });

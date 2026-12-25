@@ -43,6 +43,7 @@ final class PlaceOrder
     {
         return $this->checkOutCart->execute(
             $userId,
+            $market,
             fn (Collection $cartItems): SalesOrder => $this->createOrder($userId, $market, $cartItems, $shippingAddress, $deliveryNote),
         );
     }

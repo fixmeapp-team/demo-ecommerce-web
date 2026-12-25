@@ -35,7 +35,7 @@ final class AddCartItem
             throw new InvalidFieldException(new FieldError('product_id', 'out_of_stock', (string) __('problem.field_errors.out_of_stock')));
         }
 
-        $this->cartLock->run($userId, function (CustomerCart $customerCart) use ($productItem, $addedQuantity): void {
+        $this->cartLock->run($userId, $market, function (CustomerCart $customerCart) use ($productItem, $addedQuantity): void {
             $cartItem = $customerCart->cartItems()->where('product_id', $productItem->id)->first();
 
             if ($cartItem === null) {

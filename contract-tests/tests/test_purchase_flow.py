@@ -50,9 +50,9 @@ def test_cart_flags_what_cannot_be_ordered(shop_data, admin_client, customer_cli
 
     for stock_quantity, is_active, expected_state, error_code in [
         (2, True, (True, 2, 4500), "out_of_stock"),
-        (0, True, (False, 0, 4500), "out_of_stock"),
-        (5, False, (False, 0, 4500), "not_available"),
-        (5, None, (False, 0, 4500), "not_available"),
+        (0, True, (False, 0, 0), "out_of_stock"),
+        (5, False, (False, 0, 0), "not_available"),
+        (5, None, (False, 0, 0), "not_available"),
     ]:
         admin_client.call_operation("adminUpdateProduct", {"product_id": product["id"]}, body={"stock_quantity": stock_quantity})
         if is_active is None:
