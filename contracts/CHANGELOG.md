@@ -5,6 +5,7 @@ All changes to `openapi.yaml`. Within `/v1`, only additive changes are allowed.
 ## Unreleased
 
 ### Added
+- `/v1/admin` can be limited to networks with `ADMIN_ALLOWED_NETWORKS`; others get `404 not_found` (#71).
 - `GET /v1/admin/changes` and the table `admin_changes`: a record of every admin change and sign-in (#70).
 - Second step of signing in to the admin area (#69): `POST /v1/admin/session/two-factor-setup`, `…/two-factor-setup/confirm`, `…/two-factor-code` and `…/recovery-code`, `next_step` in `AdminSession`, the error code `second_step_required`, and the tables `two_factor_secrets` and `recovery_codes`.
 - Admin sessions (#68): `POST`, `GET` and `DELETE /v1/admin/session` with the `admin_session` cookie (`adminSession` security scheme). `/v1/admin/*` accepts it besides the bearer token. Sessions are rows of `personal_access_tokens`.

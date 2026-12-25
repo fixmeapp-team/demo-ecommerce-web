@@ -79,6 +79,10 @@ The admin area does not use the shop's bearer tokens, which last until sign-out 
 
 `SameSite=Strict` means that the admin app and the API must share a site, such as `admin.example.com` and `api.example.com`.
 
+### Allowed networks
+
+`ADMIN_ALLOWED_NETWORKS` limits `/v1/admin` to IP addresses and ranges. Every other caller gets `404 not_found` for every path below it, the sign-in included and whatever they send, as if the path did not exist. The address is that of the connection; `X-Forwarded-For` counts only when a proxy in `TRUSTED_PROXIES` sends it. A wrong value stops the backend at the start.
+
 ### Second step
 
 A password alone does not open the admin area. After it, `next_step` of the session is:

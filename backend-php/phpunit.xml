@@ -27,6 +27,10 @@
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <!-- .env.example turns this off for local development. -->
+        <env name="ADMIN_ALLOWED_NETWORKS" value="" force="true"/>
+        <server name="ADMIN_ALLOWED_NETWORKS" value="" force="true"/>
+        <env name="TRUSTED_PROXIES" value="" force="true"/>
+        <server name="TRUSTED_PROXIES" value="" force="true"/>
         <env name="ADMIN_COOKIE_SECURE" value="true" force="true"/>
         <server name="ADMIN_COOKIE_SECURE" value="true" force="true"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
