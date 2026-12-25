@@ -9,7 +9,10 @@ test("an admin signs in with a code, and scripts find nothing to steal", async (
   page,
   texts,
 }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop", "Every code works once, so one browser signs in");
+  test.skip(
+    !testInfo.project.name.startsWith("desktop"),
+    "Every code works once, so only the desktop browsers sign in",
+  );
   test.setTimeout(180_000);
   const { email, password, secretText } = readDemoAdmin();
   await page.goto(`${adminAddress}/products`);

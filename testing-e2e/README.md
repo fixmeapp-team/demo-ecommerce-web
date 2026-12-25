@@ -14,7 +14,8 @@ They play the main journeys in a real browser against a real backend: buying in 
 2. `TEST_APP=shop ./dev e2e php` tests the shop only, `TEST_APP=admin ./dev e2e php` the admin app only.
 3. Arguments after the backend go to Playwright: `./dev e2e php buying` runs one file, `./dev e2e php --project phone` one screen size.
 4. The first run installs the packages. After pulling changes to a `package.json`, run `./dev install web`.
-5. Only Chromium is used. Check Firefox and Safari by hand before a release.
+5. Most tests run in Chromium. The projects `phone-webkit` and `desktop-webkit` play buying, the markets, the admin sign-in and accessibility in WebKit, the engine of Safari. It is close to Safari, not the same: check a real iPhone, and Firefox, by hand before a release.
+6. The admin sign-in needs `ADMIN_COOKIE_SECURE=false` in the backend, as `./dev` sets it: WebKit refuses secure cookies over plain HTTP.
 
 ## Reports
 

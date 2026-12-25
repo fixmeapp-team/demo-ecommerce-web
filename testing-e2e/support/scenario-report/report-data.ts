@@ -11,7 +11,7 @@ export type StepRecord = {
 /** One test case on one screen size. */
 export type ScreenRun = {
   screenName: string;
-  /** Size and language, such as "360 × 740, vi-VN". */
+  /** Size, language and browser engine, such as "360 × 740, vi-VN, Chromium". */
   screenDetail: string;
   runResult: CaseResult;
   runSeconds: number;
