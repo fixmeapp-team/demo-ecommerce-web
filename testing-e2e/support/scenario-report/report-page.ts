@@ -84,7 +84,7 @@ ${
     : `<div class="picture-list">${pictureUrls
         .map(
           (pictureUrl, pictureIndex) =>
-            `<button type="button" class="picture-button"><img loading="lazy" src="${pictureUrl}" alt="${escapeText(`Last screen${pictureUrls.length > 1 ? ` of browser ${pictureIndex + 1}` : ""}: ${caseTitle}, ${screenName}`)}"></button>`,
+            `<button type="button" class="picture-button"><img src="${pictureUrl}" alt="${escapeText(`Last screen${pictureUrls.length > 1 ? ` of browser ${pictureIndex + 1}` : ""}: ${caseTitle}, ${screenName}`)}"></button>`,
         )
         .join("")}</div>`
 }
